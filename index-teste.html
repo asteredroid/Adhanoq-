@@ -241,9 +241,10 @@
   .rules-modal { width: min(100%, 620px); max-height: min(88svh, 760px); overflow: auto; padding: 1.2rem; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper-tex), var(--paper); box-shadow: 0 16px 50px rgb(0 0 0 / .45); }
   .rules-modal .rules-list { padding-left: 1.35rem; display: grid; gap: .75rem; }
   .rules-modal .rules-list li { padding-left: .2rem; }
-  .online-badge { position: fixed; z-index: 20; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); max-width: 145px; padding: .35rem .55rem; border: 1px solid #8A7456; border-radius: 999px; background: rgb(26 19 12 / .9); color: #F7DA8E; font-size: .68rem; line-height: 1.2; text-align: center; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
-  .online-badge strong { display: block; font-size: .72rem; }
-  @media (min-width: 700px) { .online-badge { right: max(18px, calc((100vw - 760px) / 2)); } }
+  .meta-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+  .meta-line .meta { margin: 0; }
+  .online-count { display: inline-flex; align-items: center; gap: .35rem; min-height: 27px; padding: .2rem .45rem; border: 1px solid var(--line); border-radius: 5px; background: rgb(26 19 12 / .9); color: var(--gold-soft); font: 700 .65rem/1 var(--font-body); letter-spacing: .04em; white-space: nowrap; }
+  .online-count i { width: 7px; height: 7px; border-radius: 50%; background: #8B9B72; display: inline-block; }
 
 </style>
 
@@ -808,7 +809,7 @@ function activeIdx() {
   }
 }
 function metaLine() {
-  return '<p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p>';
+  return '<div class="meta-line"><p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p><span class="online-count" aria-label="0 jogadores online"><i></i>0 ONLINE</span></div>';
 }
 function boardView() {
   const a = activeIdx();
@@ -925,9 +926,6 @@ function chatView() {
 }
 function gameView(animate) {
   let h = '';
-  h += '<aside class="online-badge" aria-label="Contador de jogadores online"><strong>' +
-    (ui.lang === 'en' ? 'ONLINE PLAYERS' : ui.lang === 'es' ? 'JUGADORES EN LÍNEA' : 'JOGADORES ONLINE') +
-    '</strong>' + (ui.lang === 'en' ? 'Server coming soon' : ui.lang === 'es' ? 'Servidor próximamente' : 'Servidor em preparação') + '</aside>';
   if (state.mode === 'online') h += '<p class="banner">' + esc(t('previewBanner')) + '</p>';
   if (ui.quitAsk) h += quitView();
   h += metaLine() + boardView() + '<main class="stage' + (animate === false ? ' still' : '') + '">' + stageView() + '</main>';
