@@ -1,6 +1,7 @@
 <title>Adhanoq</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:search" content="Jogo de cartas e apostas para dois jogadores, inspirado no país fictício de Adhanom. Cada jogador compra três cartas de 1 a 7 e escolhe entre confronto direto ou apostar se a soma do oponente é maior ou menor que 12. Vence quem juntar 10 pedrinhas primeiro. Dá para jogar contra um bot ou com um amigo no mesmo celular, em português, inglês e espanhol, e há uma prévia das telas de perfil, ranking e chat online.">
-<meta name="claude:viewport-fit-sides" content="cover">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Special+Elite&display=swap">
@@ -205,9 +206,10 @@
   @media (prefers-reduced-motion: reduce) { .card, .pebble.pop { animation: none; } }
 
   /* Ajuste mobile-first: a interface ocupa a tela inteira do celular. */
-  html, body { width: 100%; min-height: 100%; margin: 0; }
+  html, body { width: 100%; min-height: 100%; margin: 0; overflow-x: hidden; }
   body { min-height: 100svh; padding: 0; background-attachment: fixed; }
-  .sheet { width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-radius: 0; box-shadow: none; align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
+  #app { width: 100%; min-height: 100svh; }
+  .sheet { box-sizing: border-box; width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-radius: 0; box-shadow: none; align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
   .logo { height: clamp(36px, 7vw, 54px); }
   .home { min-height: calc(100svh - 90px); align-content: center; }
   .opt { min-height: clamp(72px, 11vh, 100px); font-size: clamp(1.15rem, 5vw, 1.65rem); }
