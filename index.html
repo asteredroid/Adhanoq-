@@ -1,0 +1,1067 @@
+<title>Adhanoq</title>
+<meta name="claude:search" content="Jogo de cartas e apostas para dois jogadores, inspirado no país fictício de Adhanom. Cada jogador compra três cartas de 1 a 7 e escolhe entre confronto direto ou apostar se a soma do oponente é maior ou menor que 12. Vence quem juntar 10 pedrinhas primeiro. Dá para jogar contra um bot ou com um amigo no mesmo celular, em português, inglês e espanhol, e há uma prévia das telas de perfil, ranking e chat online.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Special+Elite&display=swap">
+<style>
+  /* Layout: uma folha de papel amassado sobre as dunas. No topo ficam o logo, o idioma e o perfil.
+     Abaixo, a tela atual: início, escolha de adversário, jogo, ranking ou história. */
+  :root {
+    --paper: #EADCC0;
+    --ink: #1A130C;
+    --ink-soft: #54442F;
+    --line: #8A7456;
+    --rust: #B8481F;
+    --gold: #E8A92C;
+    --gold-soft: #F7DA8E;
+    --sand: #C58A4E;
+    --good: #2E6B3A;
+    --bad: #A5311C;
+    --glass: rgb(255 250 235 / 0.45);
+    --font-display: 'Special Elite', 'Courier New', monospace;
+    --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --paper-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .013' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' lighting-color='%23f6ead2'%3E%3CfeDistantLight azimuth='55' elevation='62'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='520' height='520' filter='url(%23p)'/%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    background: #7E3A1B url('img/deserto.jpg') center bottom / cover no-repeat;
+    color: var(--ink);
+    font: 400 1rem/1.5 var(--font-body);
+    padding-block: 1rem 2.5rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  p, h1, h2, h3, ol, figure { margin: 0; }
+  p { max-width: 65ch; }
+  h1.big { font: 400 clamp(1.5rem, 6.6vw, 2.2rem)/1.15 var(--font-display); text-align: center; text-wrap: balance; }
+  h2 { font: 400 1.4rem/1.2 var(--font-display); text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .sheet {
+    max-width: 680px; margin-inline: auto; padding: 1rem 1rem 1.4rem;
+    background: var(--paper-tex), var(--paper);
+    border-radius: 6px; box-shadow: 0 12px 34px rgb(38 14 4 / 0.5);
+    display: grid; gap: 1.25rem;
+  }
+
+  /* Cabeçalho */
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 0.8rem; }
+  .logo { display: block; height: 44px; width: auto; max-width: 100%; }
+  .logo-btn { background: none; border: 0; padding: 0; cursor: pointer; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .lang { display: flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+  .lang button {
+    font: 700 0.8rem var(--font-body); letter-spacing: 0.04em; min-height: 40px; min-width: 40px; padding: 0 0.5rem;
+    border: 0; background: transparent; color: var(--ink); cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  .btn {
+    font: 600 1rem var(--font-body); min-height: 48px; padding: 0.6rem 1.2rem; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    border: 3px solid var(--ink); border-radius: 16px; background: var(--ink); color: var(--paper);
+  }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.small { min-height: 40px; padding: 0.3rem 0.9rem; font-size: 0.9rem; border-radius: 12px; border-width: 2px; }
+  .btn.wide { width: 100%; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:not(:disabled):hover { filter: brightness(1.15); }
+  .ico { width: 1.1em; height: 1.1em; flex: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .row.center { justify-content: center; }
+
+  .banner { background: rgb(232 169 44 / 0.28); border: 2px dashed var(--line); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.9rem; max-width: none; }
+  .toast { background: var(--ink); color: var(--paper); border-radius: 10px; padding: 0.6rem 0.9rem; font-weight: 500; max-width: none; }
+  .panel { display: grid; gap: 1.1rem; min-width: 0; }
+  .note, .hint { color: var(--ink-soft); font-size: 0.875rem; }
+  .err { color: var(--bad); font-weight: 600; }
+  .eyebrow { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+  .meta { color: var(--ink-soft); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+  /* Início e escolhas */
+  .home { gap: 1.5rem; padding-block: 0.5rem; }
+  .opts { display: grid; gap: 0.9rem; }
+  .opt {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 76px;
+    padding: 1rem 1.1rem; text-align: left; cursor: pointer; color: var(--ink);
+    border: 2px solid var(--line); border-radius: 16px; background: var(--glass);
+    font: 400 clamp(1.05rem, 4.8vw, 1.45rem)/1.2 var(--font-display);
+  }
+  .opt::after { content: "\203A"; font: 400 2rem/1 var(--font-body); color: var(--rust); flex: none; }
+  .opt:hover { border-color: var(--ink); }
+  .locked { display: grid; justify-items: start; gap: 0.7rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 14px; background: var(--glass); }
+  .locked .ico { width: 2rem; height: 2rem; color: var(--rust); }
+
+  /* Formulários */
+  .form { display: grid; gap: 1rem; }
+  label { display: grid; gap: 0.3rem; font-size: 0.9rem; font-weight: 600; color: var(--ink-soft); }
+  input, select {
+    font: inherit; color: var(--ink); width: 100%; min-height: 48px; background: rgb(255 250 235 / 0.7);
+    border: 2px solid var(--line); border-radius: 12px; padding: 0.6rem 0.8rem;
+  }
+  .card-id { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); }
+  .card-id strong { font: 400 1.2rem var(--font-display); overflow-wrap: anywhere; }
+
+  /* Placar */
+  .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .player { background: var(--glass); border: 2px solid var(--line); border-radius: 14px; padding: 0.7rem 0.8rem; display: grid; gap: 0.5rem; min-width: 0; align-content: start; }
+  .player.active { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .p-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; min-width: 0; }
+  .p-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-sub { margin-top: -0.35rem; font-size: 0.8rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-score { color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .p-score strong { font: 400 1.6rem var(--font-display); color: var(--ink); }
+  .track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .pebble { aspect-ratio: 1.3 / 1; border: 2px dashed var(--line); border-radius: 55% 45% 50% 50% / 55% 50% 50% 45%; transform: rotate(var(--r, 0deg)); }
+  .pebble.on { border: 2px solid transparent; background: radial-gradient(ellipse at 35% 30%, #D9CBB3, #8E7B62 70%); }
+  .pebble.pop { animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  @keyframes pop { from { transform: scale(0.2) rotate(var(--r, 0deg)); opacity: 0; } to { transform: rotate(var(--r, 0deg)); opacity: 1; } }
+
+  /* Jogo */
+  .stage { display: grid; gap: 1.5rem; }
+  .handoff h2 { font-size: 1.7rem; }
+  .bet-call { font-size: 1.1rem; font-weight: 500; }
+  .hand { display: grid; gap: 0.7rem; min-width: 0; }
+  .hand-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.4rem 0.75rem; min-width: 0; }
+  .hand-head h2 { min-width: 0; overflow-wrap: anywhere; }
+  .role { margin-left: 0.5rem; font: 700 0.72rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .sum { color: var(--ink-soft); white-space: nowrap; }
+  .sum strong { font: 400 1.6rem var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .delta { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.6rem; border-radius: 99px; font: 700 1rem var(--font-body); font-variant-numeric: tabular-nums; vertical-align: middle; }
+  .delta.pos { background: var(--good); color: #fff; }
+  .delta.neg { background: var(--bad); color: #fff; }
+  .delta.zero { background: rgb(26 19 12 / 0.14); color: var(--ink-soft); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 440px; }
+  .card {
+    position: relative; aspect-ratio: 201 / 314; min-width: 0; padding: 0; border: 0; background: none; display: block; color: inherit; font: inherit;
+    filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.3));
+    animation: deal 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 80ms);
+  }
+  .card img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .card .badge { position: absolute; top: -0.55rem; right: -0.3rem; background: var(--rust); color: #fff; font: 700 0.7rem var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; padding: 0.1rem 0.5rem; border-radius: 99px; }
+  button.card { cursor: pointer; }
+  .card.sel { outline: 3px solid var(--rust); outline-offset: 3px; transform: translateY(-4px); }
+  .still .card { animation: none; }
+  @keyframes deal { from { opacity: 0; transform: translateY(14px) rotate(-2deg); } to { opacity: 1; transform: none; } }
+
+  .choices { display: grid; gap: 0.75rem; }
+  .choice { font: inherit; color: inherit; text-align: left; display: grid; gap: 0.3rem; background: var(--glass); border: 2px solid var(--line); border-radius: 14px; padding: 1rem; min-width: 0; }
+  button.choice { cursor: pointer; }
+  button.choice:not(:disabled):hover { border-color: var(--ink); }
+  button.choice:disabled { opacity: 0.5; cursor: not-allowed; }
+  .c-title { font-weight: 700; }
+  .c-text { color: var(--ink-soft); font-size: 0.925rem; }
+  .bet-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.6rem; margin-top: 0.4rem; }
+  .btn.bet { display: grid; gap: 0.1rem; justify-items: start; text-align: left; padding: 0.7rem 0.9rem; }
+  .btn.bet .sym { font: 400 1.6rem/1.1 var(--font-display); }
+  .reveal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1.5rem; }
+  .confirm { display: grid; gap: 0.8rem; padding: 1rem; border: 3px solid var(--ink); border-radius: 14px; background: var(--gold-soft); }
+  .confirm p { font-weight: 600; }
+
+  /* Chat */
+  .chat { display: grid; gap: 0.6rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); padding: 0.8rem; min-width: 0; }
+  .chat-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; font-size: 0.9rem; }
+  .chat-head span { color: var(--ink-soft); overflow-wrap: anywhere; }
+  .chat-log { display: grid; gap: 0.5rem; max-height: 180px; overflow-y: auto; align-content: start; min-height: 3rem; }
+  .msg { padding: 0.4rem 0.7rem; border-radius: 12px; font-size: 0.95rem; max-width: 90%; overflow-wrap: anywhere; }
+  .msg .who { display: block; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); }
+  .msg.them { background: rgb(255 250 235 / 0.85); justify-self: start; }
+  .msg.me { background: var(--gold-soft); justify-self: end; }
+  .chat-form { display: flex; gap: 0.5rem; }
+  .chat-form input { min-width: 0; }
+
+  /* História */
+  .story { gap: 1rem; }
+  .story p { font-size: 1.02rem; }
+  .story p.last { font: 400 1.5rem/1.25 var(--font-display); margin-top: 0.4rem; }
+  .map { border: 2px dashed var(--line); border-radius: 14px; min-height: 180px; display: grid; place-items: center; text-align: center; padding: 1rem; color: var(--ink-soft); background: var(--glass); }
+  .map img { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+  /* Ranking (prévia) */
+  .rank { gap: 1rem; }
+  .rank-top { display: grid; grid-template-columns: 1fr 1.45fr 1fr; align-items: end; gap: 0.5rem; padding-top: 0.5rem; }
+  .first-wrap { position: relative; display: grid; }
+  .rays { position: absolute; inset: -22%; width: 144%; height: 144%; z-index: 0; }
+  .medal {
+    position: relative; z-index: 1; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; gap: 0.1rem;
+    padding: 0.4rem; min-width: 0; border: 3px solid #D9702A; background: radial-gradient(circle, #E9A15E, #C97834 80%); color: #2B1608;
+  }
+  .medal.first { border: 4px solid #fff3c9; background: radial-gradient(circle, #fffdf3 0, #fff0bb 55%, #F2C25A); box-shadow: 0 0 0 6px rgb(255 214 120 / 0.55); }
+  .medal.third { border-color: #B98A55; background: radial-gradient(circle, #D9AC78, #B47F46 80%); }
+  .medal b { font: 400 1.5rem/1 var(--font-display); }
+  .medal span { font-size: 0.72rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+  .medal em { font-style: normal; font-weight: 700; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .rows { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+  .rows li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 12px; border: 2px solid #fff3c9; background: linear-gradient(#FBE9A8, #EFCB68); color: #3A2410; }
+  .rows .pos { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #F2B233; color: #fff; font-weight: 700; }
+  .rows .avatar { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: rgb(197 138 78 / 0.55); }
+  .rows .who { font-weight: 600; overflow-wrap: anywhere; font-size: 0.9rem; }
+  .rows .pts { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+
+  @media (prefers-reduced-motion: reduce) { .card, .pebble.pop { animation: none; } }
+
+  /* Ajuste mobile-first: a interface ocupa a tela inteira do celular. */
+  html, body { width: 100%; min-height: 100%; margin: 0; }
+  body { min-height: 100svh; padding: 0; background-attachment: fixed; }
+  .sheet { width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-radius: 0; box-shadow: none; align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
+  .logo { height: clamp(36px, 7vw, 54px); }
+  .home { min-height: calc(100svh - 90px); align-content: center; }
+  .opt { min-height: clamp(72px, 11vh, 100px); font-size: clamp(1.15rem, 5vw, 1.65rem); }
+  .btn { min-height: 52px; }
+  .rank { min-height: calc(100svh - 80px); align-content: start; gap: clamp(.8rem, 2vh, 1.2rem); }
+  .rank-top { min-height: clamp(210px, 34vh, 330px); align-items: end; gap: .35rem; }
+  .medal { min-height: 0; }
+  .medal.first { transform: translateY(-12px); }
+  .medal small { font: 700 clamp(.56rem, 2.3vw, .72rem)/1 var(--font-body); letter-spacing: .07em; }
+  .medal small { font: 700 clamp(.56rem, 2.3vw, .72rem)/1 var(--font-body); letter-spacing: .07em; }
+  .medal b { font-size: clamp(1.1rem, 5vw, 1.8rem); }
+  .medal em { font-size: clamp(.68rem, 2.8vw, .85rem); }
+  .medal span { overflow-wrap: anywhere; }
+  .medal em { font-size: clamp(.68rem, 2.8vw, .85rem); }
+  .medal span { overflow-wrap: anywhere; }
+  .medal span { font-size: clamp(.58rem, 2.5vw, .78rem); }
+  .rows { gap: .55rem; }
+  .rows li { min-height: clamp(68px, 9vh, 86px); padding: .55rem .7rem; grid-template-columns: 2rem 2.5rem minmax(0,1fr) auto; }
+  .rows .who { font-size: clamp(.78rem, 3.3vw, .95rem); }
+  .story p { max-width: none; }
+  .map { min-height: 220px; }
+  .map img { max-height: 48svh; object-fit: contain; }
+  @media (min-width: 700px) { .sheet { max-width: 760px; margin-inline: auto; min-height: 100svh; } body { background-attachment: fixed; } }
+
+</style>
+
+<div id="app"></div>
+<noscript>Este jogo precisa de JavaScript para funcionar. This game needs JavaScript.</noscript>
+
+<script>
+// ======================================================================
+// REGRAS DO JOGO (sem nada de tela). Pode ser copiada para qualquer plataforma.
+// ======================================================================
+// LOGIC-START
+const MAXP = 10;
+let state = null;
+
+function shuffle(a) {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+function newDeck() {
+  const d = [];
+  for (let v = 1; v <= 7; v++) for (let c = 0; c < 3; c++) d.push(v);
+  return shuffle(d);
+}
+function sum(h) { return h.reduce((a, b) => a + b, 0); }
+function blank(names) {
+  return {
+    names: names.slice(), score: [0, 0], prev: [0, 0], delta: [0, 0], phase: '', round: 0, starter: 0,
+    deck: [], discard: [], hands: [[], []], bet: null, swap: null, winner: null, tieAt10: false, pick: null,
+    bot: null, mode: 'local', opp: null, chat: []
+  };
+}
+function draw() {
+  if (!state.deck.length) { state.deck = shuffle(state.discard); state.discard = []; }
+  return state.deck.pop();
+}
+function beginRound() {
+  state.discard.push(...state.hands[0], ...state.hands[1]);
+  state.hands = [[], []];
+  state.round += 1;
+  state.starter = (state.round - 1) % 2;
+  state.bet = null; state.swap = null; state.pick = null; state.tieAt10 = false;
+  state.prev = state.score.slice(); state.delta = [0, 0];
+  for (let p = 0; p < 2; p++) for (let k = 0; k < 3; k++) state.hands[p].push(draw());
+  state.phase = state.bot === null ? 'handoffTurn' : (state.starter === state.bot ? 'botTurn' : 'turn');
+}
+function newGame(names, bot, mode, extra) {
+  state = blank(names);
+  state.bot = bot === undefined ? null : bot;
+  state.mode = mode || 'local';
+  if (extra) Object.assign(state, extra);
+  state.deck = newDeck();
+  beginRound();
+}
+function addScore(i, d) { state.score[i] = Math.max(0, state.score[i] + d); }
+function mark() { state.prev = state.score.slice(); }
+function finish() {
+  state.delta = [state.score[0] - state.prev[0], state.score[1] - state.prev[1]];
+  const w = [0, 1].filter(i => state.score[i] >= MAXP);
+  state.winner = null; state.tieAt10 = false;
+  if (w.length === 1) state.winner = w[0];
+  else if (w.length === 2) {
+    if (state.score[0] !== state.score[1]) state.winner = state.score[0] > state.score[1] ? 0 : 1;
+    else state.tieAt10 = true;
+  }
+  state.phase = 'reveal';
+}
+function resolve(kind) {
+  const h = state.hands;
+  // Mão especial: 1+1+1 (3) ou 7+7+7 (21) vale 3 pedrinhas.
+  // A regra tem prioridade sobre confronto direto e aposta.
+  const special = [sum(h[0]), sum(h[1])];
+  const specialPlayer = special.findIndex(v => v === 3 || v === 21);
+  if (specialPlayer !== -1) {
+    addScore(specialPlayer, 3);
+    finish();
+    return;
+  }
+  if (kind === 'duel') {
+    const a = sum(h[0]), b = sum(h[1]);
+    if (a > b) addScore(0, 1); else if (b > a) addScore(1, 1);
+  } else {
+    const by = state.bet.by, tg = 1 - by, s = sum(h[tg]), dir = state.bet.dir;
+    if (s === 12) { addScore(0, 1); addScore(1, 1); }
+    else if ((dir === 'gt' && s > 12) || (dir === 'lt' && s < 12)) addScore(by, 1);
+    else addScore(by, -1);
+  }
+  finish();
+}
+function chooseDuel() { mark(); resolve('duel'); }
+function chooseBet(dir) {
+  state.bet = { by: state.starter, dir };
+  if (state.bot === null) state.phase = 'handoffReact';
+  else state.phase = state.bet.by === state.bot ? 'react' : 'botReact';
+}
+function revealNow() { mark(); resolve('bet'); }
+function startSwap() { state.pick = null; state.phase = 'swapPick'; }
+function confirmSwap(idx) {
+  const t = 1 - state.bet.by;
+  if (state.score[t] < 1) return;
+  mark();
+  state.score[t] -= 1;
+  const old = state.hands[t][idx];
+  state.discard.push(old);
+  const nw = draw();
+  state.hands[t][idx] = nw;
+  state.swap = { who: t, idx, old, nw };
+  resolve('bet');
+}
+function afterReveal() {
+  if (state.winner !== null) state.phase = 'end';
+  else beginRound();
+}
+
+/* ---- O bot ----
+   Só usa o que um jogador de verdade sabe: as próprias cartas e o descarte (que é público).
+   As cartas que ele não viu são as do oponente e as do monte; é com isso que calcula as chances. */
+function unseenCounts(hand) {
+  const c = [0, 3, 3, 3, 3, 3, 3, 3];
+  hand.forEach(v => { c[v]--; });
+  state.discard.forEach(v => { c[v]--; });
+  return c.map(x => Math.max(0, x));
+}
+function sumDist(c) {
+  const dist = {}; let total = 0;
+  const C2 = n => n * (n - 1) / 2, C3 = n => n * (n - 1) * (n - 2) / 6;
+  for (let a = 1; a <= 7; a++) for (let b = a; b <= 7; b++) for (let d = b; d <= 7; d++) {
+    let w;
+    if (a === b && b === d) w = C3(c[a]);
+    else if (a === b) w = C2(c[a]) * c[d];
+    else if (b === d) w = C2(c[b]) * c[a];
+    else w = c[a] * c[b] * c[d];
+    if (w > 0) { dist[a + b + d] = (dist[a + b + d] || 0) + w; total += w; }
+  }
+  return { dist, total };
+}
+function chance(dd, f) {
+  let p = 0;
+  for (const k in dd.dist) if (f(Number(k))) p += dd.dist[k];
+  return dd.total ? p / dd.total : 0;
+}
+function botDecideAction() {
+  const b = state.bot, mine = state.hands[b], sb = state.score[b], ms = sum(mine);
+  const dd = sumDist(unseenCounts(mine));
+  const pg = chance(dd, s => s > 12), pl = chance(dd, s => s < 12);
+  const loss = sb > 0 ? 1 : 0;
+  const opts = [
+    { kind: 'duel', ev: chance(dd, s => s < ms) - chance(dd, s => s > ms) },
+    { kind: 'bet', dir: 'gt', ev: pg - pl * loss },
+    { kind: 'bet', dir: 'lt', ev: pl - pg * loss }
+  ];
+  opts.forEach(o => { o.ev += Math.random() * 0.04; });
+  opts.sort((x, y) => y.ev - x.ev);
+  return opts[0];
+}
+function botDecideReaction() {
+  const b = state.bot, h = state.hands[b], other = 1 - b, bet = state.bet;
+  const loss = state.score[other] > 0 ? 1 : 0;
+  const U = s => {
+    if (s === 12) return 0;
+    const hit = bet.dir === 'gt' ? s > 12 : s < 12;
+    return hit ? -1 : loss;
+  };
+  let best = { swap: false, ev: U(sum(h)) };
+  if (state.score[b] >= 1) {
+    const c = unseenCounts(h), n = c.reduce((a, x) => a + x, 0);
+    if (n > 0) for (let i = 0; i < 3; i++) {
+      const base = sum(h) - h[i];
+      let ev = -1;
+      for (let x = 1; x <= 7; x++) ev += (c[x] / n) * U(base + x);
+      if (ev > best.ev + 1e-9) best = { swap: true, idx: i, ev };
+    }
+  }
+  return best;
+}
+function botAct() {
+  const d = botDecideAction();
+  if (d.kind === 'duel') chooseDuel(); else chooseBet(d.dir);
+}
+function botReactNow() {
+  const d = botDecideReaction();
+  if (d.swap) { startSwap(); confirmSwap(d.idx); } else revealNow();
+}
+// LOGIC-END
+
+// ======================================================================
+// ONLINE (PRÉVIA). Hoje nada sai deste aparelho.
+// Para ligar de verdade, troque o conteúdo deste objeto por chamadas ao seu servidor.
+// ======================================================================
+const Online = {
+  connected: false,          // true quando existir um servidor
+  rankingUnlocked: false,    // o servidor libera depois da primeira partida online
+  // saveProfile({name, country}) -> cria ou atualiza a conta
+  // findMatch()                 -> devolve {opponent:{name, country}} quando achar alguém
+  // sendChat(text)              -> envia mensagem ao adversário
+  // leaveMatch()                -> encerra a partida; a vitória vai para o outro jogador
+  // getRanking()                -> lista [{name, country, score}]
+  demoOpponent: { name: 'ayla_demo', country: 'MA' }
+};
+
+// ======================================================================
+// TEXTOS (português, inglês, espanhol)
+// ======================================================================
+const STORY_PT = [
+  'Ahdanom é um país na Região da Areia.',
+  'Esse jogo foi criado após o país passar por um grande período de desolação e guerras. Pessoas começaram a apostar bens preciosos ou até mesmo a própria vida para pagar dívidas ou conseguir recompensas. Alguns grupos do país possuíam maior controle da água e comida, então, vários moradores iam até eles e eram desafiados em um jogo.',
+  'Tal jogo, chamado Adhanoq, traduzido como “O Jogo de Adhanom” é um jogo de apostas. As pedrinhas simbolizam as 10 virtudes culturais do país e o ganhador é aquele que consegue as 10 pedrinhas primeiro. O perdedor precisava pagar um alto preço, muitas vezes, com a própria vida.',
+  'Com o tempo, Adhanoq se popularizou e começou a ser jogado em tavernas e, se tornou uma brincadeira e uma forma de passar o tempo que unia amigos e família. E aos poucos, foi sendo popularizado fora do país e até fora da Região. As pessoas passaram a recorrer ao Adhanoq para resolver discussões rotineiras nas quais o ganhador do jogo também ganhava a discussão em questão',
+  'Diferente da proposta inicial do Adhanoq, onde uma pessoa apostava a própria vida em troca de pagar uma dívida ou conseguir água, por exemplo, o jogo foi ressignificado como algo divertido.',
+  'No entanto, em alguns lugares do país, ainda utilizam esse jogo para decidir situações com a própria vida.',
+  'E você acabou de apostar a sua vida'
+];
+const STORY_EN = [
+  'Adhanom is a country in the Sand Region.',
+  'This game was created after the country went through a long period of desolation and war. People began to bet precious goods, or even their own lives, to pay off debts or earn rewards. Some groups in the country had greater control over water and food, so many residents went to them and were challenged to a game.',
+  'That game, called Adhanoq, translated as “The Game of Adhanom”, is a betting game. The pebbles symbolize the country’s 10 cultural virtues, and the winner is whoever gets the 10 pebbles first. The loser had to pay a high price, often with their own life.',
+  'Over time, Adhanoq became popular and began to be played in taverns, and it turned into a pastime that brought friends and family together. Little by little, it spread beyond the country and even beyond the Region. People began to turn to Adhanoq to settle everyday arguments, where the winner of the game also won the argument in question.',
+  'Unlike Adhanoq’s original purpose, where a person bet their own life in exchange for paying off a debt or getting water, for example, the game was reinvented as something fun.',
+  'However, in some parts of the country, this game is still used to decide matters with one’s own life.',
+  'And you have just bet your life.'
+];
+const STORY_ES = [
+  'Adhanom es un país de la Región de la Arena.',
+  'Este juego se creó después de que el país atravesara un largo período de desolación y guerras. La gente empezó a apostar bienes preciosos, o incluso su propia vida, para pagar deudas u obtener recompensas. Algunos grupos del país tenían mayor control del agua y de la comida, así que muchos habitantes acudían a ellos y eran desafiados a un juego.',
+  'Ese juego, llamado Adhanoq, traducido como “El Juego de Adhanom”, es un juego de apuestas. Las piedritas simbolizan las 10 virtudes culturales del país y gana quien consigue primero las 10 piedritas. El perdedor debía pagar un precio alto, muchas veces con su propia vida.',
+  'Con el tiempo, Adhanoq se popularizó y empezó a jugarse en las tabernas, y se convirtió en un pasatiempo que unía a amigos y familia. Poco a poco se fue popularizando fuera del país e incluso fuera de la Región. La gente empezó a recurrir a Adhanoq para resolver discusiones cotidianas, en las que el ganador del juego también ganaba la discusión en cuestión.',
+  'A diferencia de la propuesta inicial de Adhanoq, en la que una persona apostaba su propia vida a cambio de pagar una deuda o conseguir agua, por ejemplo, el juego fue resignificado como algo divertido.',
+  'Sin embargo, en algunos lugares del país todavía se usa este juego para decidir situaciones con la propia vida.',
+  'Y acabas de apostar tu vida.'
+];
+
+const T = {
+  pt: {
+    profile: 'Seu perfil', rules: 'Regras', quit: 'Sair', back: 'Voltar', language: 'Idioma',
+    homeTitle: 'Seja o primeiro a conseguir 10 pedrinhas',
+    vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra um jogador',
+    ranking: 'Ranking', story: 'Conheça a história de Adhanom',
+    challenge: 'Desafie um jogador', playOnline: 'Jogar online', playOffline: 'Jogar offline (no mesmo celular)',
+    localTitle: 'No mesmo celular', p1: 'Jogador 1', p2: 'Jogador 2', start: 'Começar',
+    you: 'Você', botName: 'Bot',
+    profTitle: 'Criar perfil', profEditTitle: 'Seu perfil', profWhy: 'Crie um perfil para jogar contra outras pessoas.',
+    userLabel: 'Nome de usuário', userHint: '3 a 16 letras, números ou _', countryLabel: 'País', countryPick: 'Escolha seu país',
+    save: 'Salvar perfil', profNote: 'Prévia: por enquanto o perfil fica salvo só neste aparelho.',
+    errUser: 'Use de 3 a 16 letras, números ou _.', errCountry: 'Escolha o seu país.', saved: 'Perfil salvo.', edit: 'Editar',
+    onlineTitle: 'Jogar online', onlineNote: 'Prévia do modo online. Ainda não há conexão com outras pessoas: o adversário é um bot de demonstração.',
+    findMatch: 'Procurar partida',
+    previewBanner: 'Prévia do online: adversário de demonstração, nada é enviado pela internet.',
+    chat: 'Chat', chatPlaceholder: 'Escreva uma mensagem', send: 'Enviar', demoHello: 'Boa sorte! (mensagem de exemplo)',
+    rankTitle: 'Ranking', rankLocked: 'O ranking só abre depois que você jogar online contra outras pessoas.',
+    rankSee: 'Ver prévia do design', rankExample: 'Prévia com dados de exemplo.', score: 'Pontuação', userCountry: 'nome de usuário | país',
+    storyTitle: 'A história de Adhanom', mapSlot: 'O mapa de Adhanom aparece aqui.',
+    quitAsk: 'Sair da partida? A vitória vai para {name}.', quitAskLocal: 'Sair da partida? O jogo atual será encerrado.',
+    quitYes: 'Sair', quitNo: 'Continuar jogando',
+    quitToast: 'Você saiu da partida. A vitória foi para {name}.', quitToastLocal: 'Partida encerrada.',
+    round: 'Rodada {n}', pile: 'Monte', discard: 'Descarte', sum: 'Soma', yourCards: 'Suas cartas',
+    yourTurn: 'Sua vez, {name}', yourTurnSolo: 'Sua vez',
+    duel: 'Confronto direto', duelText: 'Os dois revelam as 3 cartas. Quem tiver a maior soma ganha 1 pedrinha. Em caso de empate, ninguém ganha.',
+    betOn: 'Apostar na mão de {name}', betQ: 'A soma das 3 cartas de {name} será maior ou menor que 12?',
+    more: 'Maior que 12', less: 'Menor que 12',
+    betAgainst: 'Aposta contra você, {name}', betAgainstSolo: 'Aposta contra você',
+    betCall: '{name} acha que a soma é {dir} que 12.', dirMore: 'maior', dirLess: 'menor',
+    revealBtn: 'Revelar', revealText: 'Mostrar as cartas agora.',
+    swapBtn: 'Trocar 1 carta (custa 1 pedrinha)', swapText: 'Você descarta 1 carta, compra outra do monte e revela. A aposta continua valendo.',
+    swapNeed: 'Precisa de pelo menos 1 pedrinha.', swapTitle: 'Troca de carta, {name}', swapTitleSolo: 'Troca de carta',
+    swapPick: 'Toque na carta que vai para o descarte.', swapChoose: 'Escolha uma carta', swapPay: 'Pagar 1 pedrinha e trocar',
+    revealed: 'Cartas reveladas', bettor: 'apostador', contested: 'contestado', newCard: 'nova',
+    nextRound: 'Próxima rodada', seeResult: 'Ver resultado', tieAt10: 'Os dois chegaram a 10 empatados. O jogo continua.',
+    passTo: 'Passe o aparelho para {name}', onlyLooks: 'Só {name} deve olhar a tela.', imName: 'Sou {name}',
+    betMade: 'Aposta feita', thinking: '{name} está pensando', deciding: '{name} está decidindo',
+    gameOver: 'Fim de jogo', wins: '{name} venceu', playAgain: 'Jogar de novo', backHome: 'Voltar ao início',
+    onlineEnd: 'Na versão online, o resultado entraria no ranking.',
+    rulesTitle: 'Regras',
+    rulesList: [
+      '<strong>Baralho.</strong> 21 cartas: de 1 a 7, com 3 cópias de cada. Quando o monte acaba, o descarte é embaralhado.',
+      '<strong>Objetivo.</strong> O primeiro a juntar 10 pedrinhas vence. Os dois começam com 0 e o placar nunca fica abaixo de 0.',
+      '<strong>Início da rodada.</strong> Cada jogador compra 3 cartas (soma de 3 a 21) e vê apenas as próprias.',
+      '<strong>Turno.</strong> Quem começa a rodada alterna. O jogador da vez escolhe entre <em>Confronto direto</em> (os dois revelam, a maior soma ganha 1 pedrinha, empate não pontua) e <em>Apostar na mão do oponente</em> (a soma dele é maior que 12 ou menor que 12).',
+      '<strong>Especial.</strong> Se um jogador tiver exatamente 3 (1+1+1) ou 21 (7+7+7), possui uma mão especial que garante 3 pedrinhas, independentemente da mão do oponente.',
+      '<strong>Reação à aposta.</strong> O oponente pode <em>revelar</em> as cartas na hora, ou <em>trocar 1 carta</em> pagando 1 pedrinha (precisa ter pelo menos 1): descarta uma carta, compra outra e revela. A aposta original continua valendo.',
+      '<strong>Resolução.</strong> Se o apostador acertar, ganha 1 pedrinha. Se errar, perde 1 (mínimo 0). Se a soma for exatamente 12, os dois ganham 1 pedrinha.',
+      '<strong>Fim da rodada.</strong> As 3 cartas de cada jogador vão para o descarte e começa uma nova rodada.'
+    ],
+    story_paras: STORY_PT
+  },
+  en: {
+    profile: 'Your profile', rules: 'Rules', quit: 'Quit', back: 'Back', language: 'Language',
+    homeTitle: 'Be the first to collect 10 pebbles',
+    vsBot: 'Play against a bot (not ranked)', vsPlayer: 'Play against a player',
+    ranking: 'Ranking', story: 'Discover the story of Adhanom',
+    challenge: 'Challenge a player', playOnline: 'Play online', playOffline: 'Play offline (same phone)',
+    localTitle: 'On the same phone', p1: 'Player 1', p2: 'Player 2', start: 'Start',
+    you: 'You', botName: 'Bot',
+    profTitle: 'Create profile', profEditTitle: 'Your profile', profWhy: 'Create a profile to play against other people.',
+    userLabel: 'Username', userHint: '3 to 16 letters, numbers or _', countryLabel: 'Country', countryPick: 'Choose your country',
+    save: 'Save profile', profNote: 'Preview: for now the profile is saved on this device only.',
+    errUser: 'Use 3 to 16 letters, numbers or _.', errCountry: 'Choose your country.', saved: 'Profile saved.', edit: 'Edit',
+    onlineTitle: 'Play online', onlineNote: 'Online mode preview. There is no connection to other people yet: the opponent is a demo bot.',
+    findMatch: 'Find a match',
+    previewBanner: 'Online preview: demo opponent, nothing is sent over the internet.',
+    chat: 'Chat', chatPlaceholder: 'Write a message', send: 'Send', demoHello: 'Good luck! (sample message)',
+    rankTitle: 'Ranking', rankLocked: 'The ranking only opens after you play online against other people.',
+    rankSee: 'See design preview', rankExample: 'Preview with sample data.', score: 'Score', userCountry: 'username | country',
+    storyTitle: 'The story of Adhanom', mapSlot: 'The map of Adhanom appears here.',
+    quitAsk: 'Quit the match? The win goes to {name}.', quitAskLocal: 'Quit the match? The current game will end.',
+    quitYes: 'Quit', quitNo: 'Keep playing',
+    quitToast: 'You left the match. The win went to {name}.', quitToastLocal: 'Match ended.',
+    round: 'Round {n}', pile: 'Draw pile', discard: 'Discard', sum: 'Sum', yourCards: 'Your cards',
+    yourTurn: 'Your turn, {name}', yourTurnSolo: 'Your turn',
+    duel: 'Direct showdown', duelText: 'Both reveal their 3 cards. The higher sum wins 1 pebble. On a tie, nobody scores.',
+    betOn: 'Bet on {name}’s hand', betQ: 'Will the sum of {name}’s 3 cards be higher or lower than 12?',
+    more: 'Higher than 12', less: 'Lower than 12',
+    betAgainst: 'A bet against you, {name}', betAgainstSolo: 'A bet against you',
+    betCall: '{name} thinks the sum is {dir} than 12.', dirMore: 'higher', dirLess: 'lower',
+    revealBtn: 'Reveal', revealText: 'Show the cards now.',
+    swapBtn: 'Swap 1 card (costs 1 pebble)', swapText: 'You discard 1 card, draw another from the pile and reveal. The bet still stands.',
+    swapNeed: 'You need at least 1 pebble.', swapTitle: 'Card swap, {name}', swapTitleSolo: 'Card swap',
+    swapPick: 'Tap the card that goes to the discard pile.', swapChoose: 'Choose a card', swapPay: 'Pay 1 pebble and swap',
+    revealed: 'Cards revealed', bettor: 'bettor', contested: 'challenged', newCard: 'new',
+    nextRound: 'Next round', seeResult: 'See result', tieAt10: 'Both reached 10 tied. The game goes on.',
+    passTo: 'Pass the device to {name}', onlyLooks: 'Only {name} should look at the screen.', imName: 'I’m {name}',
+    betMade: 'Bet placed', thinking: '{name} is thinking', deciding: '{name} is deciding',
+    gameOver: 'Game over', wins: '{name} wins', playAgain: 'Play again', backHome: 'Back to start',
+    onlineEnd: 'In the online version, the result would count toward the ranking.',
+    rulesTitle: 'Rules',
+    rulesList: [
+      '<strong>Deck.</strong> 21 cards: 1 to 7, with 3 copies of each. When the draw pile runs out, the discard pile is shuffled.',
+      '<strong>Goal.</strong> The first to collect 10 pebbles wins. Both start with 0 and the score never goes below 0.',
+      '<strong>Start of the round.</strong> Each player draws 3 cards (sum from 3 to 21) and sees only their own.',
+      '<strong>Turn.</strong> Who starts the round alternates. The player whose turn it is chooses between <em>Direct showdown</em> (both reveal, the higher sum wins 1 pebble, a tie scores nothing) and <em>Bet on the opponent’s hand</em> (their sum is higher than 12 or lower than 12).',
+      '<strong>Special hand.</strong> If a player has exactly 3 (1+1+1) or 21 (7+7+7), that hand guarantees 3 pebbles, regardless of the opponent’s hand.',
+      '<strong>Reacting to a bet.</strong> The opponent can <em>reveal</em> the cards right away, or <em>swap 1 card</em> by paying 1 pebble (needs at least 1): discard one card, draw another and reveal. The original bet still stands.',
+      '<strong>Resolution.</strong> If the bettor is right, they win 1 pebble. If wrong, they lose 1 (minimum 0). If the sum is exactly 12, both win 1 pebble.',
+      '<strong>End of the round.</strong> All 3 cards of each player go to the discard pile and a new round begins.'
+    ],
+    story_paras: STORY_EN
+  },
+  es: {
+    profile: 'Tu perfil', rules: 'Reglas', quit: 'Salir', back: 'Volver', language: 'Idioma',
+    homeTitle: 'Sé el primero en reunir 10 piedritas',
+    vsBot: 'Jugar contra un bot (sin ranking)', vsPlayer: 'Jugar contra un jugador',
+    ranking: 'Ranking', story: 'Conoce la historia de Adhanom',
+    challenge: 'Desafía a un jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión (mismo celular)',
+    localTitle: 'En el mismo celular', p1: 'Jugador 1', p2: 'Jugador 2', start: 'Empezar',
+    you: 'Tú', botName: 'Bot',
+    profTitle: 'Crear perfil', profEditTitle: 'Tu perfil', profWhy: 'Crea un perfil para jugar contra otras personas.',
+    userLabel: 'Nombre de usuario', userHint: 'De 3 a 16 letras, números o _', countryLabel: 'País', countryPick: 'Elige tu país',
+    save: 'Guardar perfil', profNote: 'Vista previa: por ahora el perfil se guarda solo en este dispositivo.',
+    errUser: 'Usa de 3 a 16 letras, números o _.', errCountry: 'Elige tu país.', saved: 'Perfil guardado.', edit: 'Editar',
+    onlineTitle: 'Jugar en línea', onlineNote: 'Vista previa del modo en línea. Todavía no hay conexión con otras personas: el rival es un bot de demostración.',
+    findMatch: 'Buscar partida',
+    previewBanner: 'Vista previa en línea: rival de demostración, no se envía nada por internet.',
+    chat: 'Chat', chatPlaceholder: 'Escribe un mensaje', send: 'Enviar', demoHello: '¡Buena suerte! (mensaje de ejemplo)',
+    rankTitle: 'Ranking', rankLocked: 'El ranking solo se abre después de jugar en línea contra otras personas.',
+    rankSee: 'Ver vista previa del diseño', rankExample: 'Vista previa con datos de ejemplo.', score: 'Puntuación', userCountry: 'usuario | país',
+    storyTitle: 'La historia de Adhanom', mapSlot: 'El mapa de Adhanom aparece aquí.',
+    quitAsk: '¿Salir de la partida? La victoria es para {name}.', quitAskLocal: '¿Salir de la partida? El juego actual terminará.',
+    quitYes: 'Salir', quitNo: 'Seguir jugando',
+    quitToast: 'Saliste de la partida. La victoria fue para {name}.', quitToastLocal: 'Partida terminada.',
+    round: 'Ronda {n}', pile: 'Mazo', discard: 'Descarte', sum: 'Suma', yourCards: 'Tus cartas',
+    yourTurn: 'Tu turno, {name}', yourTurnSolo: 'Tu turno',
+    duel: 'Enfrentamiento directo', duelText: 'Los dos revelan las 3 cartas. Quien tenga la suma mayor gana 1 piedrita. Si empatan, nadie gana.',
+    betOn: 'Apostar por la mano de {name}', betQ: '¿La suma de las 3 cartas de {name} será mayor o menor que 12?',
+    more: 'Mayor que 12', less: 'Menor que 12',
+    betAgainst: 'Apuesta en tu contra, {name}', betAgainstSolo: 'Apuesta en tu contra',
+    betCall: '{name} cree que la suma es {dir} que 12.', dirMore: 'mayor', dirLess: 'menor',
+    revealBtn: 'Revelar', revealText: 'Mostrar las cartas ahora.',
+    swapBtn: 'Cambiar 1 carta (cuesta 1 piedrita)', swapText: 'Descartas 1 carta, robas otra del mazo y revelas. La apuesta sigue en pie.',
+    swapNeed: 'Necesitas al menos 1 piedrita.', swapTitle: 'Cambio de carta, {name}', swapTitleSolo: 'Cambio de carta',
+    swapPick: 'Toca la carta que va al descarte.', swapChoose: 'Elige una carta', swapPay: 'Pagar 1 piedrita y cambiar',
+    revealed: 'Cartas reveladas', bettor: 'apostador', contested: 'desafiado', newCard: 'nueva',
+    nextRound: 'Siguiente ronda', seeResult: 'Ver resultado', tieAt10: 'Los dos llegaron a 10 empatados. El juego continúa.',
+    passTo: 'Pasa el dispositivo a {name}', onlyLooks: 'Solo {name} debe mirar la pantalla.', imName: 'Soy {name}',
+    betMade: 'Apuesta hecha', thinking: '{name} está pensando', deciding: '{name} está decidiendo',
+    gameOver: 'Fin del juego', wins: '{name} ganó', playAgain: 'Jugar de nuevo', backHome: 'Volver al inicio',
+    onlineEnd: 'En la versión en línea, el resultado contaría para el ranking.',
+    rulesTitle: 'Reglas',
+    rulesList: [
+      '<strong>Mazo.</strong> 21 cartas: del 1 al 7, con 3 copias de cada una. Cuando se acaba el mazo, se baraja el descarte.',
+      '<strong>Objetivo.</strong> El primero en reunir 10 piedritas gana. Los dos empiezan con 0 y el marcador nunca baja de 0.',
+      '<strong>Inicio de la ronda.</strong> Cada jugador roba 3 cartas (suma de 3 a 21) y solo ve las suyas.',
+      '<strong>Turno.</strong> Quien empieza la ronda se alterna. El jugador de turno elige entre <em>Enfrentamiento directo</em> (los dos revelan, la suma mayor gana 1 piedrita, el empate no puntúa) y <em>Apostar por la mano del oponente</em> (su suma es mayor que 12 o menor que 12).',
+      '<strong>Mano especial.</strong> Si un jugador tiene exactamente 3 (1+1+1) o 21 (7+7+7), esa mano garantiza 3 piedritas, independientemente de la mano del oponente.',
+      '<strong>Reacción a la apuesta.</strong> El oponente puede <em>revelar</em> las cartas al instante, o <em>cambiar 1 carta</em> pagando 1 piedrita (necesita al menos 1): descarta una carta, roba otra y revela. La apuesta original sigue en pie.',
+      '<strong>Resolución.</strong> Si el apostador acierta, gana 1 piedrita. Si falla, pierde 1 (mínimo 0). Si la suma es exactamente 12, los dos ganan 1 piedrita.',
+      '<strong>Fin de la ronda.</strong> Las 3 cartas de cada jugador van al descarte y empieza una nueva ronda.'
+    ],
+    story_paras: STORY_ES
+  }
+};
+
+// ======================================================================
+// TELAS
+// ======================================================================
+const LANGS = ['pt', 'en', 'es'];
+const CARD_IMG = {};
+for (let v = 1; v <= 7; v++) CARD_IMG[v] = 'cartas/' + v + '.webp';
+const MAP_SRC = null; // coloque aqui o caminho da imagem do mapa, por exemplo 'img/mapa.webp'
+const RANK_DEMO = [14210377, 13520411, 13204582, 13091239, 13045944, 12566371, 10954067];
+const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V8a5 5 0 0 1 10 0v2h1.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z"/></svg>';
+const CC = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+
+const $app = document.getElementById('app');
+const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', err: '' };
+
+function t(k, p) {
+  const d = T[ui.lang] || T.pt;
+  let s = d[k];
+  if (s === undefined) s = T.pt[k];
+  if (s === undefined) return k;
+  if (p && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (m, x) => (x in p ? p[x] : m));
+  return s;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function nm(i) { return esc(state.names[i]); }
+const dnCache = {};
+function countryName(code) {
+  try {
+    const loc = ui.lang === 'pt' ? 'pt-BR' : ui.lang;
+    const dn = dnCache[loc] || (dnCache[loc] = new Intl.DisplayNames([loc], { type: 'region' }));
+    return dn.of(code) || code;
+  } catch (e) { return code; }
+}
+function countryList() {
+  return CC.map(c => ({ code: c, name: countryName(c) })).sort((a, b) => a.name.localeCompare(b.name, ui.lang));
+}
+function loadLang() {
+  try { const l = localStorage.getItem('adhanoq.lang'); if (LANGS.includes(l)) return l; } catch (e) {}
+  const n = ((navigator.language || 'pt') + '').slice(0, 2).toLowerCase();
+  return LANGS.includes(n) ? n : 'pt';
+}
+function saveLang() { try { localStorage.setItem('adhanoq.lang', ui.lang); } catch (e) {} }
+function loadProfile() {
+  try {
+    const j = localStorage.getItem('adhanoq.profile');
+    if (j) { const p = JSON.parse(j); if (p && p.name && p.country) return p; }
+  } catch (e) {}
+  return null;
+}
+function saveProfile(p) { try { localStorage.setItem('adhanoq.profile', JSON.stringify(p)); } catch (e) {} }
+
+/* ---------- cabeçalho ---------- */
+function headerView() {
+  const inGame = ui.screen === 'game';
+  const lang = '<div class="lang" role="group" aria-label="' + esc(t('language')) + '">' +
+    LANGS.map(l => '<button type="button" data-act="lang" data-l="' + l + '" aria-pressed="' + (ui.lang === l) + '">' + l.toUpperCase() + '</button>').join('') + '</div>';
+  let right = '';
+  if (inGame) right = '<button class="btn ghost small" data-act="rules">' + esc(t('rules')) + '</button><button class="btn ghost small" data-act="askQuit">' + esc(t('quit')) + '</button>';
+  else if (ui.screen === 'home' || ui.screen === 'versus') right = '<button class="btn ghost small" data-act="profile">' + esc(t('profile')) + '</button>';
+  const img = '<img class="logo" src="img/logo.png" alt="Adhanoq">';
+  const logo = inGame ? img : '<button class="logo-btn" type="button" data-act="home" aria-label="Adhanoq">' + img + '</button>';
+  return '<header class="top">' + logo + '<div class="tools">' + lang + right + '</div></header>';
+}
+function toastView() { return ui.toast ? '<p class="toast" role="status">' + esc(ui.toast) + '</p>' : ''; }
+function backBtn() { return '<button class="btn ghost" type="button" data-act="back">' + esc(t('back')) + '</button>'; }
+
+/* ---------- telas fora do jogo ---------- */
+function homeView() {
+  return '<main class="panel home"><h1 class="big">' + esc(t('homeTitle')) + '</h1>' +
+    '<div class="opts"><button class="opt" data-act="goBot">' + esc(t('vsBot')) + '</button>' +
+    '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
+    '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
+    '<button class="btn ghost" data-act="ranking">' + LOCK + esc(t('ranking')) + '</button></div>' +
+    '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button></main>';
+}
+function versusView() {
+  return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
+    '<div class="opts"><button class="opt" data-act="goOnline">' + esc(t('playOnline')) + '</button>' +
+    '<button class="opt" data-act="goLocal">' + esc(t('playOffline')) + '</button></div>' +
+    '<div class="row">' + backBtn() + '</div></main>';
+}
+function localView() {
+  return '<section class="panel"><h2>' + esc(t('localTitle')) + '</h2><form class="form" data-form="local">' +
+    '<label for="n0">' + esc(t('p1')) + '<input id="n0" maxlength="18" autocomplete="off" placeholder="' + esc(t('p1')) + '"></label>' +
+    '<label for="n1">' + esc(t('p2')) + '<input id="n1" maxlength="18" autocomplete="off" placeholder="' + esc(t('p2')) + '"></label>' +
+    '<div class="row"><button class="btn" type="submit">' + esc(t('start')) + '</button>' + backBtn() + '</div></form></section>';
+}
+function profileView() {
+  const p = ui.profile || { name: '', country: '' };
+  const opts = countryList().map(c => '<option value="' + c.code + '"' + (c.code === p.country ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+  return '<section class="panel"><h2>' + esc(ui.profile ? t('profEditTitle') : t('profTitle')) + '</h2>' +
+    (ui.afterProfile === 'online' ? '<p>' + esc(t('profWhy')) + '</p>' : '') +
+    '<form class="form" data-form="profile" novalidate>' +
+    '<label for="pname">' + esc(t('userLabel')) + '<input id="pname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(p.name) + '"><span class="hint">' + esc(t('userHint')) + '</span></label>' +
+    '<label for="pcountry">' + esc(t('countryLabel')) + '<select id="pcountry"><option value="">' + esc(t('countryPick')) + '</option>' + opts + '</select></label>' +
+    (ui.err ? '<p class="err" role="alert">' + esc(ui.err) + '</p>' : '') +
+    '<p class="note">' + esc(t('profNote')) + '</p>' +
+    '<div class="row"><button class="btn" type="submit">' + esc(t('save')) + '</button>' + backBtn() + '</div></form></section>';
+}
+function onlineIntroView() {
+  const p = ui.profile;
+  return '<section class="panel"><h2>' + esc(t('onlineTitle')) + '</h2><p class="banner">' + esc(t('onlineNote')) + '</p>' +
+    '<div class="card-id"><strong>' + esc(p.name) + ' | ' + esc(countryName(p.country)) + '</strong>' +
+    '<button class="btn ghost small" type="button" data-act="editProfile">' + esc(t('edit')) + '</button></div>' +
+    '<div class="row"><button class="btn" type="button" data-act="findMatch">' + esc(t('findMatch')) + '</button>' + backBtn() + '</div></section>';
+}
+function sunSvg() {
+  let r = '';
+  for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12, long = i % 2 === 0;
+    r += '<line x1="' + (100 + 64 * Math.cos(a)).toFixed(1) + '" y1="' + (100 + 64 * Math.sin(a)).toFixed(1) +
+      '" x2="' + (100 + (long ? 98 : 84) * Math.cos(a)).toFixed(1) + '" y2="' + (100 + (long ? 98 : 84) * Math.sin(a)).toFixed(1) + '"/>';
+  }
+  return '<svg class="rays" viewBox="0 0 200 200" aria-hidden="true"><g stroke="#F2B233" stroke-width="5" stroke-linecap="round" fill="none">' + r + '</g></svg>';
+}
+function rankingView() {
+  if (!ui.rankPreview) {
+    return '<section class="panel"><h2>' + esc(t('rankTitle')) + '</h2><div class="locked">' + LOCK + '<p>' + esc(t('rankLocked')) + '</p></div>' +
+      '<div class="row"><button class="btn" type="button" data-act="rankPreview">' + esc(t('rankSee')) + '</button>' + backBtn() + '</div></section>';
+  }
+  const f = n => n.toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang);
+  const demo = [
+    { name: 'sahara_queen', country: 'MA' }, { name: 'dunefox', country: 'BR' },
+    { name: 'golden_wind', country: 'EG' }, { name: 'red_sand', country: 'ES' },
+    { name: 'nomad_7', country: 'PT' }, { name: 'sunkeeper', country: 'MX' },
+    { name: 'adan_trade', country: 'TR' }
+  ];
+  const ord = ui.lang === 'en' ? ['FIRST', 'SECOND', 'THIRD'] : ui.lang === 'es' ? ['PRIMERO', 'SEGUNDO', 'TERCERO'] : ['PRIMEIRO', 'SEGUNDO', 'TERCEIRO'];
+  const medal = (i, cls, n) => '<div class="medal ' + cls + '"><small>' + ord[i] + '</small><b>' + n + '</b><span>' + esc(demo[i].name) + '</span><span>' + esc(countryName(demo[i].country)) + '</span><em>' + f(RANK_DEMO[i]) + '</em></div>';
+  return '<section class="panel rank"><p class="banner">' + esc(t('rankExample')) + '</p>' +
+    '<div class="rank-top">' + medal(1, 'second', 2) + '<div class="first-wrap">' + sunSvg() + medal(0, 'first', 1) + '</div>' + medal(2, 'third', 3) + '</div>' +
+    '<ol class="rows">' + RANK_DEMO.slice(3).map((score, i) => '<li><span class="pos">' + (i + 4) + '</span><span class="avatar" aria-hidden="true"></span><span class="who">' + esc(demo[i + 3].name) + ' · ' + esc(countryName(demo[i + 3].country)) + '</span><span class="pts">' + f(score) + '</span></li>').join('') + '</ol>' +
+    '<div class="row">' + backBtn() + '</div></section>';
+}
+function storyView() {
+  const ps = T[ui.lang].story_paras;
+  const map = MAP_SRC ? '<img src="' + esc(MAP_SRC) + '" alt="">' : '<span>' + esc(t('mapSlot')) + '</span>';
+  return '<section class="panel story"><h2>' + esc(t('storyTitle')) + '</h2>' +
+    ps.map((p, i) => '<p' + (i === ps.length - 1 ? ' class="last"' : '') + '>' + esc(p) + '</p>').join('') +
+    '<figure class="map">' + map + '</figure><div class="row">' + backBtn() + '</div></section>';
+}
+function rulesView() {
+  return '<section class="panel rules"><h2>' + esc(t('rulesTitle')) + '</h2><ol class="rules-list">' +
+    t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol><div class="row">' + backBtn() + '</div></section>';
+}
+
+/* ---------- jogo ---------- */
+function track(n, prev) {
+  let h = '';
+  for (let i = 0; i < MAXP; i++) {
+    const pop = state.phase === 'reveal' && i >= prev && i < n;
+    h += '<i class="pebble' + (i < n ? ' on' : '') + (pop ? ' pop' : '') + '" style="--r:' + (((i * 37) % 9) - 4) + 'deg"></i>';
+  }
+  return h;
+}
+function activeIdx() {
+  const s = state;
+  switch (s.phase) {
+    case 'handoffTurn': case 'turn': case 'botTurn': return s.starter;
+    case 'handoffReact': case 'react': case 'swapPick': case 'botReact': return 1 - s.bet.by;
+    default: return -1;
+  }
+}
+function metaLine() {
+  return '<p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p>';
+}
+function boardView() {
+  const a = activeIdx();
+  return '<section class="board" aria-label="' + esc(t('score')) + '">' + [0, 1].map(i => {
+    let sub = '';
+    if (state.mode === 'online') {
+      const c = i === 1 ? (state.opp && state.opp.country) : (ui.profile && ui.profile.country);
+      if (c) sub = '<span class="p-sub">' + esc(countryName(c)) + '</span>';
+    }
+    return '<div class="player' + (a === i ? ' active' : '') + '"><div class="p-head"><span class="p-name">' + nm(i) + '</span>' +
+      '<span class="p-score"><strong>' + state.score[i] + '</strong>/' + MAXP + '</span></div>' + sub +
+      '<div class="track" role="img" aria-label="' + state.score[i] + ' / ' + MAXP + '">' + track(state.score[i], state.prev[i]) + '</div></div>';
+  }).join('') + '</section>';
+}
+function cardView(v, i, o) {
+  const pickable = !!o.pick, sel = pickable && state.pick === i, fresh = o.fresh === i;
+  const tag = pickable ? 'button' : 'div';
+  const extra = pickable ? ' type="button" data-act="pick" data-i="' + i + '" aria-pressed="' + sel + '"' : '';
+  return '<' + tag + ' class="card' + (sel ? ' sel' : '') + '" style="--i:' + i + '"' + extra + ' aria-label="' + v + '">' +
+    '<img src="' + CARD_IMG[v] + '" alt="" draggable="false">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
+}
+function handBlock(p, o) {
+  o = o || {};
+  const h = state.hands[p];
+  return '<div class="hand"><div class="hand-head"><h2>' + esc(o.title || t('yourCards')) + '</h2><p class="sum">' + esc(t('sum')) + ' <strong>' + sum(h) + '</strong></p></div>' +
+    '<div class="cards">' + h.map((v, i) => cardView(v, i, o)).join('') + '</div></div>';
+}
+function betText(by) {
+  return t('betCall', { name: esc(state.names[by]), dir: esc(state.bet.dir === 'gt' ? t('dirMore') : t('dirLess')) });
+}
+function handoff(eyebrow, title, text, label, act) {
+  return '<section class="panel handoff"><p class="eyebrow">' + eyebrow + '</p><h2>' + title + '</h2><p>' + text + '</p><button class="btn" data-act="' + act + '" style="justify-self:start">' + label + '</button></section>';
+}
+function turnView() {
+  const p = state.starter, o = 1 - p, solo = state.mode !== 'local';
+  return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + '</p>' + handBlock(p) +
+    '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">' + esc(t('duel')) + '</span><span class="c-text">' + esc(t('duelText')) + '</span></button>' +
+    '<div class="choice"><span class="c-title">' + t('betOn', { name: nm(o) }) + '</span><span class="c-text">' + t('betQ', { name: nm(o) }) + '</span>' +
+    '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>' + esc(t('more')) + '</span></button>' +
+    '<button class="btn bet" data-act="bet" data-dir="lt"><span class="sym">&lt; 12</span><span>' + esc(t('less')) + '</span></button></div></div></div></section>';
+}
+function reactView() {
+  const b = state.bet, tg = 1 - b.by, can = state.score[tg] >= 1, solo = state.mode !== 'local';
+  return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('betAgainstSolo')) : t('betAgainst', { name: nm(tg) })) + '</p>' +
+    '<p class="bet-call">' + betText(b.by) + '</p>' + handBlock(tg) +
+    '<div class="choices"><button class="choice" data-act="reveal"><span class="c-title">' + esc(t('revealBtn')) + '</span><span class="c-text">' + esc(t('revealText')) + '</span></button>' +
+    '<button class="choice" data-act="swap"' + (can ? '' : ' disabled') + '><span class="c-title">' + esc(t('swapBtn')) + '</span><span class="c-text">' + esc(t('swapText')) + (can ? '' : ' ' + esc(t('swapNeed'))) + '</span></button></div></section>';
+}
+function swapView() {
+  const tg = 1 - state.bet.by, picked = state.pick !== null, solo = state.mode !== 'local';
+  return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('swapTitleSolo')) : t('swapTitle', { name: nm(tg) })) + '</p><p class="bet-call">' + esc(t('swapPick')) + '</p>' +
+    handBlock(tg, { pick: true, title: t('swapChoose') }) +
+    '<div class="row"><button class="btn" data-act="confirmSwap"' + (picked ? '' : ' disabled') + '>' + esc(t('swapPay')) + '</button><button class="btn ghost" data-act="backSwap">' + esc(t('back')) + '</button></div></section>';
+}
+function botView() {
+  const s = state, h = 1 - s.bot;
+  if (s.phase === 'botTurn') return '<section class="panel" aria-live="polite"><h2>' + t('thinking', { name: nm(s.bot) }) + '</h2>' + handBlock(h) + '</section>';
+  return '<section class="panel" aria-live="polite"><p class="bet-call">' + betText(h) + '</p><h2>' + t('deciding', { name: nm(s.bot) }) + '</h2>' + handBlock(h) + '</section>';
+}
+function deltaChip(d) {
+  const txt = d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : '0';
+  return '<span class="delta ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : 'zero') + '" aria-label="' + txt + '">' + txt + '</span>';
+}
+function revealView() {
+  const s = state, bet = s.bet;
+  const hands = [0, 1].map(i => {
+    const role = bet ? '<span class="role">' + esc(bet.by === i ? t('bettor') : t('contested')) + '</span>' : '';
+    const fresh = s.swap && s.swap.who === i ? s.swap.idx : -1;
+    return '<div class="hand"><div class="hand-head"><h2>' + nm(i) + role + '</h2><p class="sum">' + esc(t('sum')) + ' <strong>' + sum(s.hands[i]) + '</strong></p></div>' +
+      '<div class="cards">' + s.hands[i].map((v, k) => cardView(v, k, { fresh })).join('') + '</div></div>';
+  }).join('');
+  return '<section class="panel"><p class="eyebrow">' + esc(t('revealed')) + '</p><div class="reveal-grid">' + hands + '</div>' +
+    (s.tieAt10 ? '<p class="banner" role="status">' + esc(t('tieAt10')) + '</p>' : '') +
+    '<button class="btn" data-act="next" style="justify-self:start">' + esc(s.winner !== null ? t('seeResult') : t('nextRound')) + '</button></section>';
+}
+function endView() {
+  const s = state, w = s.winner;
+  return '<section class="panel handoff"><p class="eyebrow">' + esc(t('gameOver')) + '</p><h2>' + t('wins', { name: nm(w) }) + '</h2>' +
+    '<p>' + nm(0) + ' ' + s.score[0] + ' x ' + s.score[1] + ' ' + nm(1) + '</p>' + (s.mode === 'online' ? '<p class="note">' + esc(t('onlineEnd')) + '</p>' : '') +
+    '<div class="row"><button class="btn" data-act="again">' + esc(t('playAgain')) + '</button><button class="btn ghost" data-act="home">' + esc(t('backHome')) + '</button></div></section>';
+}
+function stageView() {
+  const s = state;
+  switch (s.phase) {
+    case 'handoffTurn':
+      return handoff(esc(t('round', { n: s.round })), t('passTo', { name: nm(s.starter) }), t('onlyLooks', { name: nm(s.starter) }), t('imName', { name: nm(s.starter) }), 'ready');
+    case 'handoffReact': {
+      const tg = 1 - s.bet.by;
+      return handoff(esc(t('betMade')), t('passTo', { name: nm(tg) }), t('onlyLooks', { name: nm(tg) }), t('imName', { name: nm(tg) }), 'ready');
+    }
+    case 'botTurn': case 'botReact': return botView();
+    case 'turn': return turnView();
+    case 'react': return reactView();
+    case 'swapPick': return swapView();
+    case 'reveal': return revealView();
+    case 'end': return endView();
+  }
+  return '';
+}
+function quitView() {
+  const s = state, solo = s.mode !== 'local';
+  const winner = solo ? esc(s.names[1]) : '';
+  return '<section class="confirm" role="alertdialog" aria-label="' + esc(t('quit')) + '"><p>' + (solo ? t('quitAsk', { name: winner }) : esc(t('quitAskLocal'))) + '</p>' +
+    '<div class="row"><button class="btn" data-act="quitYes">' + esc(t('quitYes')) + '</button><button class="btn ghost" data-act="quitNo">' + esc(t('quitNo')) + '</button></div></section>';
+}
+function chatView() {
+  const o = state.opp, me = ui.profile;
+  const label = i => i === 0 ? (me ? esc(me.name) + ' | ' + esc(countryName(me.country)) : esc(t('you'))) : esc(o.name) + ' | ' + esc(countryName(o.country));
+  return '<section class="chat" aria-label="' + esc(t('chat')) + '"><div class="chat-head"><strong>' + esc(t('chat')) + '</strong><span>' + esc(o.name) + ' | ' + esc(countryName(o.country)) + '</span></div>' +
+    '<div class="chat-log" id="chatlog" role="log" aria-live="polite">' +
+    state.chat.map(m => '<p class="msg ' + (m.who === 0 ? 'me' : 'them') + '"><span class="who">' + label(m.who) + '</span>' + esc(m.text) + '</p>').join('') + '</div>' +
+    '<form class="chat-form" data-form="chat"><label class="sr" for="chatin">' + esc(t('chatPlaceholder')) + '</label>' +
+    '<input id="chatin" maxlength="140" autocomplete="off" placeholder="' + esc(t('chatPlaceholder')) + '"><button class="btn small" type="submit">' + esc(t('send')) + '</button></form></section>';
+}
+function gameView(animate) {
+  let h = '';
+  if (state.mode === 'online') h += '<p class="banner">' + esc(t('previewBanner')) + '</p>';
+  if (ui.quitAsk) h += quitView();
+  h += metaLine() + boardView() + '<main class="stage' + (animate === false ? ' still' : '') + '">' + stageView() + '</main>';
+  if (state.mode === 'online') h += chatView();
+  return h;
+}
+
+/* ---------- desenho da tela ---------- */
+function render(animate) {
+  const vals = {};
+  $app.querySelectorAll('input[id], select[id]').forEach(el => { vals[el.id] = { v: el.value, f: document.activeElement === el }; });
+  let body = '';
+  switch (ui.screen) {
+    case 'home': body = homeView(); break;
+    case 'versus': body = versusView(); break;
+    case 'local': body = localView(); break;
+    case 'profile': body = profileView(); break;
+    case 'onlineIntro': body = onlineIntroView(); break;
+    case 'ranking': body = rankingView(); break;
+    case 'story': body = storyView(); break;
+    case 'rules': body = rulesView(); break;
+    case 'game': body = gameView(animate); break;
+  }
+  $app.innerHTML = '<div class="sheet">' + headerView() + toastView() + body + '</div>';
+  Object.keys(vals).forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.tagName !== 'BUTTON') { el.value = vals[id].v; if (vals[id].f) el.focus(); }
+  });
+  const lg = document.getElementById('chatlog');
+  if (lg) lg.scrollTop = lg.scrollHeight;
+  document.documentElement.lang = ui.lang === 'pt' ? 'pt-BR' : ui.lang;
+  scheduleBot();
+}
+function toTop() { try { window.scrollTo(0, 0); } catch (e) {} }
+function go(screen) { ui.screen = screen; ui.toast = ''; ui.err = ''; ui.quitAsk = false; render(); toTop(); }
+
+/* O bot espera um instante antes de jogar, para dar tempo de ver o que está acontecendo. */
+let botTimer = null;
+const BOT_DELAY = 1300;
+function scheduleBot() {
+  clearTimeout(botTimer);
+  if (ui.screen !== 'game' || !state) return;
+  const phase = state.phase;
+  if (phase !== 'botTurn' && phase !== 'botReact') return;
+  botTimer = setTimeout(() => {
+    if (ui.screen !== 'game' || !state || state.phase !== phase) return;
+    if (phase === 'botTurn') botAct(); else botReactNow();
+    render(); toTop();
+  }, BOT_DELAY);
+}
+
+function startBotGame() {
+  newGame([t('you'), t('botName')], 1, 'bot');
+  go('game');
+}
+function startOnlinePreview() {
+  const opp = Online.demoOpponent;
+  newGame([ui.profile.name, opp.name], 1, 'online', { opp: { name: opp.name, country: opp.country }, chat: [{ who: 1, text: t('demoHello') }] });
+  go('game');
+}
+
+$app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const s = state;
+  switch (el.dataset.act) {
+    case 'lang': ui.lang = el.dataset.l; saveLang(); render(false); break;
+    case 'home': go('home'); break;
+    case 'goBot': startBotGame(); break;
+    case 'goVersus': go('versus'); break;
+    case 'goLocal': go('local'); break;
+    case 'goOnline':
+      if (ui.profile) go('onlineIntro');
+      else { ui.afterProfile = 'online'; ui.profileFrom = 'versus'; go('profile'); }
+      break;
+    case 'profile': ui.profileFrom = ui.screen; ui.afterProfile = ''; go('profile'); break;
+    case 'editProfile': ui.profileFrom = 'onlineIntro'; ui.afterProfile = ''; go('profile'); break;
+    case 'findMatch': startOnlinePreview(); break;
+    case 'ranking': ui.rankPreview = false; go('ranking'); break;
+    case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
+    case 'story': go('story'); break;
+    case 'rules': ui.rulesFrom = ui.screen; go('rules'); break;
+    case 'back':
+      if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
+      else if (ui.screen === 'rules') { go(ui.rulesFrom || 'home'); }
+      else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
+      else if (ui.screen === 'local' || ui.screen === 'onlineIntro') { go('versus'); }
+      else { go('home'); }
+      break;
+    case 'askQuit': ui.quitAsk = true; render(); toTop(); break;
+    case 'quitNo': ui.quitAsk = false; render(); break;
+    case 'quitYes': {
+      const solo = s && s.mode !== 'local';
+      const msg = solo ? t('quitToast', { name: s.names[1] }) : t('quitToastLocal');
+      clearTimeout(botTimer); state = null; go('home'); ui.toast = msg; render();
+      break;
+    }
+    case 'ready': s.phase = (s.phase === 'handoffTurn') ? 'turn' : 'react'; render(); toTop(); break;
+    case 'duel': chooseDuel(); render(); toTop(); break;
+    case 'bet': chooseBet(el.dataset.dir); render(); toTop(); break;
+    case 'reveal': revealNow(); render(); toTop(); break;
+    case 'swap': startSwap(); render(); toTop(); break;
+    case 'pick': {
+      s.pick = Number(el.dataset.i); render(false);
+      const again = $app.querySelector('[data-act="pick"][data-i="' + s.pick + '"]');
+      if (again) again.focus();
+      break;
+    }
+    case 'confirmSwap': if (s.pick !== null) { confirmSwap(s.pick); render(); toTop(); } break;
+    case 'backSwap': s.phase = 'react'; s.pick = null; render(); break;
+    case 'next': afterReveal(); render(); toTop(); break;
+    case 'again': {
+      const extra = s.mode === 'online' ? { opp: s.opp, chat: s.chat } : undefined;
+      newGame(s.names, s.bot, s.mode, extra); render(); toTop();
+      break;
+    }
+  }
+});
+
+$app.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target.dataset.form;
+  if (f === 'chat') {
+    const inp = document.getElementById('chatin');
+    const text = ((inp && inp.value) || '').trim().slice(0, 140);
+    if (!text || !state) return;
+    state.chat.push({ who: 0, text });
+    inp.value = ''; render(false);
+    const again = document.getElementById('chatin'); if (again) again.focus();
+  } else if (f === 'local') {
+    const a = (document.getElementById('n0').value || '').trim().slice(0, 18) || t('p1');
+    let b = (document.getElementById('n1').value || '').trim().slice(0, 18) || t('p2');
+    if (a === b) b += ' 2';
+    newGame([a, b], null, 'local'); go('game');
+  } else if (f === 'profile') {
+    const name = (document.getElementById('pname').value || '').trim();
+    const country = document.getElementById('pcountry').value;
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { ui.err = t('errUser'); render(); const el = document.getElementById('pname'); if (el) el.focus(); return; }
+    if (!country) { ui.err = t('errCountry'); render(); return; }
+    ui.profile = { name, country }; saveProfile(ui.profile); ui.err = '';
+    if (ui.afterProfile === 'online') { ui.afterProfile = ''; go('onlineIntro'); }
+    else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); }
+  }
+});
+
+(function () {
+  function start(data) {
+    ui.lang = loadLang();
+    ui.profile = loadProfile();
+    try { if (data && data.state && data.state.phase) { state = data.state; ui.screen = 'game'; } } catch (e) {}
+    render();
+  }
+  try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ state: ui.screen === 'game' ? state : null })); } catch (e) {}
+  try {
+    if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start);
+    else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
+  } catch (e) { start({}); }
+})();
+</script>
