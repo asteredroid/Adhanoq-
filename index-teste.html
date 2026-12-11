@@ -54,7 +54,7 @@
   .logo { display: block; height: 44px; width: auto; max-width: 100%; }
   .logo-btn { background: none; border: 0; padding: 0; cursor: pointer; }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .lang { display: flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+  .lang-picker select { width: auto; min-width: 118px; min-height: 40px; padding: .35rem 2rem .35rem .65rem; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: 700 .82rem var(--font-body); }
   .lang button {
     font: 700 0.8rem var(--font-body); letter-spacing: 0.04em; min-height: 40px; min-width: 40px; padding: 0 0.5rem;
     border: 0; background: transparent; color: var(--ink); cursor: pointer;
@@ -638,10 +638,100 @@ const T = {
   }
 };
 
+// Italiano e japonês: textos principais da interface e regras.
+T.it = {
+  ...T.en,
+  profile:'Il tuo profilo', rules:'Regole', quit:'Esci', back:'Indietro', language:'Lingua',
+  homeTitle:'Sii il primo a raccogliere 10 pietruzze', vsBot:'Gioca contro un bot (non in classifica)', vsPlayer:'Gioca contro un giocatore',
+  ranking:'Classifica', story:'Scopri la storia di Adhanom', challenge:'Sfida un giocatore', playOnline:'Gioca online', playOffline:'Gioca offline (sullo stesso telefono)',
+  localTitle:'Sul stesso telefono', p1:'Giocatore 1', p2:'Giocatore 2', start:'Inizia', you:'Tu',
+  profTitle:'Crea profilo', profEditTitle:'Il tuo profilo', profWhy:'Crea un profilo per giocare contro altre persone.',
+  userLabel:'Nome utente', userHint:'Da 3 a 16 lettere, numeri o _', countryLabel:'Paese', countryPick:'Scegli il tuo paese',
+  save:'Salva profilo', profNote:'Anteprima: il profilo viene salvato solo su questo dispositivo.',
+  onlineTitle:'Gioca online', onlineNote:'Anteprima online: non c’è ancora una connessione con altre persone; l’avversario è un bot dimostrativo.',
+  findMatch:'Cerca una partita', previewBanner:'Anteprima online: avversario dimostrativo, nessun dato viene inviato su internet.',
+  chat:'Chat', chatPlaceholder:'Scrivi un messaggio', send:'Invia', demoHello:'Buona fortuna! (messaggio di esempio)',
+  rankTitle:'Classifica', rankLocked:'La classifica sarà disponibile dopo aver giocato online contro altre persone.',
+  rankSee:'Vedi anteprima del design', rankExample:'Anteprima con dati di esempio.', score:'Punteggio', userCountry:'nome utente | paese',
+  storyTitle:'La storia di Adhanom', mapSlot:'La mappa di Adhanom appare qui.',
+  quitAsk:'Uscire dalla partita? La vittoria andrà a {name}.', quitAskLocal:'Uscire dalla partita? La partita attuale terminerà.',
+  quitYes:'Esci', quitNo:'Continua a giocare', quitToast:'Hai lasciato la partita. La vittoria è andata a {name}.', quitToastLocal:'Partita terminata.',
+  round:'Round {n}', pile:'Mazzo', discard:'Scarti', sum:'Somma', yourCards:'Le tue carte',
+  yourTurn:'Tocca a te, {name}', yourTurnSolo:'Tocca a te', duel:'Confronto diretto',
+  duelText:'Entrambi rivelano le 3 carte. Chi ha la somma più alta vince 1 pietruzza. In caso di parità, nessuno segna.',
+  betOn:'Scommetti sulla mano di {name}', betQ:'La somma delle 3 carte di {name} sarà maggiore o minore di 12?',
+  more:'Maggiore di 12', less:'Minore di 12', betAgainst:'Scommessa contro di te, {name}', betAgainstSolo:'Scommessa contro di te',
+  betCall:'{name} pensa che la somma sia {dir} di 12.', dirMore:'maggiore', dirLess:'minore',
+  revealBtn:'Rivela', revealText:'Mostra subito le carte.', swapBtn:'Cambia 1 carta (costa 1 pietruzza)',
+  swapText:'Scarti 1 carta, ne peschi un’altra dal mazzo e riveli. La scommessa resta valida.',
+  swapNeed:'Devi avere almeno 1 pietruzza.', swapTitle:'Cambio carta, {name}', swapTitleSolo:'Cambio carta',
+  swapPick:'Tocca la carta da scartare.', swapChoose:'Scegli una carta', swapPay:'Paga 1 pietruzza e cambia',
+  revealed:'Carte rivelate', bettor:'scommettitore', contested:'sfidato', newCard:'nuova',
+  nextRound:'Round successivo', seeResult:'Vedi il risultato', tieAt10:'Entrambi hanno raggiunto 10 in parità. La partita continua.',
+  passTo:'Passa il dispositivo a {name}', onlyLooks:'Solo {name} deve guardare lo schermo.', imName:'Sono {name}',
+  betMade:'Scommessa fatta', thinking:'{name} sta pensando', deciding:'{name} sta decidendo',
+  gameOver:'Fine della partita', wins:'{name} ha vinto', playAgain:'Gioca ancora', backHome:'Torna all’inizio',
+  rulesTitle:'Regole',
+  rulesList:[
+    '<strong>Mazzo.</strong> 21 carte: valori da 1 a 7, con 3 copie ciascuno. Quando il mazzo finisce, gli scarti vengono mescolati.',
+    '<strong>Obiettivo.</strong> Vince chi raccoglie per primo 10 pietruzze. Entrambi iniziano da 0 e il punteggio non scende sotto 0.',
+    '<strong>Inizio del round.</strong> Ogni giocatore pesca 3 carte (somma da 3 a 21) e vede solo le proprie.',
+    '<strong>Turno.</strong> Il primo giocatore cambia a ogni round. Si sceglie tra <em>Confronto diretto</em> (entrambi rivelano; la somma più alta vince 1 pietruzza, parità senza punti) e <em>Scommessa sulla mano dell’avversario</em> (somma maggiore o minore di 12).',
+    '<strong>Mano speciale.</strong> Una mano di esattamente 3 (1+1+1) o 21 (7+7+7) garantisce 3 pietruzze, indipendentemente dall’avversario.',
+    '<strong>Risposta alla scommessa.</strong> L’avversario può rivelare subito o cambiare 1 carta pagando 1 pietruzza (deve averne almeno 1). La scommessa originale resta valida.',
+    '<strong>Esito.</strong> Se chi scommette indovina, guadagna 1 pietruzza; se sbaglia, ne perde 1 (minimo 0). Con somma esattamente 12, entrambi guadagnano 1.',
+    '<strong>Fine del round.</strong> Le 3 carte di ciascun giocatore vanno negli scarti e inizia un nuovo round.'
+  ]
+};
+T.ja = {
+  ...T.en,
+  profile:'プロフィール', rules:'ルール', quit:'終了', back:'戻る', language:'言語',
+  homeTitle:'最初に小石を10個集めよう', vsBot:'ボットと対戦（ランキング対象外）', vsPlayer:'プレイヤーと対戦',
+  ranking:'ランキング', story:'アダノムの物語', challenge:'プレイヤーに挑戦', playOnline:'オンラインで遊ぶ', playOffline:'オフラインで遊ぶ（同じ端末）',
+  localTitle:'同じ端末で遊ぶ', p1:'プレイヤー1', p2:'プレイヤー2', start:'開始', you:'あなた',
+  profTitle:'プロフィール作成', profEditTitle:'プロフィール', profWhy:'ほかのプレイヤーと遊ぶにはプロフィールを作成してください。',
+  userLabel:'ユーザー名', userHint:'3〜16文字。英字、数字、_ が使えます', countryLabel:'国', countryPick:'国を選択',
+  save:'プロフィールを保存', profNote:'プレビュー：プロフィールは現在この端末にのみ保存されます。',
+  onlineTitle:'オンライン対戦', onlineNote:'オンライン版のプレビューです。現在、ほかの人とは接続されず、対戦相手はデモ用ボットです。',
+  findMatch:'対戦相手を探す', previewBanner:'オンライン版のプレビューです。デモ用の対戦相手で、情報は送信されません。',
+  chat:'チャット', chatPlaceholder:'メッセージを入力', send:'送信', demoHello:'幸運を！ (サンプルメッセージ)',
+  rankTitle:'ランキング', rankLocked:'ほかの人とオンライン対戦するとランキングが利用できます。',
+  rankSee:'デザインのプレビューを見る', rankExample:'サンプルデータのプレビュー', score:'スコア', userCountry:'ユーザー名 | 国',
+  storyTitle:'アダノムの物語', mapSlot:'ここにアダノムの地図が表示されます。',
+  quitAsk:'対戦を終了しますか？{name} の勝利になります。', quitAskLocal:'対戦を終了しますか？現在のゲームは終了します。',
+  quitYes:'終了', quitNo:'続ける', quitToast:'対戦を退出しました。{name} の勝利です。', quitToastLocal:'ゲームを終了しました。',
+  round:'ラウンド {n}', pile:'山札', discard:'捨て札', sum:'合計', yourCards:'あなたのカード',
+  yourTurn:'{name} の番です', yourTurnSolo:'あなたの番です', duel:'直接対決',
+  duelText:'両者が3枚のカードを公開します。合計が大きい方が小石を1個獲得します。同点の場合、得点はありません。',
+  betOn:'{name} の手札に賭ける', betQ:'{name} の3枚の合計は12より大きいですか、小さいですか？',
+  more:'12より大きい', less:'12より小さい', betAgainst:'{name} からあなたへの賭け', betAgainstSolo:'あなたへの賭け',
+  betCall:'{name} は合計が12より{dir}と予想しています。', dirMore:'大きい', dirLess:'小さい',
+  revealBtn:'公開する', revealText:'今すぐカードを公開します。', swapBtn:'カードを1枚交換（小石1個）',
+  swapText:'カードを1枚捨て、山札から1枚引いて公開します。賭けの内容は変わりません。',
+  swapNeed:'小石が1個以上必要です。', swapTitle:'カード交換：{name}', swapTitleSolo:'カード交換',
+  swapPick:'捨てるカードをタップしてください。', swapChoose:'カードを選ぶ', swapPay:'小石を1個払って交換',
+  revealed:'公開されたカード', bettor:'賭けた人', contested:'挑戦された人', newCard:'新しいカード',
+  nextRound:'次のラウンド', seeResult:'結果を見る', tieAt10:'両者が同点で10に到達しました。ゲームを続けます。',
+  passTo:'端末を {name} に渡してください', onlyLooks:'画面を見るのは {name} だけにしてください。', imName:'私は{name}です',
+  betMade:'賭けが成立しました', thinking:'{name} が考えています', deciding:'{name} が判断しています',
+  gameOver:'ゲーム終了', wins:'{name} の勝利', playAgain:'もう一度遊ぶ', backHome:'最初に戻る',
+  rulesTitle:'ルール',
+  rulesList:[
+    '<strong>カード。</strong> 全21枚。1〜7のカードが各3枚あります。山札がなくなると捨て札を混ぜます。',
+    '<strong>目的。</strong> 最初に小石を10個集めたプレイヤーが勝ちです。両者0個から始まり、スコアは0未満になりません。',
+    '<strong>ラウンド開始。</strong> 各プレイヤーは3枚引き（合計3〜21）、自分のカードだけを見ます。',
+    '<strong>手番。</strong> ラウンドの先手は交互に変わります。<em>直接対決</em>（両者が公開し、合計の大きい方が小石を1個獲得。同点なら得点なし）か、<em>相手の手札への賭け</em>（合計が12より大きいか小さいか）を選びます。',
+    '<strong>特別な手札。</strong> 合計がちょうど3（1+1+1）または21（7+7+7）なら、相手に関係なく小石を3個獲得します。',
+    '<strong>賭けへの対応。</strong> 相手はすぐに公開するか、小石を1個払ってカードを1枚交換できます（小石が1個以上必要）。元の賭けは有効です。',
+    '<strong>判定。</strong> 賭けが当たれば1個獲得、外れれば1個失います（最低0個）。合計がちょうど12なら両者が1個獲得します。',
+    '<strong>ラウンド終了。</strong> 両者の3枚を捨て札にして、新しいラウンドを始めます。'
+  ]
+};
+
 // ======================================================================
 // TELAS
 // ======================================================================
-const LANGS = ['pt', 'en', 'es'];
+const LANGS = ['pt', 'en', 'es', 'it', 'ja'];
 const CARD_IMG = {};
 for (let v = 1; v <= 7; v++) CARD_IMG[v] = 'cartas/' + v + '.webp';
 const MAP_SRC = null; // coloque aqui o caminho da imagem do mapa, por exemplo 'img/mapa.webp'
@@ -693,8 +783,9 @@ function saveProfile(p) { try { localStorage.setItem('adhanoq.profile', JSON.str
 /* ---------- cabeçalho ---------- */
 function headerView() {
   const inGame = ui.screen === 'game';
-  const lang = '<div class="lang" role="group" aria-label="' + esc(t('language')) + '">' +
-    LANGS.map(l => '<button type="button" data-act="lang" data-l="' + l + '" aria-pressed="' + (ui.lang === l) + '">' + l.toUpperCase() + '</button>').join('') + '</div>';
+  const langNames = { pt:'Português', en:'English', es:'Español', it:'Italiano', ja:'日本語' };
+  const lang = '<label class="lang-picker"><span class="sr">' + esc(t('language')) + '</span><select data-lang-select aria-label="' + esc(t('language')) + '">' +
+    LANGS.map(l => '<option value="' + l + '"' + (ui.lang === l ? ' selected' : '') + '>' + langNames[l] + '</option>').join('') + '</select></label>';
   let right = '';
   if (inGame) right = '<button class="btn ghost small" data-act="rules">' + esc(t('rules')) + '</button><button class="btn ghost small" data-act="askQuit">' + esc(t('quit')) + '</button>';
   else if (ui.screen === 'home' || ui.screen === 'versus') right = '<button class="btn ghost small" data-act="profile">' + esc(t('profile')) + '</button>';
@@ -993,7 +1084,6 @@ $app.addEventListener('click', e => {
   if (!el || el.disabled) return;
   const s = state;
   switch (el.dataset.act) {
-    case 'lang': ui.lang = el.dataset.l; saveLang(); render(false); break;
     case 'home': go('home'); break;
     case 'goBot': startBotGame(); break;
     case 'goVersus': go('versus'); break;
@@ -1047,6 +1137,14 @@ $app.addEventListener('click', e => {
       newGame(s.names, s.bot, s.mode, extra); render(); toTop();
       break;
     }
+  }
+});
+
+$app.addEventListener('change', e => {
+  if (e.target && e.target.matches('[data-lang-select]')) {
+    ui.lang = e.target.value;
+    saveLang();
+    render(false);
   }
 });
 
