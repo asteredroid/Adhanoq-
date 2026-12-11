@@ -205,11 +205,11 @@
 
   @media (prefers-reduced-motion: reduce) { .card, .pebble.pop { animation: none; } }
 
-  /* Ajuste mobile-first: a interface ocupa a tela inteira do celular. */
-  html, body { width: 100%; min-height: 100%; margin: 0; overflow-x: hidden; }
-  body { min-height: 100svh; padding: 0; background-attachment: fixed; }
-  #app { width: 100%; min-height: 100svh; }
-  .sheet { box-sizing: border-box; width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-radius: 0; box-shadow: none; align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
+  /* Layout sem moldura: o papel ocupa toda a largura da tela, sem mostrar o fundo marrom nas laterais. */
+  html, body { width: 100%; min-height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
+  body { min-height: 100svh; background: var(--paper-tex), var(--paper); }
+  #app { width: 100%; min-height: 100svh; margin: 0; padding: 0; }
+  .sheet { box-sizing: border-box; display: grid; width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border: 0; border-radius: 0; box-shadow: none; background: var(--paper-tex), var(--paper); align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
   .logo { height: clamp(36px, 7vw, 54px); }
   .home { min-height: calc(100svh - 90px); align-content: center; }
   .opt { min-height: clamp(72px, 11vh, 100px); font-size: clamp(1.15rem, 5vw, 1.65rem); }
@@ -232,7 +232,8 @@
   .story p { max-width: none; }
   .map { min-height: 220px; }
   .map img { max-height: 48svh; object-fit: contain; }
-  @media (min-width: 700px) { .sheet { max-width: 760px; margin-inline: auto; min-height: 100svh; } body { background-attachment: fixed; } }
+  /* Também em telas largas, não recria moldura nem limita a folha. */
+  @media (min-width: 700px) { .sheet { width: 100%; max-width: none; margin: 0; } }
 
 
   /* Consulta rápida das regras durante a partida */
