@@ -36,6 +36,13 @@
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
   p, h1, h2, h3, ol, figure { margin: 0; }
+  body { font-weight: 500; }
+  p, li, label, .note, .hint, .meta, .p-sub, .p-score, .c-text, .sum { color: #302315; }
+  .note, .hint { font-weight: 500; }
+  .opt { font-family: var(--font-body); font-weight: 700; letter-spacing: 0; }
+  .btn { font-weight: 700; }
+  .eyebrow { color: #302315; }
+
   p { max-width: 65ch; }
   h1.big { font: 400 clamp(1.5rem, 6.6vw, 2.2rem)/1.15 var(--font-display); text-align: center; text-wrap: balance; }
   h2 { font: 400 1.4rem/1.2 var(--font-display); text-wrap: balance; }
@@ -485,7 +492,7 @@ const T = {
     homeTitle: 'Seja o primeiro a conseguir 10 pedrinhas',
     vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra um jogador',
     ranking: 'Ranking', story: 'Conheça a história de Adhanom',
-    challenge: 'Desafie um jogador', playOnline: 'Jogar online', playOffline: 'Jogar offline (no mesmo celular)',
+    challenge: 'Jogar contra outro jogador', playOnline: 'Jogar online', playOffline: 'Jogar off-line não ranqueado', playFriends: 'Jogar com amigos não ranqueado', friendTitle: 'Jogar com amigos', friendNote: 'Adicione amigos pelo nome de usuário único e convide-os para uma sala privada. Essa função ainda precisa de conexão com um servidor e não está ativa.', friendUser: 'Nome de usuário do amigo', friendFollow: 'Adicionar amigo',
     localTitle: 'No mesmo celular', p1: 'Jogador 1', p2: 'Jogador 2', start: 'Começar',
     you: 'Você', botName: 'Bot',
     profTitle: 'Criar perfil', profEditTitle: 'Seu perfil', profWhy: 'Crie um perfil para jogar contra outras pessoas.',
@@ -537,7 +544,7 @@ const T = {
     homeTitle: 'Be the first to collect 10 pebbles',
     vsBot: 'Play against a bot (not ranked)', vsPlayer: 'Play against a player',
     ranking: 'Ranking', story: 'Discover the story of Adhanom',
-    challenge: 'Challenge a player', playOnline: 'Play online', playOffline: 'Play offline (same phone)',
+    challenge: 'Play against another player', playOnline: 'Play online', playOffline: 'Play offline — unranked', playFriends: 'Play with friends — unranked', friendTitle: 'Play with friends', friendNote: 'Add friends by their unique username and invite them to a private room. This feature still needs a server connection and is not active yet.', friendUser: 'Friend’s username', friendFollow: 'Add friend',
     localTitle: 'On the same phone', p1: 'Player 1', p2: 'Player 2', start: 'Start',
     you: 'You', botName: 'Bot',
     profTitle: 'Create profile', profEditTitle: 'Your profile', profWhy: 'Create a profile to play against other people.',
@@ -589,7 +596,7 @@ const T = {
     homeTitle: 'Sé el primero en reunir 10 piedritas',
     vsBot: 'Jugar contra un bot (sin ranking)', vsPlayer: 'Jugar contra un jugador',
     ranking: 'Ranking', story: 'Conoce la historia de Adhanom',
-    challenge: 'Desafía a un jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión (mismo celular)',
+    challenge: 'Jugar contra otro jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión — sin ranking', playFriends: 'Jugar con amigos — sin ranking', friendTitle: 'Jugar con amigos', friendNote: 'Añade amigos por su nombre de usuario único e invítalos a una sala privada. Esta función todavía necesita conexión con un servidor y no está activa.', friendUser: 'Nombre de usuario del amigo', friendFollow: 'Añadir amigo',
     localTitle: 'En el mismo celular', p1: 'Jugador 1', p2: 'Jugador 2', start: 'Empezar',
     you: 'Tú', botName: 'Bot',
     profTitle: 'Crear perfil', profEditTitle: 'Tu perfil', profWhy: 'Crea un perfil para jugar contra otras personas.',
@@ -643,7 +650,7 @@ T.it = {
   ...T.en,
   profile:'Il tuo profilo', rules:'Regole', quit:'Esci', back:'Indietro', language:'Lingua',
   homeTitle:'Sii il primo a raccogliere 10 pietruzze', vsBot:'Gioca contro un bot (non in classifica)', vsPlayer:'Gioca contro un giocatore',
-  ranking:'Classifica', story:'Scopri la storia di Adhanom', challenge:'Sfida un giocatore', playOnline:'Gioca online', playOffline:'Gioca offline (sullo stesso telefono)',
+  ranking:'Classifica', story:'Scopri la storia di Adhanom', challenge:'Gioca contro un altro giocatore', playOnline:'Gioca online', playOffline:'Gioca offline — non classificato', playFriends:'Gioca con amici — non classificato', friendTitle:'Gioca con amici', friendNote:'Aggiungi amici tramite il loro nome utente univoco e invitali in una stanza privata. Questa funzione richiede ancora un server e non è attiva.', friendUser:'Nome utente dell’amico', friendFollow:'Aggiungi amico',
   localTitle:'Sul stesso telefono', p1:'Giocatore 1', p2:'Giocatore 2', start:'Inizia', you:'Tu',
   profTitle:'Crea profilo', profEditTitle:'Il tuo profilo', profWhy:'Crea un profilo per giocare contro altre persone.',
   userLabel:'Nome utente', userHint:'Da 3 a 16 lettere, numeri o _', countryLabel:'Paese', countryPick:'Scegli il tuo paese',
@@ -687,7 +694,7 @@ T.ja = {
   ...T.en,
   profile:'プロフィール', rules:'ルール', quit:'終了', back:'戻る', language:'言語',
   homeTitle:'最初に小石を10個集めよう', vsBot:'ボットと対戦（ランキング対象外）', vsPlayer:'プレイヤーと対戦',
-  ranking:'ランキング', story:'アダノムの物語', challenge:'プレイヤーに挑戦', playOnline:'オンラインで遊ぶ', playOffline:'オフラインで遊ぶ（同じ端末）',
+  ranking:'ランキング', story:'アダノムの物語', challenge:'ほかのプレイヤーと対戦', playOnline:'オンラインで遊ぶ', playOffline:'オフラインで遊ぶ — ランク対象外', playFriends:'友達と遊ぶ — ランク対象外', friendTitle:'友達と遊ぶ', friendNote:'固有のユーザー名で友達を追加し、プライベートルームに招待できます。この機能にはサーバー接続が必要で、現在はまだ利用できません。', friendUser:'友達のユーザー名', friendFollow:'友達を追加',
   localTitle:'同じ端末で遊ぶ', p1:'プレイヤー1', p2:'プレイヤー2', start:'開始', you:'あなた',
   profTitle:'プロフィール作成', profEditTitle:'プロフィール', profWhy:'ほかのプレイヤーと遊ぶにはプロフィールを作成してください。',
   userLabel:'ユーザー名', userHint:'3〜16文字。英字、数字、_ が使えます', countryLabel:'国', countryPick:'国を選択',
@@ -728,10 +735,61 @@ T.ja = {
   ]
 };
 
+// Русский перевод интерфейса.
+T.ru = {
+  ...T.en,
+  profile:'Ваш профиль', rules:'Правила', quit:'Выйти', back:'Назад', language:'Язык',
+  homeTitle:'Первым соберите 10 камешков', vsBot:'Играть против бота (без рейтинга)', vsPlayer:'Играть против игрока',
+  ranking:'Рейтинг', story:'История Адханома', challenge:'Играть против другого игрока',
+  playOnline:'Играть онлайн', playOffline:'Играть офлайн — без рейтинга', playFriends:'Играть с друзьями — без рейтинга',
+  friendTitle:'Играть с друзьями', friendNote:'Добавляйте друзей по уникальному имени пользователя и приглашайте их в приватную комнату. Для этой функции требуется сервер; сейчас она ещё не работает.',
+  friendUser:'Имя пользователя друга', friendFollow:'Добавить друга',
+  localTitle:'На одном устройстве', p1:'Игрок 1', p2:'Игрок 2', start:'Начать', you:'Вы', botName:'Бот',
+  profTitle:'Создать профиль', profEditTitle:'Ваш профиль', profWhy:'Создайте профиль, чтобы играть с другими людьми.',
+  userLabel:'Имя пользователя', userHint:'От 3 до 16 букв, цифр или символов _', countryLabel:'Страна', countryPick:'Выберите страну',
+  save:'Сохранить профиль', profNote:'Предпросмотр: пока профиль хранится только на этом устройстве.',
+  errUser:'Используйте от 3 до 16 букв, цифр или символов _.', errCountry:'Выберите страну.', saved:'Профиль сохранён.', edit:'Изменить',
+  onlineTitle:'Играть онлайн', onlineNote:'Предпросмотр онлайн-режима. Подключения к другим игрокам пока нет: соперник — демонстрационный бот.',
+  findMatch:'Найти игру', previewBanner:'Демонстрация онлайн-режима: соперник — бот, данные не отправляются в интернет.',
+  chat:'Чат', chatPlaceholder:'Введите сообщение', send:'Отправить', demoHello:'Удачи! (пример сообщения)',
+  rankTitle:'Рейтинг', rankLocked:'Рейтинг станет доступен после онлайн-игры с другими игроками.',
+  rankSee:'Посмотреть пример оформления', rankExample:'Пример с демонстрационными данными.', score:'Очки', userCountry:'имя пользователя | страна',
+  storyTitle:'История Адханома', mapSlot:'Здесь будет карта Адханома.',
+  quitAsk:'Выйти из игры? Победа достанется {name}.', quitAskLocal:'Выйти из игры? Текущая партия будет завершена.',
+  quitYes:'Выйти', quitNo:'Продолжить игру', quitToast:'Вы покинули игру. Победа досталась {name}.', quitToastLocal:'Игра завершена.',
+  round:'Раунд {n}', pile:'Колода', discard:'Сброс', sum:'Сумма', yourCards:'Ваши карты',
+  yourTurn:'Ваш ход, {name}', yourTurnSolo:'Ваш ход', duel:'Прямое столкновение',
+  duelText:'Оба игрока открывают 3 карты. Игрок с большей суммой получает 1 камешек. При равенстве очков нет.',
+  betOn:'Сделать ставку на карты {name}', betQ:'Сумма трёх карт {name} будет больше или меньше 12?',
+  more:'Больше 12', less:'Меньше 12', betAgainst:'Ставка против вас, {name}', betAgainstSolo:'Ставка против вас',
+  betCall:'{name} считает, что сумма {dir} 12.', dirMore:'больше', dirLess:'меньше',
+  revealBtn:'Открыть карты', revealText:'Показать карты сейчас.', swapBtn:'Заменить 1 карту (за 1 камешек)',
+  swapText:'Сбросьте 1 карту, возьмите новую из колоды и откройте карты. Первоначальная ставка остаётся в силе.',
+  swapNeed:'Нужен хотя бы 1 камешек.', swapTitle:'Замена карты, {name}', swapTitleSolo:'Замена карты',
+  swapPick:'Нажмите на карту, которую хотите сбросить.', swapChoose:'Выберите карту', swapPay:'Заплатить 1 камешек и заменить',
+  revealed:'Карты открыты', bettor:'делает ставку', contested:'оспаривает', newCard:'новая',
+  nextRound:'Следующий раунд', seeResult:'Посмотреть результат', tieAt10:'Оба набрали 10. Игра продолжается.',
+  passTo:'Передайте устройство игроку {name}', onlyLooks:'На экран должен смотреть только игрок {name}.', imName:'Я — {name}',
+  betMade:'Ставка сделана', thinking:'{name} думает', deciding:'{name} принимает решение',
+  gameOver:'Игра окончена', wins:'Победитель: {name}', playAgain:'Играть снова', backHome:'На главную',
+  onlineEnd:'В настоящей онлайн-версии результат учитывался бы в рейтинге.',
+  rulesTitle:'Правила',
+  rulesList:[
+    '<strong>Колода.</strong> 21 карта: значения от 1 до 7, по 3 копии каждой. Когда колода заканчивается, сброс перемешивается.',
+    '<strong>Цель.</strong> Побеждает тот, кто первым наберёт 10 камешков. Оба начинают с 0; счёт не может быть отрицательным.',
+    '<strong>Начало раунда.</strong> Каждый игрок берёт 3 карты (сумма от 3 до 21) и видит только свои карты.',
+    '<strong>Ход.</strong> Игроки ходят первыми по очереди в каждом раунде. Игрок выбирает <em>прямое столкновение</em> (оба открывают карты; большая сумма приносит 1 камешек, ничья — без очков) или <em>ставку на карты соперника</em> (сумма больше или меньше 12).',
+    '<strong>Особая комбинация.</strong> Если сумма равна ровно 3 (1+1+1) или 21 (7+7+7), игрок получает 3 камешка независимо от карт соперника.',
+    '<strong>Ответ на ставку.</strong> Соперник может сразу открыть карты или заменить 1 карту, заплатив 1 камешек (нужен хотя бы один): сбросить карту, взять новую и открыть карты. Первоначальная ставка остаётся в силе.',
+    '<strong>Подсчёт.</strong> Если ставка верна, игрок получает 1 камешек. Если неверна, теряет 1 (минимум 0). Если сумма ровно 12, оба получают по 1 камешку.',
+    '<strong>Конец раунда.</strong> Все 3 карты каждого игрока отправляются в сброс, затем начинается новый раунд.'
+  ]
+};
+
 // ======================================================================
 // TELAS
 // ======================================================================
-const LANGS = ['pt', 'en', 'es', 'it', 'ja'];
+const LANGS = ['pt', 'en', 'es', 'it', 'ja', 'ru'];
 const CARD_IMG = {};
 for (let v = 1; v <= 7; v++) CARD_IMG[v] = 'cartas/' + v + '.webp';
 const MAP_SRC = null; // coloque aqui o caminho da imagem do mapa, por exemplo 'img/mapa.webp'
@@ -783,7 +841,7 @@ function saveProfile(p) { try { localStorage.setItem('adhanoq.profile', JSON.str
 /* ---------- cabeçalho ---------- */
 function headerView() {
   const inGame = ui.screen === 'game';
-  const langNames = { pt:'Português', en:'English', es:'Español', it:'Italiano', ja:'日本語' };
+  const langNames = { pt:'Português', en:'English', es:'Español', it:'Italiano', ja:'日本語', ru:'Русский' };
   const lang = '<label class="lang-picker"><span class="sr">' + esc(t('language')) + '</span><select data-lang-select aria-label="' + esc(t('language')) + '">' +
     LANGS.map(l => '<option value="' + l + '"' + (ui.lang === l ? ' selected' : '') + '>' + langNames[l] + '</option>').join('') + '</select></label>';
   let right = '';
@@ -808,8 +866,17 @@ function homeView() {
 function versusView() {
   return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
     '<div class="opts"><button class="opt" data-act="goOnline">' + esc(t('playOnline')) + '</button>' +
-    '<button class="opt" data-act="goLocal">' + esc(t('playOffline')) + '</button></div>' +
+    '<button class="opt" data-act="goLocal">' + esc(t('playOffline')) + '</button>' +
+    '<button class="opt" data-act="goFriends">' + esc(t('playFriends')) + '</button></div>' +
     '<div class="row">' + backBtn() + '</div></main>';
+}
+function friendsView() {
+  return '<section class="panel"><h2>' + esc(t('friendTitle')) + '</h2>' +
+    '<p class="banner">' + esc(t('friendNote')) + '</p>' +
+    '<form class="form" data-form="friend"><label for="friendname">' + esc(t('friendUser')) +
+    '<input id="friendname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: sahara_queen"></label>' +
+    '<button class="btn" type="submit" disabled>' + esc(t('friendFollow')) + '</button></form>' +
+    '<div class="row">' + backBtn() + '</div></section>';
 }
 function localView() {
   return '<section class="panel"><h2>' + esc(t('localTitle')) + '</h2><form class="form" data-form="local">' +
@@ -1032,6 +1099,7 @@ function render(animate) {
   switch (ui.screen) {
     case 'home': body = homeView(); break;
     case 'versus': body = versusView(); break;
+    case 'friends': body = friendsView(); break;
     case 'local': body = localView(); break;
     case 'profile': body = profileView(); break;
     case 'onlineIntro': body = onlineIntroView(); break;
@@ -1088,6 +1156,7 @@ $app.addEventListener('click', e => {
     case 'goBot': startBotGame(); break;
     case 'goVersus': go('versus'); break;
     case 'goLocal': go('local'); break;
+    case 'goFriends': go('friends'); break;
     case 'goOnline':
       if (ui.profile) go('onlineIntro');
       else { ui.afterProfile = 'online'; ui.profileFrom = 'versus'; go('profile'); }
@@ -1107,7 +1176,7 @@ $app.addEventListener('click', e => {
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
       else if (ui.screen === 'rules') { go(ui.rulesFrom || 'home'); }
       else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
-      else if (ui.screen === 'local' || ui.screen === 'onlineIntro') { go('versus'); }
+      else if (ui.screen === 'local' || ui.screen === 'onlineIntro' || ui.screen === 'friends') { go('versus'); }
       else { go('home'); }
       break;
     case 'askQuit': ui.quitAsk = true; render(); toTop(); break;
