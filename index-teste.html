@@ -488,6 +488,22 @@
     .profile-stat { min-height:96px; }
   }
 
+
+  .adhanom-music {
+    margin:22px auto 4px; padding:15px 13px 13px; max-width:560px;
+    border:1px solid #D7AE62; border-radius:18px;
+    background:linear-gradient(145deg,rgba(255,245,216,.96),rgba(225,184,112,.94));
+    box-shadow:inset 0 0 0 3px rgba(255,250,226,.65),0 5px 14px rgba(76,39,12,.18);
+    color:#633B1D; text-align:center; position:relative; overflow:hidden;
+  }
+  .adhanom-music-ornament { color:#A66C25; font:1.35rem Georgia,serif; letter-spacing:.28em; }
+  .adhanom-music h2 { margin:4px 0 2px; font:600 1.18rem Georgia,serif; color:#75451E; }
+  .adhanom-music-subtitle { margin:0 0 12px; font:italic .9rem Georgia,serif; color:#91632E; }
+  .adhanom-video { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border:2px solid #F8E5B4; border-radius:12px; background:#3A2415; box-shadow:0 3px 9px rgba(65,35,12,.25); }
+  .adhanom-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .adhanom-music-credit { margin:10px 2px 0; font: .78rem/1.5 Georgia,serif; color:#75451E; }
+  .adhanom-music-credit a { color:#75451E; text-decoration:underline; font-weight:700; }
+
 </style>
 
 <div id="app"></div>
@@ -1106,7 +1122,14 @@ function homeView() {
     '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
     '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
     '<button class="btn ghost" data-act="ranking">' + LOCK + esc(t('ranking')) + '</button></div>' +
-    '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button></main>';
+    '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button>' +
+    '<section class="adhanom-music" aria-label="Música recomendada">' +
+      '<div class="adhanom-music-ornament">❧ ۞ ❧</div>' +
+      '<h2>Música recomendada</h2>' +
+      '<p class="adhanom-music-subtitle">Imagino assim as músicas de Adhanom</p>' +
+      '<div class="adhanom-video"><iframe src="https://www.youtube-nocookie.com/embed/Pb6oXRDIMlQ?rel=0" title="Persia - Ancient Journey Fantasy Music, Fantasy Meditations" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
+      '<p class="adhanom-music-credit">“Persia - Ancient Journey Fantasy Music”<br>Criação musical: <strong>Fantasy Meditations</strong><br><a href="https://youtu.be/Pb6oXRDIMlQ" target="_blank" rel="noopener">Assistir no YouTube</a></p>' +
+    '</section></main>';
 }
 function versusView() {
   return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
