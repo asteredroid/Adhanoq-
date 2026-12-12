@@ -591,10 +591,24 @@
     aspect-ratio:auto !important; margin:0 !important;
   }
   .turn-music-trigger { font-size:11px; font-weight:700; }
+  .global-music-toggle {
+    position:fixed; z-index:9001;
+    top:calc(7px + env(safe-area-inset-top)); right:104px;
+    width:25px; height:25px; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid #E7C477; border-radius:50%;
+    background:linear-gradient(145deg,#FFE9A8,#D99B32);
+    color:#633B1D; font-size:11px; font-weight:700;
+    box-shadow:0 2px 7px rgba(45,24,9,.2);
+  }
+  @media(max-width:420px) {
+    .global-music-toggle { top:calc(5px + env(safe-area-inset-top)); right:91px; width:23px; height:23px; }
+  }
 </style>
 
 <div id="app"></div>
 <div class="global-online-indicator" aria-label="Indicador de jogadores online"><i></i><span>0 ONLINE</span></div>
+<button type="button" id="globalMusicToggle" class="global-music-toggle" aria-label="Tocar música" title="Tocar música">▶</button>
 <aside class="adhanom-mini-player is-collapsed" id="adhanomMiniPlayer" aria-label="Mini player de Adhanom">
   <div class="adhanom-mini-head">
     <div class="adhanom-mini-title">♫ Música de Adhanom</div>
@@ -612,24 +626,19 @@
 <script>
 (function(){
   const player=document.getElementById('adhanomMiniPlayer');
-  if(!player) return;
+  const button=document.getElementById('globalMusicToggle');
+  if(!player || !button) return;
   const frame=player.querySelector('iframe');
   let playing=false;
   function send(command){
     frame.contentWindow.postMessage(JSON.stringify({event:'command',func:command,args:[]}), '*');
   }
-  document.addEventListener('click',function(e){
-    const button=e.target.closest('[data-music-open]');
-    if(!button) return;
+  button.addEventListener('click',function(){
     playing=!playing;
     send(playing?'playVideo':'pauseVideo');
     button.textContent=playing?'Ⅱ':'▶';
     button.setAttribute('aria-label',playing?'Pausar música':'Tocar música');
     button.title=playing?'Pausar música':'Tocar música';
-  });
-  player.querySelector('[data-music-close]').addEventListener('click',function(){
-    playing=false; send('pauseVideo');
-    document.querySelectorAll('[data-music-open]').forEach(b=>{b.textContent='▶';b.setAttribute('aria-label','Tocar música');});
   });
 })();
 </script>
@@ -1438,7 +1447,7 @@ function handoff(eyebrow, title, text, label, act) {
 }
 function turnView() {
   const p = state.starter, o = 1 - p, solo = state.mode !== 'local';
-  return '<section class="panel"><p class="eyebrow turn-eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + ' <button type="button" class="turn-music-trigger" data-music-open aria-label="Tocar música" title="Tocar música">▶</button></p>' + handBlock(p) +
+  return '<section class="panel"><p class="eyebrow turn-eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + '</p>' + handBlock(p) +
     '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">' + esc(t('duel')) + '</span><span class="c-text">' + esc(t('duelText')) + '</span></button>' +
     '<div class="choice"><span class="c-title">' + t('betOn', { name: nm(o) }) + '</span><span class="c-text">' + t('betQ', { name: nm(o) }) + '</span>' +
     '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>' + esc(t('more')) + '</span></button>' +
