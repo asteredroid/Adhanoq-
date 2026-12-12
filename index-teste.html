@@ -577,6 +577,20 @@
     .global-online-indicator { top:calc(7px + env(safe-area-inset-top)); right:7px; min-height:22px; padding:3px 6px; font-size:9px; }
   }
 
+  /* O player fica fora da área de jogo; o controle fica junto de SUA VEZ. */
+  .adhanom-mini-player {
+    position:fixed !important; left:-230px !important; right:auto !important;
+    bottom:0 !important; width:200px !important; height:200px !important;
+    padding:0 !important; opacity:.01 !important; pointer-events:none !important;
+    overflow:hidden !important; z-index:-1 !important;
+  }
+  .adhanom-mini-player .adhanom-mini-head,
+  .adhanom-mini-player .adhanom-mini-credit { display:none !important; }
+  .adhanom-mini-player .adhanom-mini-frame {
+    display:block !important; width:200px !important; height:200px !important;
+    aspect-ratio:auto !important; margin:0 !important;
+  }
+  .turn-music-trigger { font-size:11px; font-weight:700; }
 </style>
 
 <div id="app"></div>
@@ -591,7 +605,7 @@
     </div>
   </div>
   <div class="adhanom-mini-frame">
-    <iframe src="https://www.youtube-nocookie.com/embed/Pb6oXRDIMlQ?rel=0&playsinline=1" title="Persia - Ancient Journey Fantasy Music, Fantasy Meditations" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    <iframe src="https://www.youtube-nocookie.com/embed/Pb6oXRDIMlQ?rel=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fasteredroid.github.io" title="Persia - Ancient Journey Fantasy Music, Fantasy Meditations" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
   </div>
   <p class="adhanom-mini-credit">“Persia – Ancient Journey Fantasy Music” · Fantasy Meditations</p>
 </aside>
@@ -599,16 +613,23 @@
 (function(){
   const player=document.getElementById('adhanomMiniPlayer');
   if(!player) return;
-  const toggle=player.querySelector('[data-music-toggle]');
-  const min=player.querySelector('[data-music-min]');
-  const close=player.querySelector('[data-music-close]');
-  function expand(){player.classList.remove('is-collapsed');player.classList.add('is-expanded');}
-  function collapse(){player.classList.add('is-collapsed');player.classList.remove('is-expanded');}
-  toggle.addEventListener('click',function(){ if(player.classList.contains('is-collapsed')) expand(); else expand(); });
-  min.addEventListener('click',collapse);
-  close.addEventListener('click',function(){player.hidden=true;});
+  const frame=player.querySelector('iframe');
+  let playing=false;
+  function send(command){
+    frame.contentWindow.postMessage(JSON.stringify({event:'command',func:command,args:[]}), '*');
+  }
   document.addEventListener('click',function(e){
-    if(e.target.closest('[data-music-open]')) {player.hidden=false;expand();}
+    const button=e.target.closest('[data-music-open]');
+    if(!button) return;
+    playing=!playing;
+    send(playing?'playVideo':'pauseVideo');
+    button.textContent=playing?'Ⅱ':'▶';
+    button.setAttribute('aria-label',playing?'Pausar música':'Tocar música');
+    button.title=playing?'Pausar música':'Tocar música';
+  });
+  player.querySelector('[data-music-close]').addEventListener('click',function(){
+    playing=false; send('pauseVideo');
+    document.querySelectorAll('[data-music-open]').forEach(b=>{b.textContent='▶';b.setAttribute('aria-label','Tocar música');});
   });
 })();
 </script>
@@ -1417,7 +1438,7 @@ function handoff(eyebrow, title, text, label, act) {
 }
 function turnView() {
   const p = state.starter, o = 1 - p, solo = state.mode !== 'local';
-  return '<section class="panel"><p class="eyebrow turn-eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + ' <button type="button" class="turn-music-trigger" data-music-open aria-label="Abrir música" title="Música de Adhanom">♫</button></p>' + handBlock(p) +
+  return '<section class="panel"><p class="eyebrow turn-eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + ' <button type="button" class="turn-music-trigger" data-music-open aria-label="Tocar música" title="Tocar música">▶</button></p>' + handBlock(p) +
     '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">' + esc(t('duel')) + '</span><span class="c-text">' + esc(t('duelText')) + '</span></button>' +
     '<div class="choice"><span class="c-title">' + t('betOn', { name: nm(o) }) + '</span><span class="c-text">' + t('betQ', { name: nm(o) }) + '</span>' +
     '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>' + esc(t('more')) + '</span></button>' +
