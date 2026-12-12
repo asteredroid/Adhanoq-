@@ -559,9 +559,28 @@
   .adhanom-mini-player.is-expanded .adhanom-mini-frame { aspect-ratio:16/9; }
   .adhanom-mini-player.is-expanded .adhanom-mini-controls button { padding:3px 6px; }
 
+
+  .global-online-indicator {
+    position:fixed; z-index:9000; top:calc(9px + env(safe-area-inset-top));
+    right:10px; display:inline-flex; align-items:center; gap:6px;
+    min-height:25px; padding:4px 8px; border:1px solid #D7AE62;
+    border-radius:999px; background:rgba(43,29,16,.92);
+    color:#FFE8B0; font:700 10px/1 var(--font-body);
+    letter-spacing:.06em; box-shadow:0 2px 8px rgba(0,0,0,.22);
+    pointer-events:none;
+  }
+  .global-online-indicator i {
+    width:7px; height:7px; border-radius:50%; display:inline-block;
+    background:#A8C17C; box-shadow:0 0 6px rgba(168,193,124,.75);
+  }
+  @media(max-width:420px) {
+    .global-online-indicator { top:calc(7px + env(safe-area-inset-top)); right:7px; min-height:22px; padding:3px 6px; font-size:9px; }
+  }
+
 </style>
 
 <div id="app"></div>
+<div class="global-online-indicator" aria-label="Indicador de jogadores online"><i></i><span>0 ONLINE</span></div>
 <aside class="adhanom-mini-player is-collapsed" id="adhanomMiniPlayer" aria-label="Mini player de Adhanom">
   <div class="adhanom-mini-head">
     <div class="adhanom-mini-title">♫ Música de Adhanom</div>
