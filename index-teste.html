@@ -342,6 +342,55 @@
     .rank-back { margin-top:0; }
   }
 
+
+  /* Botão de regras: destaque solar durante a partida. */
+  .top .tools button[data-act="rules"] {
+    background:linear-gradient(145deg,#FFE58A 0%,#F6BD35 55%,#D88A18 100%);
+    color:#59300D; border:2px solid #FFF0B5;
+    box-shadow:0 0 0 2px rgb(181 112 23 / .38),0 3px 10px rgb(80 39 5 / .22),inset 0 1px 0 #FFF9D9;
+    text-shadow:0 1px 0 rgb(255 247 211 / .7);
+  }
+  .top .tools button[data-act="rules"]:active { transform:translateY(1px); filter:brightness(.96); }
+
+  /* Camada celeste do ranking: estrelas, constelações e lua crescente. */
+  .rank-scene { --mystic-gold:#FFE6A0; }
+  .rank-scene::before {
+    content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+    opacity:.55;
+    background-image:
+      radial-gradient(circle at 8% 13%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 87% 9%,#FFF0BE 0 1.5px,transparent 2.5px),
+      radial-gradient(circle at 93% 32%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 5% 58%,#FFF0BE 0 1px,transparent 2px),
+      radial-gradient(circle at 91% 72%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 14% 87%,#FFF0BE 0 1.5px,transparent 2.5px),
+      radial-gradient(ellipse at 50% 0%,rgb(255 232 165 / .36),transparent 48%);
+    background-size:100% 100%;
+  }
+  .rank-scene::after {
+    content:"☾  ✧"; position:absolute; z-index:0; pointer-events:none;
+    top:max(12px,env(safe-area-inset-top)); right:18px;
+    color:#FFF0BC; font:clamp(1.8rem,7vw,2.8rem)/1 Georgia,serif;
+    letter-spacing:.12em; opacity:.9;
+    text-shadow:0 0 8px #E7B64D,0 0 18px rgb(255 229 153 / .8);
+  }
+  .rank-scene > * { position:relative; z-index:1; }
+  .rank-heading { position:relative; }
+  .rank-heading::before, .rank-heading::after {
+    content:"✧"; position:absolute; top:50%; transform:translateY(-50%);
+    color:#FFF0B5; font:1.55rem Georgia,serif;
+    text-shadow:0 0 8px #D99B36,0 1px 2px #6D3A13;
+  }
+  .rank-heading::before { left:5%; }
+  .rank-heading::after { right:5%; }
+  .rank-heading i {
+    position:relative; height:3px; background:linear-gradient(90deg,transparent,#F9D77F,#FFF4C8,#B97825,transparent);
+    box-shadow:0 0 9px rgb(255 221 139 / .8);
+  }
+  .rank-medal-inner { box-shadow:inset 0 0 0 2px rgb(255 248 211 / .7),0 0 15px rgb(255 218 126 / .3),0 5px 12px rgb(67 29 8 / .25); }
+  .rank-rows li { box-shadow:0 0 12px rgb(255 216 128 / .24); }
+  .rank-rows li::before { border-color:#FFF6D8; }
+
 </style>
 
 <div id="app"></div>
