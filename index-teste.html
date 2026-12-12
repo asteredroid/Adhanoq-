@@ -544,6 +544,21 @@
   .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-min] { display:none; }
   .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-toggle] { display:block; }
 
+
+  .turn-eyebrow { display:flex; align-items:center; justify-content:center; gap:7px; }
+  .turn-music-trigger {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:25px; height:25px; padding:0; flex:0 0 25px;
+    border:1px solid #E7C477; border-radius:50%;
+    background:linear-gradient(145deg,#FFE9A8,#D99B32);
+    color:#633B1D; font-size:14px; line-height:1;
+    box-shadow:0 1px 5px rgba(76,39,12,.2);
+  }
+  .adhanom-mini-player.is-collapsed { right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .adhanom-mini-player.is-expanded { width:min(205px,calc(100vw - 24px)); padding:6px; }
+  .adhanom-mini-player.is-expanded .adhanom-mini-frame { aspect-ratio:16/9; }
+  .adhanom-mini-player.is-expanded .adhanom-mini-controls button { padding:3px 6px; }
+
 </style>
 
 <div id="app"></div>
@@ -568,8 +583,8 @@
   const toggle=player.querySelector('[data-music-toggle]');
   const min=player.querySelector('[data-music-min]');
   const close=player.querySelector('[data-music-close]');
-  function expand(){player.classList.remove('is-collapsed');}
-  function collapse(){player.classList.add('is-collapsed');}
+  function expand(){player.classList.remove('is-collapsed');player.classList.add('is-expanded');}
+  function collapse(){player.classList.add('is-collapsed');player.classList.remove('is-expanded');}
   toggle.addEventListener('click',function(){ if(player.classList.contains('is-collapsed')) expand(); else expand(); });
   min.addEventListener('click',collapse);
   close.addEventListener('click',function(){player.hidden=true;});
@@ -1383,7 +1398,7 @@ function handoff(eyebrow, title, text, label, act) {
 }
 function turnView() {
   const p = state.starter, o = 1 - p, solo = state.mode !== 'local';
-  return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + '</p>' + handBlock(p) +
+  return '<section class="panel"><p class="eyebrow turn-eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + ' <button type="button" class="turn-music-trigger" data-music-open aria-label="Abrir música" title="Música de Adhanom">♫</button></p>' + handBlock(p) +
     '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">' + esc(t('duel')) + '</span><span class="c-text">' + esc(t('duelText')) + '</span></button>' +
     '<div class="choice"><span class="c-title">' + t('betOn', { name: nm(o) }) + '</span><span class="c-text">' + t('betQ', { name: nm(o) }) + '</span>' +
     '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>' + esc(t('more')) + '</span></button>' +
