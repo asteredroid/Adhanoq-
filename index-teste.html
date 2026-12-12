@@ -422,6 +422,15 @@
     outline:2px solid rgb(255 239 190 / .9); outline-offset:4px;
   }
 
+
+  /* Serpente guardiã do primeiro lugar: substitui o antigo sol do pódio. */
+  .rank-medal.first .rank-serpent-art {
+    position:absolute; inset:-18%; width:136%; height:136%;
+    z-index:0; overflow:visible; filter:drop-shadow(0 2px 3px rgb(91 45 9 / .5));
+    transform:rotate(-12deg);
+  }
+  .rank-medal.first .rank-medal-inner { z-index:1; }
+
 </style>
 
 <div id="app"></div>
@@ -1083,13 +1092,18 @@ function onlineIntroView() {
     '<div class="row"><button class="btn" type="button" data-act="findMatch">' + esc(t('findMatch')) + '</button>' + backBtn() + '</div></section>';
 }
 function sunSvg() {
-  let r = '';
-  for (let i = 0; i < 24; i++) {
-    const a = i * Math.PI / 12, long = i % 2 === 0;
-    r += '<line x1="' + (100 + 64 * Math.cos(a)).toFixed(1) + '" y1="' + (100 + 64 * Math.sin(a)).toFixed(1) +
-      '" x2="' + (100 + (long ? 98 : 84) * Math.cos(a)).toFixed(1) + '" y2="' + (100 + (long ? 98 : 84) * Math.sin(a)).toFixed(1) + '"/>';
-  }
-  return '<svg class="rays" viewBox="0 0 200 200" aria-hidden="true"><g stroke="#F2B233" stroke-width="5" stroke-linecap="round" fill="none">' + r + '</g></svg>';
+  return '<svg class="rays rank-serpent-art" viewBox="0 0 200 200" aria-hidden="true">' +
+    '<defs><linearGradient id="serpentGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF2B9"/><stop offset=".48" stop-color="#D99A32"/><stop offset="1" stop-color="#A85E1C"/></linearGradient></defs>' +
+    '<g fill="none" stroke="url(#serpentGold)" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M36 119 C16 88 33 43 73 29 C112 15 157 36 165 76 C174 119 139 155 101 151 C69 148 53 121 67 96 C78 76 108 73 122 91 C135 108 121 128 103 127" stroke-width="9"/>' +
+    '<path d="M36 119 C16 88 33 43 73 29 C112 15 157 36 165 76" stroke="#FFF1BE" stroke-width="2.2" opacity=".9"/>' +
+    '<path d="M101 127 C89 128 81 118 85 107 C88 98 99 94 108 100" stroke-width="4"/>' +
+    '<path d="M157 55 Q169 43 181 52 L174 69 Q161 73 153 64Z" fill="url(#serpentGold)" stroke-width="3"/>' +
+    '<path d="M178 61 L190 57 M178 64 L190 68" stroke="#A85E1C" stroke-width="2"/>' +
+    '<path d="M163 53 L168 57" stroke="#5A2C12" stroke-width="2"/>' +
+    '<path d="M45 145 Q58 158 73 160 M132 157 Q146 149 153 137" stroke-width="2"/>' +
+    '</g><g fill="#F8D98B" stroke="#B97825" stroke-width="1.5"><path d="M100 12 l5 8 -5 8 -5 -8Z"/><path d="M22 83 l5 7 -5 7 -5 -7Z"/><path d="M158 119 l5 7 -5 7 -5 -7Z"/></g>' +
+    '</svg>';
 }
 function rankingView() {
   const f = n => n.toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang);
