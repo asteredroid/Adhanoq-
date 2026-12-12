@@ -1524,7 +1524,8 @@ $app.addEventListener('submit', e => {
     if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { ui.err = t('errUser'); render(); const el = document.getElementById('pname'); if (el) el.focus(); return; }
     if (!country) { ui.err = t('errCountry'); render(); return; }
     const bio = (document.getElementById('pbio')?.value || '').trim().slice(0, 120);
-    const previous = ui.profile || {};\n    ui.profile = { ...previous, name, country, bio, stats: previous.stats || { wins: 0, losses: 0, pebbles: 0 } }; saveProfile(ui.profile); ui.err = ''; ui.profileEditing = false;
+    const previous = ui.profile || {};
+    ui.profile = { ...previous, name, country, bio, stats: previous.stats || { wins: 0, losses: 0, pebbles: 0 } }; saveProfile(ui.profile); ui.err = ''; ui.profileEditing = false;
     if (ui.afterProfile === 'online') { ui.afterProfile = ''; go('onlineIntro'); }
     else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); }
   }
