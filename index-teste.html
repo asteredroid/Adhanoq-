@@ -504,9 +504,76 @@
   .adhanom-music-credit { margin:10px 2px 0; font: .78rem/1.5 Georgia,serif; color:#75451E; }
   .adhanom-music-credit a { color:#75451E; text-decoration:underline; font-weight:700; }
 
+
+  .adhanom-music-open {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    margin:5px auto 2px; padding:10px 16px; border-radius:999px;
+    border:1px solid #FFF0BC; background:linear-gradient(145deg,#F8D982,#D99B32);
+    color:#633B1D; font:600 .9rem Georgia,serif; box-shadow:0 3px 8px rgba(76,39,12,.2);
+  }
+  .adhanom-mini-player {
+    position:fixed; z-index:99999; right:12px; bottom:calc(14px + env(safe-area-inset-bottom));
+    width: min(280px, calc(100vw - 24px)); padding:8px;
+    border:1px solid #E7C477; border-radius:14px;
+    background:linear-gradient(145deg,#FFF1C9,#DDB36B);
+    box-shadow:0 5px 22px rgba(45,24,9,.35); color:#633B1D;
+    font:12px Georgia,serif;
+  }
+  .adhanom-mini-head { display:flex; align-items:center; gap:7px; }
+  .adhanom-mini-title { flex:1; min-width:0; font-weight:bold; line-height:1.25; }
+  .adhanom-mini-controls { display:flex; gap:5px; }
+  .adhanom-mini-controls button {
+    border:1px solid #B77A2B; border-radius:8px; padding:5px 8px;
+    background:#FFF1C9; color:#633B1D; font-size:15px;
+  }
+  .adhanom-mini-frame { width:100%; aspect-ratio:16/9; margin-top:7px; border-radius:8px; overflow:hidden; background:#2B1B10; }
+  .adhanom-mini-frame iframe { width:100%; height:100%; border:0; display:block; }
+  .adhanom-mini-credit { margin:5px 1px 1px; font-size:10px; line-height:1.35; }
+  .adhanom-mini-player.is-collapsed { width:58px; height:58px; padding:5px; border-radius:16px; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-title,
+  .adhanom-mini-player.is-collapsed .adhanom-mini-frame,
+  .adhanom-mini-player.is-collapsed .adhanom-mini-credit,
+  .adhanom-mini-player.is-collapsed [data-music-close] { display:none; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-head { height:100%; justify-content:center; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls { width:100%; height:100%; }
+  .adhanom-mini-player.is-collapsed [data-music-toggle] { width:100%; height:100%; border:0; border-radius:12px; background:linear-gradient(145deg,#F8D982,#C88A29); font-size:25px; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-min] { display:none; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-toggle] { display:block; }
+
 </style>
 
 <div id="app"></div>
+<aside class="adhanom-mini-player is-collapsed" id="adhanomMiniPlayer" aria-label="Mini player de Adhanom">
+  <div class="adhanom-mini-head">
+    <div class="adhanom-mini-title">♫ Música de Adhanom</div>
+    <div class="adhanom-mini-controls">
+      <button type="button" data-music-toggle aria-label="Expandir mini player">♫</button>
+      <button type="button" data-music-min aria-label="Minimizar mini player">▁</button>
+      <button type="button" data-music-close aria-label="Fechar mini player">×</button>
+    </div>
+  </div>
+  <div class="adhanom-mini-frame">
+    <iframe src="https://www.youtube-nocookie.com/embed/Pb6oXRDIMlQ?rel=0&playsinline=1" title="Persia - Ancient Journey Fantasy Music, Fantasy Meditations" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+  </div>
+  <p class="adhanom-mini-credit">“Persia – Ancient Journey Fantasy Music” · Fantasy Meditations</p>
+</aside>
+<script>
+(function(){
+  const player=document.getElementById('adhanomMiniPlayer');
+  if(!player) return;
+  const toggle=player.querySelector('[data-music-toggle]');
+  const min=player.querySelector('[data-music-min]');
+  const close=player.querySelector('[data-music-close]');
+  function expand(){player.classList.remove('is-collapsed');}
+  function collapse(){player.classList.add('is-collapsed');}
+  toggle.addEventListener('click',function(){ if(player.classList.contains('is-collapsed')) expand(); else expand(); });
+  min.addEventListener('click',collapse);
+  close.addEventListener('click',function(){player.hidden=true;});
+  document.addEventListener('click',function(e){
+    if(e.target.closest('[data-music-open]')) {player.hidden=false;expand();}
+  });
+})();
+</script>
 <noscript>Este jogo precisa de JavaScript para funcionar. This game needs JavaScript.</noscript>
 
 <script>
@@ -1127,7 +1194,7 @@ function homeView() {
       '<div class="adhanom-music-ornament">❧ ۞ ❧</div>' +
       '<h2>Música recomendada</h2>' +
       '<p class="adhanom-music-subtitle">Imagino assim as músicas de Adhanom</p>' +
-      '<div class="adhanom-video"><iframe src="https://www.youtube-nocookie.com/embed/Pb6oXRDIMlQ?rel=0" title="Persia - Ancient Journey Fantasy Music, Fantasy Meditations" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
+      '<button class="adhanom-music-open" type="button" data-music-open>♫ Ouvir no mini player</button>' +
       '<p class="adhanom-music-credit">“Persia - Ancient Journey Fantasy Music”<br>Criação musical: <strong>Fantasy Meditations</strong><br><a href="https://youtu.be/Pb6oXRDIMlQ" target="_blank" rel="noopener">Assistir no YouTube</a></p>' +
     '</section></main>';
 }
