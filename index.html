@@ -1,6 +1,7 @@
 <title>Adhanoq</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:search" content="Jogo de cartas e apostas para dois jogadores, inspirado no país fictício de Adhanom. Cada jogador compra três cartas de 1 a 7 e escolhe entre confronto direto ou apostar se a soma do oponente é maior ou menor que 12. Vence quem juntar 10 pedrinhas primeiro. Dá para jogar contra um bot ou com um amigo no mesmo celular, em português, inglês e espanhol, e há uma prévia das telas de perfil, ranking e chat online.">
-<meta name="claude:viewport-fit-sides" content="cover">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Special+Elite&display=swap">
@@ -10,7 +11,7 @@
   :root {
     --paper: #EADCC0;
     --ink: #1A130C;
-    --ink-soft: #54442F;
+    --ink-soft: #3F3021;
     --line: #8A7456;
     --rust: #B8481F;
     --gold: #E8A92C;
@@ -35,6 +36,13 @@
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
   p, h1, h2, h3, ol, figure { margin: 0; }
+  body { font-weight: 500; }
+  p, li, label, .note, .hint, .meta, .p-sub, .p-score, .c-text, .sum { color: #302315; }
+  .note, .hint { font-weight: 500; }
+  .opt { font-family: var(--font-body); font-weight: 700; letter-spacing: 0; }
+  .btn { font-weight: 700; }
+  .eyebrow { color: #302315; }
+
   p { max-width: 65ch; }
   h1.big { font: 400 clamp(1.5rem, 6.6vw, 2.2rem)/1.15 var(--font-display); text-align: center; text-wrap: balance; }
   h2 { font: 400 1.4rem/1.2 var(--font-display); text-wrap: balance; }
@@ -53,7 +61,7 @@
   .logo { display: block; height: 44px; width: auto; max-width: 100%; }
   .logo-btn { background: none; border: 0; padding: 0; cursor: pointer; }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .lang { display: flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+  .lang-picker select { width: auto; min-width: 118px; min-height: 40px; padding: .35rem 2rem .35rem .65rem; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: 700 .82rem var(--font-body); }
   .lang button {
     font: 700 0.8rem var(--font-body); letter-spacing: 0.04em; min-height: 40px; min-width: 40px; padding: 0 0.5rem;
     border: 0; background: transparent; color: var(--ink); cursor: pointer;
@@ -204,10 +212,11 @@
 
   @media (prefers-reduced-motion: reduce) { .card, .pebble.pop { animation: none; } }
 
-  /* Ajuste mobile-first: a interface ocupa a tela inteira do celular. */
-  html, body { width: 100%; min-height: 100%; margin: 0; }
-  body { min-height: 100svh; padding: 0; background-attachment: fixed; }
-  .sheet { width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-radius: 0; box-shadow: none; align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
+  /* Layout sem moldura: o papel ocupa toda a largura da tela, sem mostrar o fundo marrom nas laterais. */
+  html, body { width: 100%; min-height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
+  body { min-height: 100svh; background: var(--paper-tex), var(--paper); }
+  #app { width: 100%; min-height: 100svh; margin: 0; padding: 0; }
+  .sheet { box-sizing: border-box; display: grid; width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border: 0; border-radius: 0; box-shadow: none; background: var(--paper-tex), var(--paper); align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
   .logo { height: clamp(36px, 7vw, 54px); }
   .home { min-height: calc(100svh - 90px); align-content: center; }
   .opt { min-height: clamp(72px, 11vh, 100px); font-size: clamp(1.15rem, 5vw, 1.65rem); }
@@ -230,11 +239,409 @@
   .story p { max-width: none; }
   .map { min-height: 220px; }
   .map img { max-height: 48svh; object-fit: contain; }
-  @media (min-width: 700px) { .sheet { max-width: 760px; margin-inline: auto; min-height: 100svh; } body { background-attachment: fixed; } }
+  /* Também em telas largas, não recria moldura nem limita a folha. */
+  @media (min-width: 700px) { .sheet { width: 100%; max-width: none; margin: 0; } }
 
+
+  /* Consulta rápida das regras durante a partida */
+  .rules-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(18 10 4 / .72); }
+  .rules-modal { width: min(100%, 620px); max-height: min(88svh, 760px); overflow: auto; padding: 1.2rem; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper-tex), var(--paper); box-shadow: 0 16px 50px rgb(0 0 0 / .45); }
+  .rules-modal .rules-list { padding-left: 1.35rem; display: grid; gap: .75rem; }
+  .rules-modal .rules-list li { padding-left: .2rem; }
+  .meta-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+  .meta-line .meta { margin: 0; }
+  .online-count { display: inline-flex; align-items: center; gap: .35rem; min-height: 27px; padding: .2rem .45rem; border: 1px solid var(--line); border-radius: 5px; background: rgb(26 19 12 / .9); color: var(--gold-soft); font: 700 .65rem/1 var(--font-body); letter-spacing: .04em; white-space: nowrap; }
+  .online-count i { width: 7px; height: 7px; border-radius: 50%; background: #8B9B72; display: inline-block; }
+
+
+  /* Ranking Adhanoq: paisagem desértica e pódio dourado, otimizado para celular. */
+  .sheet:has(.rank-scene) {
+    padding: 0 !important; min-height: 100svh; background: none;
+  }
+  .sheet:has(.rank-scene) > .top { display: none; }
+  .rank-scene {
+    position: relative; isolation: isolate; overflow: hidden;
+    box-sizing: border-box; width: 100%; min-height: 100svh;
+    margin: 0; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    gap: clamp(10px, 1.8vh, 18px);
+    background:
+      linear-gradient(180deg, rgb(255 232 190 / .42), rgb(112 48 18 / .18)),
+      url('img/deserto.jpg') center center / cover no-repeat;
+  }
+  .rank-heading { display:grid; justify-items:center; gap:2px; color:#5A2C12; text-shadow:0 1px 1px #FFE9B4; }
+  .rank-heading span { font:700 .7rem var(--font-body); letter-spacing:.28em; }
+  .rank-heading h1 { font:400 clamp(1.8rem, 7vw, 2.5rem)/1.05 var(--font-display); text-align:center; }
+  .rank-heading i { width: min(42%, 150px); height:2px; background:linear-gradient(90deg,transparent,#B97825,transparent); }
+  .rank-podium {
+    display:grid; grid-template-columns:1fr 1.18fr 1fr; align-items:end;
+    gap:clamp(5px, 2vw, 14px); width:100%; max-width:560px; margin:0 auto;
+    padding: 14px 2px 4px;
+  }
+  .rank-medal { position:relative; min-width:0; display:grid; place-items:center; aspect-ratio:1; }
+  .rank-medal-inner {
+    position:relative; z-index:1; width:100%; height:100%; border-radius:50%;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    text-align:center; padding:7px 4px; overflow:hidden;
+    color:#4A260F; background:radial-gradient(circle at 35% 28%,#F8D58A,#D9953D 75%,#B66A25);
+    border:3px solid #FBE3A5; box-shadow:inset 0 0 0 2px rgb(255 248 211 / .55),0 5px 12px rgb(67 29 8 / .25);
+  }
+  .rank-medal.second .rank-medal-inner {
+    border:5px double #FFF0B9; outline:2px solid #C58A2F; outline-offset:-8px;
+    box-shadow:inset 0 0 0 3px #E8B75B,0 4px 12px rgb(67 29 8 / .3);
+  }
+  .rank-medal.third .rank-medal-inner { background:radial-gradient(circle at 35% 28%,#F6D18B,#C88A3C 78%); }
+  .rank-medal.first { transform:translateY(-12px); }
+  .rank-medal.first .rank-medal-inner {
+    background:radial-gradient(circle,#FFF9E8 0,#FBE4A7 62%,#DDA13E);
+    border:4px solid #FFF2C9; box-shadow:0 0 0 4px rgb(239 178 67 / .55),0 7px 16px rgb(67 29 8 / .3);
+  }
+  .rank-medal .rays { position:absolute; inset:-17%; width:134%; height:134%; z-index:0; }
+  .rank-medal small { font:700 clamp(.48rem, 2vw, .7rem)/1 var(--font-body); letter-spacing:.08em; }
+  .rank-medal b { font:400 clamp(1.1rem, 5vw, 1.8rem)/1.05 var(--font-display); }
+  .rank-medal strong { max-width:100%; font-size:clamp(.55rem, 2.2vw, .78rem); overflow-wrap:anywhere; line-height:1.1; }
+  .rank-medal span { font-size:clamp(.52rem, 2vw, .7rem); line-height:1.15; }
+  .rank-medal em { margin-top:3px; font-style:normal; font-weight:800; font-size:clamp(.53rem, 2vw, .7rem); }
+  .rank-rows { list-style:none; padding:0; margin:0 auto; width:100%; max-width:620px; display:grid; gap:clamp(7px, 1.1vh, 11px); }
+  .rank-rows li {
+    position:relative; isolation:isolate; display:grid;
+    grid-template-columns:2.25rem 2.65rem minmax(0,1fr) auto; align-items:center;
+    gap:clamp(7px, 2vw, 12px); min-height:clamp(62px, 8.8vh, 78px);
+    padding:9px 18px; color:#6B3B19; border:0; border-radius:0;
+    clip-path:polygon(0 20%,3.2% 8%,5.2% 8%,7% 0,93% 0,95% 8%,97% 8%,100% 20%,97.5% 50%,100% 80%,97% 92%,95% 92%,93% 100%,7% 100%,5% 92%,3% 92%,0 80%,2.5% 50%);
+    background:
+      radial-gradient(ellipse at 2% 50%,#FFF6D8 0 2px,transparent 3px),
+      radial-gradient(ellipse at 98% 50%,#FFF6D8 0 2px,transparent 3px),
+      linear-gradient(110deg,#F8E4AE 0%,#EBC477 28%,#DFA957 52%,#F5D995 100%);
+    filter:drop-shadow(0 4px 4px rgb(66 29 8 / .3));
+  }
+  .rank-rows li::before {
+    content:""; position:absolute; z-index:-1; inset:5px 7px;
+    border:1px solid rgb(255 249 220 / .95);
+    clip-path:polygon(0 20%,3.2% 8%,5.2% 8%,7% 0,93% 0,95% 8%,97% 8%,100% 20%,97.5% 50%,100% 80%,97% 92%,95% 92%,93% 100%,7% 100%,5% 92%,3% 92%,0 80%,2.5% 50%);
+    box-shadow:inset 0 0 0 1px rgb(174 112 35 / .3);
+  }
+  .rank-rows li::after {
+    content:"❧"; position:absolute; z-index:0; left:7px; top:50%;
+    transform:translateY(-50%) rotate(-90deg); color:#B77A2B;
+    font:1.35rem Georgia,serif; text-shadow:0 1px #FFF4D0; pointer-events:none;
+  }
+  .rank-position { display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:#F5B914; color:#fff; font-weight:800; font-size:1.15rem; }
+  .rank-avatar { width:2.55rem; height:2.55rem; border-radius:50%; background:linear-gradient(145deg,#F0C57D,#C9873E); border:3px double #FFF0BD; outline:1px solid #B77A2B; outline-offset:2px; box-shadow:inset 0 0 0 2px rgb(155 91 31 / .2),0 1px 4px rgb(80 40 10 / .25); position:relative; z-index:1; }
+  .rank-person { min-width:0; display:grid; gap:1px; }
+  .rank-person strong { overflow-wrap:anywhere; font-size:clamp(.78rem, 3.2vw, .95rem); }
+  .rank-person small { font-size:.72rem; opacity:.85; }
+  .rank-points { white-space:nowrap; font-size:clamp(.72rem, 3vw, .9rem); font-variant-numeric:tabular-nums; }
+  .rank-footnote { max-width:none; text-align:center; color:#FFF0CE; text-shadow:0 1px 3px #4A210B; font-size:.7rem; }
+  .rank-back { justify-content:center; margin-top:auto; }
+  .rank-back .btn { min-width:150px; border:0; border-radius:12px; background:linear-gradient(#E8AC43,#C77B22); color:#FFF8E8; box-shadow:0 3px 8px rgb(62 25 5 / .25); font:400 1.35rem var(--font-display); }
+  @media (max-height: 700px) {
+    .rank-scene { gap:8px; }
+    .rank-podium { max-width:430px; padding-top:5px; }
+    .rank-rows { gap:5px; }
+    .rank-rows li { min-height:54px; }
+    .rank-back { margin-top:0; }
+  }
+
+
+  /* Botão de regras: destaque solar durante a partida. */
+  .top .tools button[data-act="rules"] {
+    background:linear-gradient(145deg,#FFE58A 0%,#F6BD35 55%,#D88A18 100%);
+    color:#59300D; border:2px solid #FFF0B5;
+    box-shadow:0 0 0 2px rgb(181 112 23 / .38),0 3px 10px rgb(80 39 5 / .22),inset 0 1px 0 #FFF9D9;
+    text-shadow:0 1px 0 rgb(255 247 211 / .7);
+  }
+  .top .tools button[data-act="rules"]:active { transform:translateY(1px); filter:brightness(.96); }
+
+  /* Camada celeste do ranking: estrelas, constelações e lua crescente. */
+  .rank-scene { --mystic-gold:#FFE6A0; }
+  .rank-scene::before {
+    content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+    opacity:.55;
+    background-image:
+      radial-gradient(circle at 8% 13%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 87% 9%,#FFF0BE 0 1.5px,transparent 2.5px),
+      radial-gradient(circle at 93% 32%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 5% 58%,#FFF0BE 0 1px,transparent 2px),
+      radial-gradient(circle at 91% 72%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 14% 87%,#FFF0BE 0 1.5px,transparent 2.5px),
+      radial-gradient(ellipse at 50% 0%,rgb(255 232 165 / .36),transparent 48%);
+    background-size:100% 100%;
+  }
+  .rank-scene::after {
+    content:"☾  ✧"; position:absolute; z-index:0; pointer-events:none;
+    top:max(12px,env(safe-area-inset-top)); right:18px;
+    color:#FFF0BC; font:clamp(1.8rem,7vw,2.8rem)/1 Georgia,serif;
+    letter-spacing:.12em; opacity:.9;
+    text-shadow:0 0 8px #E7B64D,0 0 18px rgb(255 229 153 / .8);
+  }
+  .rank-scene > * { position:relative; z-index:1; }
+  .rank-heading { position:relative; }
+  .rank-heading::before, .rank-heading::after {
+    content:"✧"; position:absolute; top:50%; transform:translateY(-50%);
+    color:#FFF0B5; font:1.55rem Georgia,serif;
+    text-shadow:0 0 8px #D99B36,0 1px 2px #6D3A13;
+  }
+  .rank-heading::before { left:5%; }
+  .rank-heading::after { right:5%; }
+  .rank-heading i {
+    position:relative; height:3px; background:linear-gradient(90deg,transparent,#F9D77F,#FFF4C8,#B97825,transparent);
+    box-shadow:0 0 9px rgb(255 221 139 / .8);
+  }
+  .rank-medal-inner { box-shadow:inset 0 0 0 2px rgb(255 248 211 / .7),0 0 15px rgb(255 218 126 / .3),0 5px 12px rgb(67 29 8 / .25); }
+  .rank-rows li { box-shadow:0 0 12px rgb(255 216 128 / .24); }
+  .rank-rows li::before { border-color:#FFF6D8; }
+
+
+  /* Revisão do ornamento: sem estrelas; serpente dourada e arabescos. */
+  .rank-scene::before {
+    opacity:.78;
+    background-image:
+      radial-gradient(ellipse at 0% 0%,rgb(255 226 157 / .42),transparent 28%),
+      radial-gradient(ellipse at 100% 0%,rgb(255 226 157 / .42),transparent 28%),
+      radial-gradient(ellipse at 0% 100%,rgb(255 226 157 / .3),transparent 25%),
+      radial-gradient(ellipse at 100% 100%,rgb(255 226 157 / .3),transparent 25%);
+  }
+  .rank-scene::after { content:none; }
+  .rank-heading::before, .rank-heading::after { content:none; }
+  .rank-heading i {
+    display:block; width:min(62%,210px); height:54px; margin-top:2px;
+    background-color:transparent; box-shadow:none;
+    background-repeat:no-repeat; background-position:center; background-size:contain;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64'%3E%3Cg fill='none' stroke='%23F5D58A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 32 Q28 8 54 30 Q70 45 91 32 Q108 18 120 32 Q132 46 149 32 Q171 10 188 31 Q207 50 235 32'/%3E%3Cpath d='M10 32 Q31 18 50 32 M190 32 Q210 17 230 32' stroke='%23B97825'/%3E%3Cpath d='M120 32 C102 13 116 2 132 9 C148 16 139 36 121 42 C101 49 91 34 101 23 C110 14 122 18 124 27' stroke-width='3'/%3E%3Cpath d='M132 9 Q142 3 148 10 L143 17 Q135 18 132 9Z' fill='%23D99B36'/%3E%3Cpath d='M143 12 l5 1 M140 9 l2 -3' stroke-width='1.5'/%3E%3Cpath d='M15 32 l-8 -7 M15 32 l-8 7 M225 32 l8 -7 M225 32 l8 7 M54 30 l-5 -8 M188 31 l5 -8'/%3E%3C/g%3E%3Ccircle cx='142' cy='11' r='1.4' fill='%235A2C12'/%3E%3C/svg%3E");
+  }
+  .rank-heading { padding-top:8px; }
+  .rank-heading span { letter-spacing:.32em; }
+  .rank-rows li::after { content:"❧"; color:#A96C24; text-shadow:0 1px #FFF4D0; }
+  .rank-rows li::before {
+    border:1px solid rgb(255 249 220 / .98);
+    box-shadow:inset 0 0 0 1px rgb(174 112 35 / .35);
+  }
+  .rank-medal.second .rank-medal-inner,
+  .rank-medal.first .rank-medal-inner,
+  .rank-medal.third .rank-medal-inner {
+    outline:2px solid rgb(255 239 190 / .9); outline-offset:4px;
+  }
+
+
+  /* Serpente guardiã do primeiro lugar: substitui o antigo sol do pódio. */
+  .rank-medal.first .rank-serpent-art {
+    position:absolute; inset:-18%; width:136%; height:136%;
+    z-index:0; overflow:visible; filter:drop-shadow(0 2px 3px rgb(91 45 9 / .5));
+    transform:rotate(-12deg);
+  }
+  .rank-medal.first .rank-medal-inner { z-index:1; }
+
+
+  /* Perfil de jogador: ficha ornamental inspirada em placas e manuscritos de Adhanom. */
+  .sheet:has(.profile-page) { background:transparent; }
+  .profile-page { width:100%; max-width:680px; margin-inline:auto; gap:18px; }
+  .profile-card, .profile-editor {
+    position:relative; overflow:hidden; padding:18px 16px;
+    color:#5A3217; border:3px double #F9E6B2;
+    background:
+      linear-gradient(135deg,rgb(255 246 218 / .95),rgb(224 180 111 / .96)),
+      var(--paper);
+    box-shadow:inset 0 0 0 4px rgb(166 105 37 / .28),0 8px 22px rgb(48 22 8 / .25);
+    clip-path:polygon(0 3%,3% 3%,5% 0,95% 0,97% 3%,100% 3%,100% 97%,97% 97%,95% 100%,5% 100%,3% 97%,0 97%);
+  }
+  .profile-card::before, .profile-editor::before {
+    content:""; position:absolute; inset:8px; pointer-events:none;
+    border:1px solid rgb(174 117 49 / .55);
+    clip-path:polygon(0 3%,3% 3%,5% 0,95% 0,97% 3%,100% 3%,100% 97%,97% 97%,95% 100%,5% 100%,3% 97%,0 97%);
+  }
+  .profile-top { position:relative; display:grid; grid-template-columns:minmax(104px,35%) minmax(0,1fr); gap:15px; align-items:start; }
+  .profile-avatar {
+    aspect-ratio:4/5; display:grid; place-items:center; min-height:142px;
+    color:#FFF0C2; font:2rem Georgia,serif;
+    border:5px double #FCE9B5; outline:2px solid #B77A2B; outline-offset:-11px;
+    background:radial-gradient(ellipse at 50% 35%,#E9C27C,#B97835 80%);
+    box-shadow:inset 0 0 0 2px rgb(255 245 207 / .6),0 4px 10px rgb(85 43 12 / .2);
+  }
+  .profile-identity { min-width:0; display:flex; flex-direction:column; gap:7px; }
+  .profile-identity h1 { margin:0; color:#593015; font:400 clamp(1.8rem,7vw,2.6rem)/1.02 var(--font-display); overflow-wrap:anywhere; }
+  .profile-country { display:flex; align-items:center; gap:7px; font-weight:700; color:#85501F; }
+  .profile-flag { font-size:1.55rem; line-height:1; }
+  .profile-bio { margin:8px 0 0; font:400 clamp(.88rem,3.4vw,1.05rem)/1.4 var(--font-body); color:#70451F; overflow-wrap:anywhere; }
+  .profile-divider { display:flex; align-items:center; gap:8px; margin:16px 0 12px; color:#A96C24; }
+  .profile-divider::before,.profile-divider::after { content:""; height:2px; flex:1; background:linear-gradient(90deg,transparent,#B77A2B,#F9E5B0,#B77A2B,transparent); }
+  .profile-divider span { font:1.5rem Georgia,serif; }
+  .profile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .profile-stat { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:110px; padding:10px 4px; text-align:center; color:#633719; border:3px double #FCE9B5; outline:1px solid #B77A2B; outline-offset:-5px; background:linear-gradient(145deg,#F8E6B8,#D9A65C); box-shadow:0 3px 7px rgb(79 39 12 / .18); }
+  .profile-stat small { font-size:clamp(.52rem,2.2vw,.72rem); font-weight:800; letter-spacing:.05em; }
+  .profile-stat strong { font:400 clamp(1.65rem,7vw,2.35rem)/1 var(--font-display); }
+  .profile-stat i { font-style:normal; font-size:1rem; color:#A76A23; }
+  .profile-note { margin:14px 4px 0; text-align:center; font-size:.72rem; line-height:1.4; color:#80562E; }
+  .profile-actions { justify-content:center; }
+  .profile-editor { padding:20px; }
+  .profile-editor h2 { margin:0 0 12px; text-align:center; color:#603718; font:400 2rem var(--font-display); }
+  .profile-editor .form { position:relative; }
+  .profile-editor label { color:#70451F; font-weight:700; }
+  .profile-editor input, .profile-editor select, .profile-editor textarea {
+    width:100%; box-sizing:border-box; padding:11px 12px; color:#583116;
+    border:2px solid #C18A3D; border-radius:9px;
+    background:rgb(255 248 226 / .92); font:inherit;
+  }
+  .profile-editor textarea { resize:vertical; min-height:82px; }
+  @media(max-width:380px) {
+    .profile-top { grid-template-columns:100px minmax(0,1fr); gap:11px; }
+    .profile-avatar { min-height:125px; }
+    .profile-stat { min-height:96px; }
+  }
+
+
+  .adhanom-music {
+    margin:22px auto 4px; padding:15px 13px 13px; max-width:560px;
+    border:1px solid #D7AE62; border-radius:18px;
+    background:linear-gradient(145deg,rgba(255,245,216,.96),rgba(225,184,112,.94));
+    box-shadow:inset 0 0 0 3px rgba(255,250,226,.65),0 5px 14px rgba(76,39,12,.18);
+    color:#633B1D; text-align:center; position:relative; overflow:hidden;
+  }
+  .adhanom-music-ornament { color:#A66C25; font:1.35rem Georgia,serif; letter-spacing:.28em; }
+  .adhanom-music h2 { margin:4px 0 2px; font:600 1.18rem Georgia,serif; color:#75451E; }
+  .adhanom-music-subtitle { margin:0 0 12px; font:italic .9rem Georgia,serif; color:#91632E; }
+  .adhanom-video { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border:2px solid #F8E5B4; border-radius:12px; background:#3A2415; box-shadow:0 3px 9px rgba(65,35,12,.25); }
+  .adhanom-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .adhanom-music-credit { margin:10px 2px 0; font: .78rem/1.5 Georgia,serif; color:#75451E; }
+  .adhanom-music-credit a { color:#75451E; text-decoration:underline; font-weight:700; }
+
+
+  .adhanom-music-open {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    margin:5px auto 2px; padding:10px 16px; border-radius:999px;
+    border:1px solid #FFF0BC; background:linear-gradient(145deg,#F8D982,#D99B32);
+    color:#633B1D; font:600 .9rem Georgia,serif; box-shadow:0 3px 8px rgba(76,39,12,.2);
+  }
+  .adhanom-mini-player {
+    position:fixed; z-index:99999; right:12px; bottom:calc(14px + env(safe-area-inset-bottom));
+    width: min(280px, calc(100vw - 24px)); padding:8px;
+    border:1px solid #E7C477; border-radius:14px;
+    background:linear-gradient(145deg,#FFF1C9,#DDB36B);
+    box-shadow:0 5px 22px rgba(45,24,9,.35); color:#633B1D;
+    font:12px Georgia,serif;
+  }
+  .adhanom-mini-head { display:flex; align-items:center; gap:7px; }
+  .adhanom-mini-title { flex:1; min-width:0; font-weight:bold; line-height:1.25; }
+  .adhanom-mini-controls { display:flex; gap:5px; }
+  .adhanom-mini-controls button {
+    border:1px solid #B77A2B; border-radius:8px; padding:5px 8px;
+    background:#FFF1C9; color:#633B1D; font-size:15px;
+  }
+  .adhanom-mini-frame { width:100%; aspect-ratio:16/9; margin-top:7px; border-radius:8px; overflow:hidden; background:#2B1B10; }
+  .adhanom-mini-frame iframe { width:100%; height:100%; border:0; display:block; }
+  .adhanom-mini-credit { margin:5px 1px 1px; font-size:10px; line-height:1.35; }
+  .adhanom-mini-player.is-collapsed { width:58px; height:58px; padding:5px; border-radius:16px; }
+  .adhanom-mini-player.is-collapsed { overflow:hidden; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-title,
+  .adhanom-mini-player.is-collapsed .adhanom-mini-credit,
+  .adhanom-mini-player.is-collapsed [data-music-close] { display:none; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-frame {
+    position:absolute; width:200px; height:113px; opacity:0; pointer-events:none;
+    left:-210px; top:-120px; margin:0;
+  }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-head { height:100%; justify-content:center; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls { width:100%; height:100%; }
+  .adhanom-mini-player.is-collapsed [data-music-toggle] { width:100%; height:100%; border:0; border-radius:12px; background:linear-gradient(145deg,#F8D982,#C88A29); font-size:25px; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-min] { display:none; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-toggle] { display:block; }
+
+
+  .turn-eyebrow { display:flex; align-items:center; justify-content:center; gap:7px; }
+  .turn-music-trigger {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:25px; height:25px; padding:0; flex:0 0 25px;
+    border:1px solid #E7C477; border-radius:50%;
+    background:linear-gradient(145deg,#FFE9A8,#D99B32);
+    color:#633B1D; font-size:14px; line-height:1;
+    box-shadow:0 1px 5px rgba(76,39,12,.2);
+  }
+  .adhanom-mini-player.is-collapsed { right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .adhanom-mini-player.is-expanded { width:min(205px,calc(100vw - 24px)); padding:6px; }
+  .adhanom-mini-player.is-expanded .adhanom-mini-frame { aspect-ratio:16/9; }
+  .adhanom-mini-player.is-expanded .adhanom-mini-controls button { padding:3px 6px; }
+
+
+  .global-online-indicator {
+    position:fixed; z-index:9000; top:calc(9px + env(safe-area-inset-top));
+    right:10px; display:inline-flex; align-items:center; gap:6px;
+    min-height:25px; padding:4px 8px; border:1px solid #D7AE62;
+    border-radius:999px; background:rgba(43,29,16,.92);
+    color:#FFE8B0; font:700 10px/1 var(--font-body);
+    letter-spacing:.06em; box-shadow:0 2px 8px rgba(0,0,0,.22);
+    pointer-events:none;
+  }
+  .global-online-indicator i {
+    width:7px; height:7px; border-radius:50%; display:inline-block;
+    background:#A8C17C; box-shadow:0 0 6px rgba(168,193,124,.75);
+  }
+  @media(max-width:420px) {
+    .global-online-indicator { top:calc(7px + env(safe-area-inset-top)); right:7px; min-height:22px; padding:3px 6px; font-size:9px; }
+  }
+
+  /* O player fica fora da área de jogo; o controle fica junto de SUA VEZ. */
+  .adhanom-mini-player {
+    position:fixed !important; left:-230px !important; right:auto !important;
+    bottom:0 !important; width:200px !important; height:200px !important;
+    padding:0 !important; opacity:.01 !important; pointer-events:none !important;
+    overflow:hidden !important; z-index:-1 !important;
+  }
+  .adhanom-mini-player .adhanom-mini-head,
+  .adhanom-mini-player .adhanom-mini-credit { display:none !important; }
+  .adhanom-mini-player .adhanom-mini-frame {
+    display:block !important; width:200px !important; height:200px !important;
+    aspect-ratio:auto !important; margin:0 !important;
+  }
+  .turn-music-trigger { font-size:11px; font-weight:700; }
+  .global-music-toggle {
+    position:fixed; z-index:9001;
+    top:calc(7px + env(safe-area-inset-top)); right:104px;
+    width:25px; height:25px; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid #E7C477; border-radius:50%;
+    background:linear-gradient(145deg,#FFE9A8,#D99B32);
+    color:#633B1D; font-size:11px; font-weight:700;
+    box-shadow:0 2px 7px rgba(45,24,9,.2);
+  }
+  @media(max-width:420px) {
+    .global-music-toggle { top:calc(5px + env(safe-area-inset-top)); right:91px; width:23px; height:23px; }
+  }
 </style>
 
 <div id="app"></div>
+<div class="global-online-indicator" aria-label="Indicador de jogadores online"><i></i><span>0 ONLINE</span></div>
+<button type="button" id="globalMusicToggle" class="global-music-toggle" aria-label="Tocar música" title="Tocar música">▶</button>
+<aside class="adhanom-mini-player is-collapsed" id="adhanomMiniPlayer" aria-label="Mini player de Adhanom">
+  <div class="adhanom-mini-head">
+    <div class="adhanom-mini-title">♫ Música de Adhanom</div>
+    <div class="adhanom-mini-controls">
+      <button type="button" data-music-toggle aria-label="Expandir mini player">♫</button>
+      <button type="button" data-music-min aria-label="Minimizar mini player">▁</button>
+      <button type="button" data-music-close aria-label="Fechar mini player">×</button>
+    </div>
+  </div>
+  <div class="adhanom-mini-frame">
+    <iframe src="https://www.youtube-nocookie.com/embed/Pb6oXRDIMlQ?rel=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fasteredroid.github.io" title="Persia - Ancient Journey Fantasy Music, Fantasy Meditations" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+  </div>
+  <p class="adhanom-mini-credit">“Persia – Ancient Journey Fantasy Music” · Fantasy Meditations</p>
+</aside>
+<script>
+(function(){
+  const player=document.getElementById('adhanomMiniPlayer');
+  const button=document.getElementById('globalMusicToggle');
+  if(!player || !button) return;
+  const frame=player.querySelector('iframe');
+  let playing=false;
+  function send(command){
+    frame.contentWindow.postMessage(JSON.stringify({event:'command',func:command,args:[]}), '*');
+  }
+  button.addEventListener('click',function(){
+    playing=!playing;
+    send(playing?'playVideo':'pauseVideo');
+    button.textContent=playing?'Ⅱ':'▶';
+    button.setAttribute('aria-label',playing?'Pausar música':'Tocar música');
+    button.title=playing?'Pausar música':'Tocar música';
+  });
+})();
+</script>
 <noscript>Este jogo precisa de JavaScript para funcionar. This game needs JavaScript.</noscript>
 
 <script>
@@ -441,27 +848,30 @@ const STORY_PT = [
   'Ahdanom é um país na Região da Areia.',
   'Esse jogo foi criado após o país passar por um grande período de desolação e guerras. Pessoas começaram a apostar bens preciosos ou até mesmo a própria vida para pagar dívidas ou conseguir recompensas. Alguns grupos do país possuíam maior controle da água e comida, então, vários moradores iam até eles e eram desafiados em um jogo.',
   'Tal jogo, chamado Adhanoq, traduzido como “O Jogo de Adhanom” é um jogo de apostas. As pedrinhas simbolizam as 10 virtudes culturais do país e o ganhador é aquele que consegue as 10 pedrinhas primeiro. O perdedor precisava pagar um alto preço, muitas vezes, com a própria vida.',
-  'Com o tempo, Adhanoq se popularizou e começou a ser jogado em tavernas e, se tornou uma brincadeira e uma forma de passar o tempo que unia amigos e família. E aos poucos, foi sendo popularizado fora do país e até fora da Região. As pessoas passaram a recorrer ao Adhanoq para resolver discussões rotineiras nas quais o ganhador do jogo também ganhava a discussão em questão',
-  'Diferente da proposta inicial do Adhanoq, onde uma pessoa apostava a própria vida em troca de pagar uma dívida ou conseguir água, por exemplo, o jogo foi ressignificado como algo divertido.',
-  'No entanto, em alguns lugares do país, ainda utilizam esse jogo para decidir situações com a própria vida.',
-  'E você acabou de apostar a sua vida'
+  'Com o tempo, Adhanoq se ressignificou.',
+  'Diferente da proposta inicial do Adhanoq, onde uma pessoa apostava a própria vida em troca de pagar uma dívida ou conseguir água, por exemplo, pessoas começaram a jogar para se divertir.',
+  'Um jogo que era símbolo de apreensão se tornou algo leve. Ele começou a ser jogado em tavernas e, se tornou uma brincadeira e uma forma de passar o tempo que unia amigos e família. Aos poucos, foi se popularizando fora do país e até fora da Região. As pessoas passaram a recorrer ao Adhanoq para resolver discussões rotineiras nas quais o ganhador do jogo também ganhava a discussão em questão',
+  'No entanto, em alguns lugares do país, ainda utilizam esse jogo para decidir situações extremas de formas extremas, como por exemplo, apostando a vida.',
+  'E você acabou de apostar a sua vida.'
 ];
 const STORY_EN = [
-  'Adhanom is a country in the Sand Region.',
-  'This game was created after the country went through a long period of desolation and war. People began to bet precious goods, or even their own lives, to pay off debts or earn rewards. Some groups in the country had greater control over water and food, so many residents went to them and were challenged to a game.',
+  'Ahdanom is a country in the Sand Region.',
+  'This game was created after the country went through a long period of desolation and wars. People began to bet precious goods, or even their own lives, to pay debts or earn rewards. Some groups in the country had greater control over water and food, so many residents went to them and were challenged to a game.',
   'That game, called Adhanoq, translated as “The Game of Adhanom”, is a betting game. The pebbles symbolize the country’s 10 cultural virtues, and the winner is whoever gets the 10 pebbles first. The loser had to pay a high price, often with their own life.',
-  'Over time, Adhanoq became popular and began to be played in taverns, and it turned into a pastime that brought friends and family together. Little by little, it spread beyond the country and even beyond the Region. People began to turn to Adhanoq to settle everyday arguments, where the winner of the game also won the argument in question.',
-  'Unlike Adhanoq’s original purpose, where a person bet their own life in exchange for paying off a debt or getting water, for example, the game was reinvented as something fun.',
-  'However, in some parts of the country, this game is still used to decide matters with one’s own life.',
+  'Over time, Adhanoq took on a new meaning.',
+  'Unlike Adhanoq’s original purpose, in which a person bet their own life in exchange for paying a debt or obtaining water, for example, people began playing simply for fun.',
+  'A game that once symbolized apprehension became something lighthearted. It began to be played in taverns and became a pastime that brought friends and family together. Little by little, it spread beyond the country and even beyond the Region. People began turning to Adhanoq to settle everyday disagreements, where the winner of the game also won the argument in question.',
+  'However, in some parts of the country, this game is still used to decide extreme matters in extreme ways, such as betting one’s own life.',
   'And you have just bet your life.'
 ];
 const STORY_ES = [
-  'Adhanom es un país de la Región de la Arena.',
-  'Este juego se creó después de que el país atravesara un largo período de desolación y guerras. La gente empezó a apostar bienes preciosos, o incluso su propia vida, para pagar deudas u obtener recompensas. Algunos grupos del país tenían mayor control del agua y de la comida, así que muchos habitantes acudían a ellos y eran desafiados a un juego.',
+  'Ahdanom es un país de la Región de la Arena.',
+  'Este juego se creó después de que el país atravesara un largo período de desolación y guerras. La gente empezó a apostar bienes preciosos, o incluso su propia vida, para pagar deudas u obtener recompensas. Algunos grupos del país tenían mayor control del agua y la comida, así que muchos habitantes acudían a ellos y eran desafiados a un juego.',
   'Ese juego, llamado Adhanoq, traducido como “El Juego de Adhanom”, es un juego de apuestas. Las piedritas simbolizan las 10 virtudes culturales del país y gana quien consigue primero las 10 piedritas. El perdedor debía pagar un precio alto, muchas veces con su propia vida.',
-  'Con el tiempo, Adhanoq se popularizó y empezó a jugarse en las tabernas, y se convirtió en un pasatiempo que unía a amigos y familia. Poco a poco se fue popularizando fuera del país e incluso fuera de la Región. La gente empezó a recurrir a Adhanoq para resolver discusiones cotidianas, en las que el ganador del juego también ganaba la discusión en cuestión.',
-  'A diferencia de la propuesta inicial de Adhanoq, en la que una persona apostaba su propia vida a cambio de pagar una deuda o conseguir agua, por ejemplo, el juego fue resignificado como algo divertido.',
-  'Sin embargo, en algunos lugares del país todavía se usa este juego para decidir situaciones con la propia vida.',
+  'Con el tiempo, Adhanoq adquirió un nuevo significado.',
+  'A diferencia del propósito original de Adhanoq, en el que una persona apostaba su propia vida a cambio de pagar una deuda u obtener agua, por ejemplo, la gente empezó a jugar simplemente por diversión.',
+  'Un juego que antes simbolizaba aprensión se convirtió en algo ligero. Empezó a jugarse en tabernas y se convirtió en un pasatiempo que unía a amigos y familiares. Poco a poco, se popularizó fuera del país e incluso fuera de la Región. La gente empezó a recurrir a Adhanoq para resolver discusiones cotidianas, en las que quien ganaba el juego también ganaba la discusión en cuestión.',
+  'Sin embargo, en algunos lugares del país todavía se utiliza este juego para decidir situaciones extremas de maneras extremas, por ejemplo, apostando la propia vida.',
   'Y acabas de apostar tu vida.'
 ];
 
@@ -469,9 +879,9 @@ const T = {
   pt: {
     profile: 'Seu perfil', rules: 'Regras', quit: 'Sair', back: 'Voltar', language: 'Idioma',
     homeTitle: 'Seja o primeiro a conseguir 10 pedrinhas',
-    vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra um jogador',
+    vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra outro jogador',
     ranking: 'Ranking', story: 'Conheça a história de Adhanom',
-    challenge: 'Desafie um jogador', playOnline: 'Jogar online', playOffline: 'Jogar offline (no mesmo celular)',
+    challenge: 'Jogar contra outro jogador', playOnline: 'Jogar online', playOffline: 'Jogar off-line não ranqueado', playFriends: 'Jogar com amigos não ranqueado', friendTitle: 'Jogar com amigos', friendNote: 'Adicione amigos pelo nome de usuário único e convide-os para uma sala privada. Essa função ainda precisa de conexão com um servidor e não está ativa.', friendUser: 'Nome de usuário do amigo', friendFollow: 'Adicionar amigo',
     localTitle: 'No mesmo celular', p1: 'Jogador 1', p2: 'Jogador 2', start: 'Começar',
     you: 'Você', botName: 'Bot',
     profTitle: 'Criar perfil', profEditTitle: 'Seu perfil', profWhy: 'Crie um perfil para jogar contra outras pessoas.',
@@ -523,7 +933,7 @@ const T = {
     homeTitle: 'Be the first to collect 10 pebbles',
     vsBot: 'Play against a bot (not ranked)', vsPlayer: 'Play against a player',
     ranking: 'Ranking', story: 'Discover the story of Adhanom',
-    challenge: 'Challenge a player', playOnline: 'Play online', playOffline: 'Play offline (same phone)',
+    challenge: 'Play against another player', playOnline: 'Play online', playOffline: 'Play offline — unranked', playFriends: 'Play with friends — unranked', friendTitle: 'Play with friends', friendNote: 'Add friends by their unique username and invite them to a private room. This feature still needs a server connection and is not active yet.', friendUser: 'Friend’s username', friendFollow: 'Add friend',
     localTitle: 'On the same phone', p1: 'Player 1', p2: 'Player 2', start: 'Start',
     you: 'You', botName: 'Bot',
     profTitle: 'Create profile', profEditTitle: 'Your profile', profWhy: 'Create a profile to play against other people.',
@@ -575,7 +985,7 @@ const T = {
     homeTitle: 'Sé el primero en reunir 10 piedritas',
     vsBot: 'Jugar contra un bot (sin ranking)', vsPlayer: 'Jugar contra un jugador',
     ranking: 'Ranking', story: 'Conoce la historia de Adhanom',
-    challenge: 'Desafía a un jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión (mismo celular)',
+    challenge: 'Jugar contra otro jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión — sin ranking', playFriends: 'Jugar con amigos — sin ranking', friendTitle: 'Jugar con amigos', friendNote: 'Añade amigos por su nombre de usuario único e invítalos a una sala privada. Esta función todavía necesita conexión con un servidor y no está activa.', friendUser: 'Nombre de usuario del amigo', friendFollow: 'Añadir amigo',
     localTitle: 'En el mismo celular', p1: 'Jugador 1', p2: 'Jugador 2', start: 'Empezar',
     you: 'Tú', botName: 'Bot',
     profTitle: 'Crear perfil', profEditTitle: 'Tu perfil', profWhy: 'Crea un perfil para jugar contra otras personas.',
@@ -624,19 +1034,167 @@ const T = {
   }
 };
 
+// Italiano e japonês: textos principais da interface e regras.
+T.it = {
+  ...T.en,
+  profile:'Il tuo profilo', rules:'Regole', quit:'Esci', back:'Indietro', language:'Lingua',
+  homeTitle:'Sii il primo a raccogliere 10 pietruzze', vsBot:'Gioca contro un bot (non in classifica)', vsPlayer:'Gioca contro un giocatore',
+  ranking:'Classifica', story:'Scopri la storia di Adhanom', challenge:'Gioca contro un altro giocatore', playOnline:'Gioca online', playOffline:'Gioca offline — non classificato', playFriends:'Gioca con amici — non classificato', friendTitle:'Gioca con amici', friendNote:'Aggiungi amici tramite il loro nome utente univoco e invitali in una stanza privata. Questa funzione richiede ancora un server e non è attiva.', friendUser:'Nome utente dell’amico', friendFollow:'Aggiungi amico',
+  localTitle:'Sul stesso telefono', p1:'Giocatore 1', p2:'Giocatore 2', start:'Inizia', you:'Tu',
+  profTitle:'Crea profilo', profEditTitle:'Il tuo profilo', profWhy:'Crea un profilo per giocare contro altre persone.',
+  userLabel:'Nome utente', userHint:'Da 3 a 16 lettere, numeri o _', countryLabel:'Paese', countryPick:'Scegli il tuo paese',
+  save:'Salva profilo', profNote:'Anteprima: il profilo viene salvato solo su questo dispositivo.',
+  onlineTitle:'Gioca online', onlineNote:'Anteprima online: non c’è ancora una connessione con altre persone; l’avversario è un bot dimostrativo.',
+  findMatch:'Cerca una partita', previewBanner:'Anteprima online: avversario dimostrativo, nessun dato viene inviato su internet.',
+  chat:'Chat', chatPlaceholder:'Scrivi un messaggio', send:'Invia', demoHello:'Buona fortuna! (messaggio di esempio)',
+  rankTitle:'Classifica', rankLocked:'La classifica sarà disponibile dopo aver giocato online contro altre persone.',
+  rankSee:'Vedi anteprima del design', rankExample:'Anteprima con dati di esempio.', score:'Punteggio', userCountry:'nome utente | paese',
+  storyTitle:'La storia di Adhanom', mapSlot:'La mappa di Adhanom appare qui.',
+  quitAsk:'Uscire dalla partita? La vittoria andrà a {name}.', quitAskLocal:'Uscire dalla partita? La partita attuale terminerà.',
+  quitYes:'Esci', quitNo:'Continua a giocare', quitToast:'Hai lasciato la partita. La vittoria è andata a {name}.', quitToastLocal:'Partita terminata.',
+  round:'Round {n}', pile:'Mazzo', discard:'Scarti', sum:'Somma', yourCards:'Le tue carte',
+  yourTurn:'Tocca a te, {name}', yourTurnSolo:'Tocca a te', duel:'Confronto diretto',
+  duelText:'Entrambi rivelano le 3 carte. Chi ha la somma più alta vince 1 pietruzza. In caso di parità, nessuno segna.',
+  betOn:'Scommetti sulla mano di {name}', betQ:'La somma delle 3 carte di {name} sarà maggiore o minore di 12?',
+  more:'Maggiore di 12', less:'Minore di 12', betAgainst:'Scommessa contro di te, {name}', betAgainstSolo:'Scommessa contro di te',
+  betCall:'{name} pensa che la somma sia {dir} di 12.', dirMore:'maggiore', dirLess:'minore',
+  revealBtn:'Rivela', revealText:'Mostra subito le carte.', swapBtn:'Cambia 1 carta (costa 1 pietruzza)',
+  swapText:'Scarti 1 carta, ne peschi un’altra dal mazzo e riveli. La scommessa resta valida.',
+  swapNeed:'Devi avere almeno 1 pietruzza.', swapTitle:'Cambio carta, {name}', swapTitleSolo:'Cambio carta',
+  swapPick:'Tocca la carta da scartare.', swapChoose:'Scegli una carta', swapPay:'Paga 1 pietruzza e cambia',
+  revealed:'Carte rivelate', bettor:'scommettitore', contested:'sfidato', newCard:'nuova',
+  nextRound:'Round successivo', seeResult:'Vedi il risultato', tieAt10:'Entrambi hanno raggiunto 10 in parità. La partita continua.',
+  passTo:'Passa il dispositivo a {name}', onlyLooks:'Solo {name} deve guardare lo schermo.', imName:'Sono {name}',
+  betMade:'Scommessa fatta', thinking:'{name} sta pensando', deciding:'{name} sta decidendo',
+  gameOver:'Fine della partita', wins:'{name} ha vinto', playAgain:'Gioca ancora', backHome:'Torna all’inizio',
+  rulesTitle:'Regole',
+  rulesList:[
+    '<strong>Mazzo.</strong> 21 carte: valori da 1 a 7, con 3 copie ciascuno. Quando il mazzo finisce, gli scarti vengono mescolati.',
+    '<strong>Obiettivo.</strong> Vince chi raccoglie per primo 10 pietruzze. Entrambi iniziano da 0 e il punteggio non scende sotto 0.',
+    '<strong>Inizio del round.</strong> Ogni giocatore pesca 3 carte (somma da 3 a 21) e vede solo le proprie.',
+    '<strong>Turno.</strong> Il primo giocatore cambia a ogni round. Si sceglie tra <em>Confronto diretto</em> (entrambi rivelano; la somma più alta vince 1 pietruzza, parità senza punti) e <em>Scommessa sulla mano dell’avversario</em> (somma maggiore o minore di 12).',
+    '<strong>Mano speciale.</strong> Una mano di esattamente 3 (1+1+1) o 21 (7+7+7) garantisce 3 pietruzze, indipendentemente dall’avversario.',
+    '<strong>Risposta alla scommessa.</strong> L’avversario può rivelare subito o cambiare 1 carta pagando 1 pietruzza (deve averne almeno 1). La scommessa originale resta valida.',
+    '<strong>Esito.</strong> Se chi scommette indovina, guadagna 1 pietruzza; se sbaglia, ne perde 1 (minimo 0). Con somma esattamente 12, entrambi guadagnano 1.',
+    '<strong>Fine del round.</strong> Le 3 carte di ciascun giocatore vanno negli scarti e inizia un nuovo round.'
+  ]
+};
+T.ja = {
+  ...T.en,
+  profile:'プロフィール', rules:'ルール', quit:'終了', back:'戻る', language:'言語',
+  homeTitle:'最初に小石を10個集めよう', vsBot:'ボットと対戦（ランキング対象外）', vsPlayer:'プレイヤーと対戦',
+  ranking:'ランキング', story:'アダノムの物語', challenge:'ほかのプレイヤーと対戦', playOnline:'オンラインで遊ぶ', playOffline:'オフラインで遊ぶ — ランク対象外', playFriends:'友達と遊ぶ — ランク対象外', friendTitle:'友達と遊ぶ', friendNote:'固有のユーザー名で友達を追加し、プライベートルームに招待できます。この機能にはサーバー接続が必要で、現在はまだ利用できません。', friendUser:'友達のユーザー名', friendFollow:'友達を追加',
+  localTitle:'同じ端末で遊ぶ', p1:'プレイヤー1', p2:'プレイヤー2', start:'開始', you:'あなた',
+  profTitle:'プロフィール作成', profEditTitle:'プロフィール', profWhy:'ほかのプレイヤーと遊ぶにはプロフィールを作成してください。',
+  userLabel:'ユーザー名', userHint:'3〜16文字。英字、数字、_ が使えます', countryLabel:'国', countryPick:'国を選択',
+  save:'プロフィールを保存', profNote:'プレビュー：プロフィールは現在この端末にのみ保存されます。',
+  onlineTitle:'オンライン対戦', onlineNote:'オンライン版のプレビューです。現在、ほかの人とは接続されず、対戦相手はデモ用ボットです。',
+  findMatch:'対戦相手を探す', previewBanner:'オンライン版のプレビューです。デモ用の対戦相手で、情報は送信されません。',
+  chat:'チャット', chatPlaceholder:'メッセージを入力', send:'送信', demoHello:'幸運を！ (サンプルメッセージ)',
+  rankTitle:'ランキング', rankLocked:'ほかの人とオンライン対戦するとランキングが利用できます。',
+  rankSee:'デザインのプレビューを見る', rankExample:'サンプルデータのプレビュー', score:'スコア', userCountry:'ユーザー名 | 国',
+  storyTitle:'アダノムの物語', mapSlot:'ここにアダノムの地図が表示されます。',
+  quitAsk:'対戦を終了しますか？{name} の勝利になります。', quitAskLocal:'対戦を終了しますか？現在のゲームは終了します。',
+  quitYes:'終了', quitNo:'続ける', quitToast:'対戦を退出しました。{name} の勝利です。', quitToastLocal:'ゲームを終了しました。',
+  round:'ラウンド {n}', pile:'山札', discard:'捨て札', sum:'合計', yourCards:'あなたのカード',
+  yourTurn:'{name} の番です', yourTurnSolo:'あなたの番です', duel:'直接対決',
+  duelText:'両者が3枚のカードを公開します。合計が大きい方が小石を1個獲得します。同点の場合、得点はありません。',
+  betOn:'{name} の手札に賭ける', betQ:'{name} の3枚の合計は12より大きいですか、小さいですか？',
+  more:'12より大きい', less:'12より小さい', betAgainst:'{name} からあなたへの賭け', betAgainstSolo:'あなたへの賭け',
+  betCall:'{name} は合計が12より{dir}と予想しています。', dirMore:'大きい', dirLess:'小さい',
+  revealBtn:'公開する', revealText:'今すぐカードを公開します。', swapBtn:'カードを1枚交換（小石1個）',
+  swapText:'カードを1枚捨て、山札から1枚引いて公開します。賭けの内容は変わりません。',
+  swapNeed:'小石が1個以上必要です。', swapTitle:'カード交換：{name}', swapTitleSolo:'カード交換',
+  swapPick:'捨てるカードをタップしてください。', swapChoose:'カードを選ぶ', swapPay:'小石を1個払って交換',
+  revealed:'公開されたカード', bettor:'賭けた人', contested:'挑戦された人', newCard:'新しいカード',
+  nextRound:'次のラウンド', seeResult:'結果を見る', tieAt10:'両者が同点で10に到達しました。ゲームを続けます。',
+  passTo:'端末を {name} に渡してください', onlyLooks:'画面を見るのは {name} だけにしてください。', imName:'私は{name}です',
+  betMade:'賭けが成立しました', thinking:'{name} が考えています', deciding:'{name} が判断しています',
+  gameOver:'ゲーム終了', wins:'{name} の勝利', playAgain:'もう一度遊ぶ', backHome:'最初に戻る',
+  rulesTitle:'ルール',
+  rulesList:[
+    '<strong>カード。</strong> 全21枚。1〜7のカードが各3枚あります。山札がなくなると捨て札を混ぜます。',
+    '<strong>目的。</strong> 最初に小石を10個集めたプレイヤーが勝ちです。両者0個から始まり、スコアは0未満になりません。',
+    '<strong>ラウンド開始。</strong> 各プレイヤーは3枚引き（合計3〜21）、自分のカードだけを見ます。',
+    '<strong>手番。</strong> ラウンドの先手は交互に変わります。<em>直接対決</em>（両者が公開し、合計の大きい方が小石を1個獲得。同点なら得点なし）か、<em>相手の手札への賭け</em>（合計が12より大きいか小さいか）を選びます。',
+    '<strong>特別な手札。</strong> 合計がちょうど3（1+1+1）または21（7+7+7）なら、相手に関係なく小石を3個獲得します。',
+    '<strong>賭けへの対応。</strong> 相手はすぐに公開するか、小石を1個払ってカードを1枚交換できます（小石が1個以上必要）。元の賭けは有効です。',
+    '<strong>判定。</strong> 賭けが当たれば1個獲得、外れれば1個失います（最低0個）。合計がちょうど12なら両者が1個獲得します。',
+    '<strong>ラウンド終了。</strong> 両者の3枚を捨て札にして、新しいラウンドを始めます。'
+  ]
+};
+
+// Русский перевод интерфейса.
+T.ru = {
+  ...T.en,
+  profile:'Ваш профиль', rules:'Правила', quit:'Выйти', back:'Назад', language:'Язык',
+  homeTitle:'Первым соберите 10 камешков', vsBot:'Играть против бота (без рейтинга)', vsPlayer:'Играть против игрока',
+  ranking:'Рейтинг', story:'История Адханома', challenge:'Играть против другого игрока',
+  playOnline:'Играть онлайн', playOffline:'Играть офлайн — без рейтинга', playFriends:'Играть с друзьями — без рейтинга',
+  friendTitle:'Играть с друзьями', friendNote:'Добавляйте друзей по уникальному имени пользователя и приглашайте их в приватную комнату. Для этой функции требуется сервер; сейчас она ещё не работает.',
+  friendUser:'Имя пользователя друга', friendFollow:'Добавить друга',
+  localTitle:'На одном устройстве', p1:'Игрок 1', p2:'Игрок 2', start:'Начать', you:'Вы', botName:'Бот',
+  profTitle:'Создать профиль', profEditTitle:'Ваш профиль', profWhy:'Создайте профиль, чтобы играть с другими людьми.',
+  userLabel:'Имя пользователя', userHint:'От 3 до 16 букв, цифр или символов _', countryLabel:'Страна', countryPick:'Выберите страну',
+  save:'Сохранить профиль', profNote:'Предпросмотр: пока профиль хранится только на этом устройстве.',
+  errUser:'Используйте от 3 до 16 букв, цифр или символов _.', errCountry:'Выберите страну.', saved:'Профиль сохранён.', edit:'Изменить',
+  onlineTitle:'Играть онлайн', onlineNote:'Предпросмотр онлайн-режима. Подключения к другим игрокам пока нет: соперник — демонстрационный бот.',
+  findMatch:'Найти игру', previewBanner:'Демонстрация онлайн-режима: соперник — бот, данные не отправляются в интернет.',
+  chat:'Чат', chatPlaceholder:'Введите сообщение', send:'Отправить', demoHello:'Удачи! (пример сообщения)',
+  rankTitle:'Рейтинг', rankLocked:'Рейтинг станет доступен после онлайн-игры с другими игроками.',
+  rankSee:'Посмотреть пример оформления', rankExample:'Пример с демонстрационными данными.', score:'Очки', userCountry:'имя пользователя | страна',
+  storyTitle:'История Адханома', mapSlot:'Здесь будет карта Адханома.',
+  quitAsk:'Выйти из игры? Победа достанется {name}.', quitAskLocal:'Выйти из игры? Текущая партия будет завершена.',
+  quitYes:'Выйти', quitNo:'Продолжить игру', quitToast:'Вы покинули игру. Победа досталась {name}.', quitToastLocal:'Игра завершена.',
+  round:'Раунд {n}', pile:'Колода', discard:'Сброс', sum:'Сумма', yourCards:'Ваши карты',
+  yourTurn:'Ваш ход, {name}', yourTurnSolo:'Ваш ход', duel:'Прямое столкновение',
+  duelText:'Оба игрока открывают 3 карты. Игрок с большей суммой получает 1 камешек. При равенстве очков нет.',
+  betOn:'Сделать ставку на карты {name}', betQ:'Сумма трёх карт {name} будет больше или меньше 12?',
+  more:'Больше 12', less:'Меньше 12', betAgainst:'Ставка против вас, {name}', betAgainstSolo:'Ставка против вас',
+  betCall:'{name} считает, что сумма {dir} 12.', dirMore:'больше', dirLess:'меньше',
+  revealBtn:'Открыть карты', revealText:'Показать карты сейчас.', swapBtn:'Заменить 1 карту (за 1 камешек)',
+  swapText:'Сбросьте 1 карту, возьмите новую из колоды и откройте карты. Первоначальная ставка остаётся в силе.',
+  swapNeed:'Нужен хотя бы 1 камешек.', swapTitle:'Замена карты, {name}', swapTitleSolo:'Замена карты',
+  swapPick:'Нажмите на карту, которую хотите сбросить.', swapChoose:'Выберите карту', swapPay:'Заплатить 1 камешек и заменить',
+  revealed:'Карты открыты', bettor:'делает ставку', contested:'оспаривает', newCard:'новая',
+  nextRound:'Следующий раунд', seeResult:'Посмотреть результат', tieAt10:'Оба набрали 10. Игра продолжается.',
+  passTo:'Передайте устройство игроку {name}', onlyLooks:'На экран должен смотреть только игрок {name}.', imName:'Я — {name}',
+  betMade:'Ставка сделана', thinking:'{name} думает', deciding:'{name} принимает решение',
+  gameOver:'Игра окончена', wins:'Победитель: {name}', playAgain:'Играть снова', backHome:'На главную',
+  onlineEnd:'В настоящей онлайн-версии результат учитывался бы в рейтинге.',
+  rulesTitle:'Правила',
+  rulesList:[
+    '<strong>Колода.</strong> 21 карта: значения от 1 до 7, по 3 копии каждой. Когда колода заканчивается, сброс перемешивается.',
+    '<strong>Цель.</strong> Побеждает тот, кто первым наберёт 10 камешков. Оба начинают с 0; счёт не может быть отрицательным.',
+    '<strong>Начало раунда.</strong> Каждый игрок берёт 3 карты (сумма от 3 до 21) и видит только свои карты.',
+    '<strong>Ход.</strong> Игроки ходят первыми по очереди в каждом раунде. Игрок выбирает <em>прямое столкновение</em> (оба открывают карты; большая сумма приносит 1 камешек, ничья — без очков) или <em>ставку на карты соперника</em> (сумма больше или меньше 12).',
+    '<strong>Особая комбинация.</strong> Если сумма равна ровно 3 (1+1+1) или 21 (7+7+7), игрок получает 3 камешка независимо от карт соперника.',
+    '<strong>Ответ на ставку.</strong> Соперник может сразу открыть карты или заменить 1 карту, заплатив 1 камешек (нужен хотя бы один): сбросить карту, взять новую и открыть карты. Первоначальная ставка остаётся в силе.',
+    '<strong>Подсчёт.</strong> Если ставка верна, игрок получает 1 камешек. Если неверна, теряет 1 (минимум 0). Если сумма ровно 12, оба получают по 1 камешку.',
+    '<strong>Конец раунда.</strong> Все 3 карты каждого игрока отправляются в сброс, затем начинается новый раунд.'
+  ]
+};
+
 // ======================================================================
 // TELAS
 // ======================================================================
-const LANGS = ['pt', 'en', 'es'];
-const CARD_IMG = {};
-for (let v = 1; v <= 7; v++) CARD_IMG[v] = 'cartas/' + v + '.webp';
+const LANGS = ['pt', 'en', 'es', 'it', 'ja', 'ru'];
+const CARD_IMG = {
+  1: 'https://i.ibb.co/hF5hQk0n/402-Sem-T-tulo-20261212153535.png',
+  2: 'https://i.ibb.co/zTtj0tyx/401-Sem-T-tulo-20261212153417.png',
+  3: 'https://i.ibb.co/Z6CHTrmr/403-Sem-T-tulo-20261212153559.png',
+  4: 'https://i.ibb.co/v6zZ8kJm/404-Sem-T-tulo-20261212153632.png',
+  5: 'https://i.ibb.co/Mk3TxFpr/405-Sem-T-tulo-20261212153709.png',
+  6: 'https://i.ibb.co/ShC9Vbx/406-Sem-T-tulo-20261212153730.png',
+  7: 'https://i.ibb.co/kZqYtF7/407-Sem-T-tulo-20261212153745.png'
+};
 const MAP_SRC = null; // coloque aqui o caminho da imagem do mapa, por exemplo 'img/mapa.webp'
 const RANK_DEMO = [14210377, 13520411, 13204582, 13091239, 13045944, 12566371, 10954067];
 const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V8a5 5 0 0 1 10 0v2h1.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z"/></svg>';
 const CC = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 
 const $app = document.getElementById('app');
-const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', err: '' };
+const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '' };
 
 function t(k, p) {
   const d = T[ui.lang] || T.pt;
@@ -679,8 +1237,9 @@ function saveProfile(p) { try { localStorage.setItem('adhanoq.profile', JSON.str
 /* ---------- cabeçalho ---------- */
 function headerView() {
   const inGame = ui.screen === 'game';
-  const lang = '<div class="lang" role="group" aria-label="' + esc(t('language')) + '">' +
-    LANGS.map(l => '<button type="button" data-act="lang" data-l="' + l + '" aria-pressed="' + (ui.lang === l) + '">' + l.toUpperCase() + '</button>').join('') + '</div>';
+  const langNames = { pt:'Português', en:'English', es:'Español', it:'Italiano', ja:'日本語', ru:'Русский' };
+  const lang = '<label class="lang-picker"><span class="sr">' + esc(t('language')) + '</span><select data-lang-select aria-label="' + esc(t('language')) + '">' +
+    LANGS.map(l => '<option value="' + l + '"' + (ui.lang === l ? ' selected' : '') + '>' + langNames[l] + '</option>').join('') + '</select></label>';
   let right = '';
   if (inGame) right = '<button class="btn ghost small" data-act="rules">' + esc(t('rules')) + '</button><button class="btn ghost small" data-act="askQuit">' + esc(t('quit')) + '</button>';
   else if (ui.screen === 'home' || ui.screen === 'versus') right = '<button class="btn ghost small" data-act="profile">' + esc(t('profile')) + '</button>';
@@ -698,13 +1257,29 @@ function homeView() {
     '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
     '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
     '<button class="btn ghost" data-act="ranking">' + LOCK + esc(t('ranking')) + '</button></div>' +
-    '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button></main>';
+    '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button>' +
+    '<section class="adhanom-music" aria-label="Música recomendada">' +
+      '<div class="adhanom-music-ornament">❧ ۞ ❧</div>' +
+      '<h2>Música recomendada</h2>' +
+      '<p class="adhanom-music-subtitle">Imagino assim as músicas de Adhanom</p>' +
+      '<button class="adhanom-music-open" type="button" data-music-open>♫ Ouvir no mini player</button>' +
+      '<p class="adhanom-music-credit">“Persia - Ancient Journey Fantasy Music”<br>Criação musical: <strong>Fantasy Meditations</strong><br><a href="https://youtu.be/Pb6oXRDIMlQ" target="_blank" rel="noopener">Assistir no YouTube</a></p>' +
+    '</section></main>';
 }
 function versusView() {
   return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
     '<div class="opts"><button class="opt" data-act="goOnline">' + esc(t('playOnline')) + '</button>' +
-    '<button class="opt" data-act="goLocal">' + esc(t('playOffline')) + '</button></div>' +
+    '<button class="opt" data-act="goLocal">' + esc(t('playOffline')) + '</button>' +
+    '<button class="opt" data-act="goFriends">' + esc(t('playFriends')) + '</button></div>' +
     '<div class="row">' + backBtn() + '</div></main>';
+}
+function friendsView() {
+  return '<section class="panel"><h2>' + esc(t('friendTitle')) + '</h2>' +
+    '<p class="banner">' + esc(t('friendNote')) + '</p>' +
+    '<form class="form" data-form="friend"><label for="friendname">' + esc(t('friendUser')) +
+    '<input id="friendname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: sahara_queen"></label>' +
+    '<button class="btn" type="submit" disabled>' + esc(t('friendFollow')) + '</button></form>' +
+    '<div class="row">' + backBtn() + '</div></section>';
 }
 function localView() {
   return '<section class="panel"><h2>' + esc(t('localTitle')) + '</h2><form class="form" data-form="local">' +
@@ -712,17 +1287,44 @@ function localView() {
     '<label for="n1">' + esc(t('p2')) + '<input id="n1" maxlength="18" autocomplete="off" placeholder="' + esc(t('p2')) + '"></label>' +
     '<div class="row"><button class="btn" type="submit">' + esc(t('start')) + '</button>' + backBtn() + '</div></form></section>';
 }
+function flagEmoji(code) {
+  return String(code || '').toUpperCase().replace(/[A-Z]/g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+}
 function profileView() {
-  const p = ui.profile || { name: '', country: '' };
-  const opts = countryList().map(c => '<option value="' + c.code + '"' + (c.code === p.country ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
-  return '<section class="panel"><h2>' + esc(ui.profile ? t('profEditTitle') : t('profTitle')) + '</h2>' +
+  const p = ui.profile || { name: '', country: '', bio: '' };
+  if (ui.profile && !ui.profileEditing) {
+    const stats = p.stats || { wins: 0, losses: 0, pebbles: 0 };
+    return '<section class="panel profile-page">' +
+      '<div class="profile-card">' +
+        '<div class="profile-top">' +
+          '<div class="profile-avatar" aria-label="Avatar">' + '<span>✧</span>' + '</div>' +
+          '<div class="profile-identity"><h1>' + esc(p.name) + '</h1>' +
+            '<div class="profile-country"><span class="profile-flag">' + flagEmoji(p.country) + '</span><span>' + esc(countryName(p.country)) + '</span></div>' +
+            '<p class="profile-bio">' + esc(p.bio || (ui.lang === 'en' ? 'No biography yet.' : ui.lang === 'es' ? 'Sin biografía todavía.' : 'Ainda sem biografia.')) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="profile-divider"><span>❧</span></div>' +
+        '<div class="profile-stats">' +
+          '<div class="profile-stat"><small>' + (ui.lang === 'en' ? 'WINS' : ui.lang === 'es' ? 'VICTORIAS' : 'VITÓRIAS') + '</small><strong>' + Number(stats.wins || 0) + '</strong><i>♛</i></div>' +
+          '<div class="profile-stat"><small>' + (ui.lang === 'en' ? 'LOSSES' : ui.lang === 'es' ? 'DERROTAS' : 'DERROTAS') + '</small><strong>' + Number(stats.losses || 0) + '</strong><i>⚔</i></div>' +
+          '<div class="profile-stat"><small>' + (ui.lang === 'en' ? 'PEBBLES' : ui.lang === 'es' ? 'PIEDRITAS' : 'PEDRINHAS') + '</small><strong>' + Number(stats.pebbles || 0) + '</strong><i>◆</i></div>' +
+        '</div>' +
+        '<p class="profile-note">' + (ui.lang === 'en' ? 'Ranked statistics will be recorded when real online matches are enabled.' : ui.lang === 'es' ? 'Las estadísticas clasificatorias se registrarán cuando estén activas las partidas en línea reales.' : 'As estatísticas ranqueadas serão contabilizadas quando as partidas online reais estiverem ativadas.') + '</p>' +
+      '</div>' +
+      '<div class="row profile-actions"><button class="btn" type="button" data-act="editProfile">' + (ui.lang === 'en' ? 'Edit profile' : ui.lang === 'es' ? 'Editar perfil' : 'Editar perfil') + '</button>' + backBtn() + '</div>' +
+      '</section>';
+  }
+  const opts = countryList().map(c => '<option value="' + c.code + '"' + (c.code === p.country ? ' selected' : '') + '>' + esc(flagEmoji(c.code) + ' ' + c.name) + '</option>').join('');
+  return '<section class="panel profile-page"><div class="profile-editor">' +
+    '<h2>' + esc(ui.profile ? t('profEditTitle') : t('profTitle')) + '</h2>' +
     (ui.afterProfile === 'online' ? '<p>' + esc(t('profWhy')) + '</p>' : '') +
     '<form class="form" data-form="profile" novalidate>' +
     '<label for="pname">' + esc(t('userLabel')) + '<input id="pname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(p.name) + '"><span class="hint">' + esc(t('userHint')) + '</span></label>' +
     '<label for="pcountry">' + esc(t('countryLabel')) + '<select id="pcountry"><option value="">' + esc(t('countryPick')) + '</option>' + opts + '</select></label>' +
+    '<label for="pbio">' + (ui.lang === 'en' ? 'Biography' : ui.lang === 'es' ? 'Biografía' : 'Biografia') + '<textarea id="pbio" maxlength="120" rows="3" placeholder="' + (ui.lang === 'en' ? 'Tell a little about yourself...' : ui.lang === 'es' ? 'Cuéntanos un poco sobre ti...' : 'Conte um pouco sobre você...') + '">' + esc(p.bio || '') + '</textarea></label>' +
     (ui.err ? '<p class="err" role="alert">' + esc(ui.err) + '</p>' : '') +
     '<p class="note">' + esc(t('profNote')) + '</p>' +
-    '<div class="row"><button class="btn" type="submit">' + esc(t('save')) + '</button>' + backBtn() + '</div></form></section>';
+    '<div class="row"><button class="btn" type="submit">' + esc(t('save')) + '</button>' + backBtn() + '</div></form></div></section>';
 }
 function onlineIntroView() {
   const p = ui.profile;
@@ -732,19 +1334,20 @@ function onlineIntroView() {
     '<div class="row"><button class="btn" type="button" data-act="findMatch">' + esc(t('findMatch')) + '</button>' + backBtn() + '</div></section>';
 }
 function sunSvg() {
-  let r = '';
-  for (let i = 0; i < 24; i++) {
-    const a = i * Math.PI / 12, long = i % 2 === 0;
-    r += '<line x1="' + (100 + 64 * Math.cos(a)).toFixed(1) + '" y1="' + (100 + 64 * Math.sin(a)).toFixed(1) +
-      '" x2="' + (100 + (long ? 98 : 84) * Math.cos(a)).toFixed(1) + '" y2="' + (100 + (long ? 98 : 84) * Math.sin(a)).toFixed(1) + '"/>';
-  }
-  return '<svg class="rays" viewBox="0 0 200 200" aria-hidden="true"><g stroke="#F2B233" stroke-width="5" stroke-linecap="round" fill="none">' + r + '</g></svg>';
+  return '<svg class="rays rank-serpent-art" viewBox="0 0 200 200" aria-hidden="true">' +
+    '<defs><linearGradient id="serpentGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF2B9"/><stop offset=".48" stop-color="#D99A32"/><stop offset="1" stop-color="#A85E1C"/></linearGradient></defs>' +
+    '<g fill="none" stroke="url(#serpentGold)" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M36 119 C16 88 33 43 73 29 C112 15 157 36 165 76 C174 119 139 155 101 151 C69 148 53 121 67 96 C78 76 108 73 122 91 C135 108 121 128 103 127" stroke-width="9"/>' +
+    '<path d="M36 119 C16 88 33 43 73 29 C112 15 157 36 165 76" stroke="#FFF1BE" stroke-width="2.2" opacity=".9"/>' +
+    '<path d="M101 127 C89 128 81 118 85 107 C88 98 99 94 108 100" stroke-width="4"/>' +
+    '<path d="M157 55 Q169 43 181 52 L174 69 Q161 73 153 64Z" fill="url(#serpentGold)" stroke-width="3"/>' +
+    '<path d="M178 61 L190 57 M178 64 L190 68" stroke="#A85E1C" stroke-width="2"/>' +
+    '<path d="M163 53 L168 57" stroke="#5A2C12" stroke-width="2"/>' +
+    '<path d="M45 145 Q58 158 73 160 M132 157 Q146 149 153 137" stroke-width="2"/>' +
+    '</g><g fill="#F8D98B" stroke="#B97825" stroke-width="1.5"><path d="M100 12 l5 8 -5 8 -5 -8Z"/><path d="M22 83 l5 7 -5 7 -5 -7Z"/><path d="M158 119 l5 7 -5 7 -5 -7Z"/></g>' +
+    '</svg>';
 }
 function rankingView() {
-  if (!ui.rankPreview) {
-    return '<section class="panel"><h2>' + esc(t('rankTitle')) + '</h2><div class="locked">' + LOCK + '<p>' + esc(t('rankLocked')) + '</p></div>' +
-      '<div class="row"><button class="btn" type="button" data-act="rankPreview">' + esc(t('rankSee')) + '</button>' + backBtn() + '</div></section>';
-  }
   const f = n => n.toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang);
   const demo = [
     { name: 'sahara_queen', country: 'MA' }, { name: 'dunefox', country: 'BR' },
@@ -753,11 +1356,24 @@ function rankingView() {
     { name: 'adan_trade', country: 'TR' }
   ];
   const ord = ui.lang === 'en' ? ['FIRST', 'SECOND', 'THIRD'] : ui.lang === 'es' ? ['PRIMERO', 'SEGUNDO', 'TERCERO'] : ['PRIMEIRO', 'SEGUNDO', 'TERCEIRO'];
-  const medal = (i, cls, n) => '<div class="medal ' + cls + '"><small>' + ord[i] + '</small><b>' + n + '</b><span>' + esc(demo[i].name) + '</span><span>' + esc(countryName(demo[i].country)) + '</span><em>' + f(RANK_DEMO[i]) + '</em></div>';
-  return '<section class="panel rank"><p class="banner">' + esc(t('rankExample')) + '</p>' +
-    '<div class="rank-top">' + medal(1, 'second', 2) + '<div class="first-wrap">' + sunSvg() + medal(0, 'first', 1) + '</div>' + medal(2, 'third', 3) + '</div>' +
-    '<ol class="rows">' + RANK_DEMO.slice(3).map((score, i) => '<li><span class="pos">' + (i + 4) + '</span><span class="avatar" aria-hidden="true"></span><span class="who">' + esc(demo[i + 3].name) + ' · ' + esc(countryName(demo[i + 3].country)) + '</span><span class="pts">' + f(score) + '</span></li>').join('') + '</ol>' +
-    '<div class="row">' + backBtn() + '</div></section>';
+  const medal = (i, cls, n) =>
+    '<article class="rank-medal ' + cls + '">' +
+      (i === 0 ? sunSvg() : '') +
+      '<div class="rank-medal-inner"><small>' + ord[i] + '</small><b>' + n + '</b>' +
+      '<strong>' + esc(demo[i].name) + '</strong><span>' + esc(countryName(demo[i].country)) + '</span>' +
+      '<em>' + f(RANK_DEMO[i]) + ' ' + (ui.lang === 'en' ? 'pts' : ui.lang === 'es' ? 'pts' : 'pontos') + '</em></div></article>';
+  const rows = RANK_DEMO.slice(3).map((score, i) =>
+    '<li><span class="rank-position">' + (i + 4) + '</span>' +
+    '<span class="rank-avatar" aria-hidden="true"></span>' +
+    '<span class="rank-person"><strong>' + esc(demo[i + 3].name) + '</strong><small>' + esc(countryName(demo[i + 3].country)) + '</small></span>' +
+    '<strong class="rank-points">' + f(score) + '</strong></li>').join('');
+  return '<section class="panel rank rank-scene">' +
+    '<div class="rank-heading"><span>ADHANOQ</span><h1>' + esc(t('rankTitle')) + '</h1><i></i></div>' +
+    '<div class="rank-podium">' + medal(1, 'second', 2) + medal(0, 'first', 1) + medal(2, 'third', 3) + '</div>' +
+    '<ol class="rank-rows">' + rows + '</ol>' +
+    '<p class="rank-footnote">' + (ui.lang === 'en' ? 'Visual preview · sample scores' : ui.lang === 'es' ? 'Vista previa · puntuaciones de ejemplo' : 'Prévia visual · pontuações de exemplo') + '</p>' +
+    '<div class="row rank-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
+    '</section>';
 }
 function storyView() {
   const ps = T[ui.lang].story_paras;
@@ -770,6 +1386,12 @@ function rulesView() {
   return '<section class="panel rules"><h2>' + esc(t('rulesTitle')) + '</h2><ol class="rules-list">' +
     t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol><div class="row">' + backBtn() + '</div></section>';
 }
+function rulesModalView() {
+  return '<div class="rules-overlay" data-act="closeRules" role="presentation"><section class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="quickRulesTitle" onclick="event.stopPropagation()">' +
+    '<div class="hand-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="btn ghost small" type="button" data-act="closeRules">' + esc(t('back')) + '</button></div>' +
+    '<ol class="rules-list">' + t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol></section></div>';
+}
+
 
 /* ---------- jogo ---------- */
 function track(n, prev) {
@@ -789,7 +1411,7 @@ function activeIdx() {
   }
 }
 function metaLine() {
-  return '<p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p>';
+  return '<div class="meta-line"><p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p><span class="online-count" aria-label="0 jogadores online"><i></i>0 ONLINE</span></div>';
 }
 function boardView() {
   const a = activeIdx();
@@ -825,7 +1447,7 @@ function handoff(eyebrow, title, text, label, act) {
 }
 function turnView() {
   const p = state.starter, o = 1 - p, solo = state.mode !== 'local';
-  return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + '</p>' + handBlock(p) +
+  return '<section class="panel"><p class="eyebrow turn-eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + '</p>' + handBlock(p) +
     '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">' + esc(t('duel')) + '</span><span class="c-text">' + esc(t('duelText')) + '</span></button>' +
     '<div class="choice"><span class="c-title">' + t('betOn', { name: nm(o) }) + '</span><span class="c-text">' + t('betQ', { name: nm(o) }) + '</span>' +
     '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>' + esc(t('more')) + '</span></button>' +
@@ -921,6 +1543,7 @@ function render(animate) {
   switch (ui.screen) {
     case 'home': body = homeView(); break;
     case 'versus': body = versusView(); break;
+    case 'friends': body = friendsView(); break;
     case 'local': body = localView(); break;
     case 'profile': body = profileView(); break;
     case 'onlineIntro': body = onlineIntroView(); break;
@@ -930,6 +1553,7 @@ function render(animate) {
     case 'game': body = gameView(animate); break;
   }
   $app.innerHTML = '<div class="sheet">' + headerView() + toastView() + body + '</div>';
+  if (ui.rulesOpen && ui.screen === 'game') $app.insertAdjacentHTML('beforeend', rulesModalView());
   Object.keys(vals).forEach(id => {
     const el = document.getElementById(id);
     if (el && el.tagName !== 'BUTTON') { el.value = vals[id].v; if (vals[id].f) el.focus(); }
@@ -972,27 +1596,31 @@ $app.addEventListener('click', e => {
   if (!el || el.disabled) return;
   const s = state;
   switch (el.dataset.act) {
-    case 'lang': ui.lang = el.dataset.l; saveLang(); render(false); break;
     case 'home': go('home'); break;
     case 'goBot': startBotGame(); break;
     case 'goVersus': go('versus'); break;
     case 'goLocal': go('local'); break;
+    case 'goFriends': go('friends'); break;
     case 'goOnline':
       if (ui.profile) go('onlineIntro');
       else { ui.afterProfile = 'online'; ui.profileFrom = 'versus'; go('profile'); }
       break;
-    case 'profile': ui.profileFrom = ui.screen; ui.afterProfile = ''; go('profile'); break;
-    case 'editProfile': ui.profileFrom = 'onlineIntro'; ui.afterProfile = ''; go('profile'); break;
+    case 'profile': ui.profileFrom = ui.screen; ui.afterProfile = ''; ui.profileEditing = false; go('profile'); break;
+    case 'editProfile': ui.profileFrom = ui.screen === 'onlineIntro' ? 'onlineIntro' : (ui.profileFrom || 'home'); ui.afterProfile = ''; ui.profileEditing = true; go('profile'); break;
     case 'findMatch': startOnlinePreview(); break;
     case 'ranking': ui.rankPreview = false; go('ranking'); break;
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
     case 'story': go('story'); break;
-    case 'rules': ui.rulesFrom = ui.screen; go('rules'); break;
+    case 'rules':
+      if (ui.screen === 'game') { ui.rulesOpen = true; render(false); }
+      else { ui.rulesFrom = ui.screen; go('rules'); }
+      break;
+    case 'closeRules': ui.rulesOpen = false; render(false); break;
     case 'back':
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
       else if (ui.screen === 'rules') { go(ui.rulesFrom || 'home'); }
       else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
-      else if (ui.screen === 'local' || ui.screen === 'onlineIntro') { go('versus'); }
+      else if (ui.screen === 'local' || ui.screen === 'onlineIntro' || ui.screen === 'friends') { go('versus'); }
       else { go('home'); }
       break;
     case 'askQuit': ui.quitAsk = true; render(); toTop(); break;
@@ -1025,6 +1653,14 @@ $app.addEventListener('click', e => {
   }
 });
 
+$app.addEventListener('change', e => {
+  if (e.target && e.target.matches('[data-lang-select]')) {
+    ui.lang = e.target.value;
+    saveLang();
+    render(false);
+  }
+});
+
 $app.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target.dataset.form;
@@ -1045,7 +1681,9 @@ $app.addEventListener('submit', e => {
     const country = document.getElementById('pcountry').value;
     if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { ui.err = t('errUser'); render(); const el = document.getElementById('pname'); if (el) el.focus(); return; }
     if (!country) { ui.err = t('errCountry'); render(); return; }
-    ui.profile = { name, country }; saveProfile(ui.profile); ui.err = '';
+    const bio = (document.getElementById('pbio')?.value || '').trim().slice(0, 120);
+    const previous = ui.profile || {};
+    ui.profile = { ...previous, name, country, bio, stats: previous.stats || { wins: 0, losses: 0, pebbles: 0 } }; saveProfile(ui.profile); ui.err = ''; ui.profileEditing = false;
     if (ui.afterProfile === 'online') { ui.afterProfile = ''; go('onlineIntro'); }
     else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); }
   }
