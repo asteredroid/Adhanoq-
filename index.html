@@ -604,6 +604,42 @@
   @media(max-width:420px) {
     .global-music-toggle { top:calc(5px + env(safe-area-inset-top)); right:91px; width:23px; height:23px; }
   }
+  /* Mapa mundial: atlas desértico de expansão do Adhanoq */
+  .sheet:has(.world-map-scene) { padding:0 !important; min-height:100svh; background:none; }
+  .sheet:has(.world-map-scene) > .top { display:none; }
+  .world-map-scene {
+    box-sizing:border-box; width:100%; min-height:100svh; margin:0;
+    padding:max(20px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+    color:#5b321b; overflow:hidden; isolation:isolate;
+    background:linear-gradient(180deg,rgba(255,239,204,.86),rgba(225,181,119,.78)),url('img/deserto.jpg') center/cover fixed;
+  }
+  .world-map-heading { text-align:center; width:min(100%,760px); }
+  .world-map-kicker { display:block; font:700 .68rem var(--font-body); letter-spacing:.28em; color:#8a552b; }
+  .world-map-heading h1 { margin:7px 0 8px; font:400 clamp(1.65rem,6.8vw,2.5rem)/1.12 var(--font-display); color:#633719; text-shadow:0 1px #fff0c9; }
+  .world-map-heading p { margin:0 auto; max-width:34rem; font:500 .91rem/1.5 var(--font-body); color:#704522; }
+  .world-map-ornament { color:#a87538; letter-spacing:.45em; font-size:1.1rem; margin-top:7px; }
+  .world-map-frame {
+    position:relative; width:min(100%,1000px); padding:clamp(8px,2vw,18px);
+    border:2px solid rgba(125,70,39,.72); border-radius:3px;
+    background:
+      radial-gradient(ellipse at 12% 18%,rgba(126,72,36,.12),transparent 25%),
+      radial-gradient(ellipse at 88% 78%,rgba(126,72,36,.13),transparent 28%),
+      repeating-linear-gradient(3deg,rgba(110,70,38,.025) 0,rgba(110,70,38,.025) 1px,transparent 1px,transparent 5px),
+      linear-gradient(135deg,#ead4a8,#f3e2bd 48%,#dfc294);
+    box-shadow:0 9px 26px rgba(45,24,9,.3),inset 0 0 0 5px rgba(133,78,42,.12),inset 0 0 22px rgba(111,65,35,.16);
+  }
+  .world-map-frame:before { content:""; position:absolute; inset:5px; border:1px solid rgba(126,76,42,.42); pointer-events:none; }
+  .world-map-svg { position:relative; z-index:1; display:block; width:100%; height:auto; min-height:180px; filter:sepia(.16) contrast(1.04); }
+  .world-map-country { stroke:#986b50; stroke-width:.62; stroke-linejoin:round; fill:#d9c49d; transition:fill .25s ease; }
+  .world-map-country.has-players { stroke:#7d302c; }
+  .world-map-note { text-align:center; margin:0; max-width:650px; font:.72rem/1.45 var(--font-body); color:#785536; }
+  .world-map-back { align-self:flex-start; margin-top:auto; margin-left:2px; }
+  .world-map-back .btn { min-width:110px; }
+  .world-map-error { font:.8rem var(--font-body); text-align:center; color:#80502e; padding:12px; }
+  @media(max-width:480px) { .world-map-frame { padding:6px; } .world-map-svg { min-height:145px; } }
+
+
 </style>
 
 <div id="app"></div>
@@ -1256,7 +1292,8 @@ function homeView() {
     '<div class="opts"><button class="opt" data-act="goBot">' + esc(t('vsBot')) + '</button>' +
     '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
     '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
-    '<button class="btn ghost" data-act="ranking">' + LOCK + esc(t('ranking')) + '</button></div>' +
+    '<button class="btn ghost" data-act="ranking">' + LOCK + esc(t('ranking')) + '</button>' +
+    '<button class="btn ghost" data-act="worldMap">Mapa mundial</button></div>' +
     '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button>' +
     '<section class="adhanom-music" aria-label="Música recomendada">' +
       '<div class="adhanom-music-ornament">❧ ۞ ❧</div>' +
@@ -1374,6 +1411,69 @@ function rankingView() {
     '<p class="rank-footnote">' + (ui.lang === 'en' ? 'Visual preview · sample scores' : ui.lang === 'es' ? 'Vista previa · puntuaciones de ejemplo' : 'Prévia visual · pontuações de exemplo') + '</p>' +
     '<div class="row rank-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
     '</section>';
+}
+const WORLD_PLAYER_COUNTS_PREVIEW = { BRA: 100, KAZ: 1 };
+let worldGeoJSONPromise = null;
+function worldMapView() {
+  return '<section class="panel world-map-scene">' +
+    '<header class="world-map-heading"><span class="world-map-kicker">ADHANOQ · EXPANSÃO</span>' +
+    '<h1>Adhanoq se espalhou além da Região da Areia e chegou até...</h1>' +
+    '<p>Cada país ganha sua cor conforme mais pessoas descobrem o jogo.</p>' +
+    '<div class="world-map-ornament">❧ ۞ ❧</div></header>' +
+    '<div class="world-map-frame"><svg id="worldMapSvg" class="world-map-svg" viewBox="0 0 1000 520" role="img" aria-label="Mapa-múndi em pergaminho; os países ficam mais vermelhos conforme entram jogadores"><text x="500" y="260" text-anchor="middle" fill="#805b39" font-size="18">Carregando o mapa...</text></svg></div>' +
+    '<p class="world-map-note">As tonalidades ficam mais intensas conforme mais jogadores chegam a cada país. Os dados reais serão conectados quando o modo online estiver ativo.</p>' +
+    '<div class="row world-map-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
+    '</section>';
+}
+function worldCountryCode(feature) {
+  const p = feature.properties || {};
+  return p['ISO3166-1-Alpha-3'] || p.ISO_A3 || p.ADM0_A3 || p.ADM0_A3_US || p.SOV_A3 || p.iso_a3 || '';
+}
+function worldMapColor(count) {
+  if (!count || count < 1) return '#d9c49d';
+  // Escala contínua: poucos jogadores = vermelho suave; muitos = vermelho profundo.
+  const strength = Math.min(1, Math.log1p(count) / Math.log1p(500));
+  const start = [247, 218, 199];
+  const end = [119, 20, 28];
+  const rgb = start.map((v, i) => Math.round(v + (end[i] - v) * strength));
+  return 'rgb(' + rgb.join(',') + ')';
+}
+function worldMapPath(geometry) {
+  const project = point => {
+    const lon = point[0], lat = Math.max(-85, Math.min(85, point[1]));
+    return [(lon + 180) / 360 * 1000, (85 - lat) / 170 * 520];
+  };
+  const ringPath = ring => ring.map((pt, i) => {
+    const q = project(pt); return (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1);
+  }).join(' ') + 'Z';
+  const polygonPath = poly => poly.map(ringPath).join(' ');
+  if (geometry.type === 'Polygon') return polygonPath(geometry.coordinates);
+  if (geometry.type === 'MultiPolygon') return geometry.coordinates.map(polygonPath).join(' ');
+  return '';
+}
+function drawWorldMap() {
+  const svg = document.getElementById('worldMapSvg');
+  if (!svg) return;
+  if (!worldGeoJSONPromise) {
+    worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson')
+      .then(r => { if (!r.ok) throw new Error('map'); return r.json(); });
+  }
+  worldGeoJSONPromise.then(data => {
+    const target = document.getElementById('worldMapSvg');
+    if (!target) return;
+    const paths = (data.features || []).map(feature => {
+      const code = worldCountryCode(feature);
+      const count = WORLD_PLAYER_COUNTS_PREVIEW[code] || 0;
+      const name = (feature.properties && (feature.properties.ADMIN || feature.properties.NAME || feature.properties.name)) || code;
+      return '<path class="world-map-country' + (count ? ' has-players' : '') + '" d="' + worldMapPath(feature.geometry) +
+        '" fill="' + worldMapColor(count) + '" data-country="' + esc(code) + '" data-count="' + count +
+        '" aria-label="' + esc(name) + ': ' + count + ' jogadores"><title>' + esc(name) + ': ' + count + ' jogadores</title></path>';
+    }).join('');
+    target.innerHTML = paths || '<text x="500" y="260" text-anchor="middle">Mapa indisponível</text>';
+  }).catch(() => {
+    const target = document.getElementById('worldMapSvg');
+    if (target) target.innerHTML = '<text x="500" y="245" text-anchor="middle" fill="#805b39" font-size="18">Não foi possível carregar o mapa.</text><text x="500" y="275" text-anchor="middle" fill="#805b39" font-size="13">Verifique sua conexão e tente novamente.</text>';
+  });
 }
 function storyView() {
   const ps = T[ui.lang].story_paras;
@@ -1548,6 +1648,7 @@ function render(animate) {
     case 'profile': body = profileView(); break;
     case 'onlineIntro': body = onlineIntroView(); break;
     case 'ranking': body = rankingView(); break;
+    case 'worldMap': body = worldMapView(); break;
     case 'story': body = storyView(); break;
     case 'rules': body = rulesView(); break;
     case 'game': body = gameView(animate); break;
@@ -1561,6 +1662,7 @@ function render(animate) {
   const lg = document.getElementById('chatlog');
   if (lg) lg.scrollTop = lg.scrollHeight;
   document.documentElement.lang = ui.lang === 'pt' ? 'pt-BR' : ui.lang;
+  if (ui.screen === 'worldMap') drawWorldMap();
   scheduleBot();
 }
 function toTop() { try { window.scrollTo(0, 0); } catch (e) {} }
@@ -1609,6 +1711,7 @@ $app.addEventListener('click', e => {
     case 'editProfile': ui.profileFrom = ui.screen === 'onlineIntro' ? 'onlineIntro' : (ui.profileFrom || 'home'); ui.afterProfile = ''; ui.profileEditing = true; go('profile'); break;
     case 'findMatch': startOnlinePreview(); break;
     case 'ranking': ui.rankPreview = false; go('ranking'); break;
+    case 'worldMap': go('worldMap'); break;
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
     case 'story': go('story'); break;
     case 'rules':
