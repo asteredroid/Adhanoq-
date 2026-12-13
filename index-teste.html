@@ -1491,7 +1491,7 @@ function rulesView() {
 }
 function rulesModalView() {
   return '<div class="rules-overlay" data-act="closeRules" role="presentation"><section class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="quickRulesTitle">' +
-    '<div class="rules-modal-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="rules-close-btn" type="button" data-act="closeRules" aria-label="Fechar regras">✕ <span>' + esc(t('back')) + '</span></button></div>' +
+    '<div class="rules-modal-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="rules-close-btn" type="button" data-act="resumeGame" aria-label="Voltar ao jogo">✕ <span>' + esc(t('back')) + '</span></button></div>' +
     '<ol class="rules-list">' + t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol></section></div>';
 }
 
@@ -1720,6 +1720,10 @@ $app.addEventListener('click', e => {
     case 'rules':
       if (ui.screen === 'game') { ui.rulesOpen = true; render(false); }
       else { ui.rulesFrom = ui.screen; go('rules'); }
+      break;
+    case 'resumeGame':
+      ui.rulesOpen = false;
+      render(false);
       break;
     case 'closeRules':
       if (el.classList.contains('rules-overlay') && e.target !== el) break;
