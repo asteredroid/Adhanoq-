@@ -621,19 +621,22 @@
   .world-map-heading p { margin:0 auto; max-width:34rem; font:500 .91rem/1.5 var(--font-body); color:#704522; }
   .world-map-ornament { color:#a87538; letter-spacing:.45em; font-size:1.1rem; margin-top:7px; }
   .world-map-frame {
-    width:min(100%,1000px); padding:clamp(8px,2vw,18px);
-    border:1px solid rgba(137,87,39,.65); border-radius:13px;
-    background:linear-gradient(145deg,rgba(255,247,223,.91),rgba(235,211,168,.88));
-    box-shadow:0 8px 25px rgba(67,38,15,.22),inset 0 0 0 4px rgba(177,130,67,.15);
+    position:relative; width:min(100%,1000px); padding:clamp(8px,2vw,18px);
+    border:2px solid rgba(125,70,39,.72); border-radius:3px;
+    background:
+      radial-gradient(ellipse at 12% 18%,rgba(126,72,36,.12),transparent 25%),
+      radial-gradient(ellipse at 88% 78%,rgba(126,72,36,.13),transparent 28%),
+      repeating-linear-gradient(3deg,rgba(110,70,38,.025) 0,rgba(110,70,38,.025) 1px,transparent 1px,transparent 5px),
+      linear-gradient(135deg,#ead4a8,#f3e2bd 48%,#dfc294);
+    box-shadow:0 9px 26px rgba(45,24,9,.3),inset 0 0 0 5px rgba(133,78,42,.12),inset 0 0 22px rgba(111,65,35,.16);
   }
-  .world-map-svg { display:block; width:100%; height:auto; min-height:180px; }
-  .world-map-country { stroke:#9a805f; stroke-width:.55; stroke-linejoin:round; fill:#e8dcc2; transition:fill .2s ease; }
-  .world-map-country.has-players { stroke:#8d4b38; }
-  .world-map-legend { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:7px 12px; font:.72rem var(--font-body); color:#6c482b; padding:10px 4px 2px; }
-  .world-map-legend span { display:inline-flex; align-items:center; gap:5px; }
-  .world-map-legend i { width:13px; height:13px; display:inline-block; border-radius:3px; border:1px solid rgba(100,55,30,.25); }
+  .world-map-frame:before { content:""; position:absolute; inset:5px; border:1px solid rgba(126,76,42,.42); pointer-events:none; }
+  .world-map-svg { position:relative; z-index:1; display:block; width:100%; height:auto; min-height:180px; filter:sepia(.16) contrast(1.04); }
+  .world-map-country { stroke:#986b50; stroke-width:.62; stroke-linejoin:round; fill:#d9c49d; transition:fill .25s ease; }
+  .world-map-country.has-players { stroke:#7d302c; }
   .world-map-note { text-align:center; margin:0; max-width:650px; font:.72rem/1.45 var(--font-body); color:#785536; }
-  .world-map-back { margin-top:auto; }
+  .world-map-back { align-self:flex-start; margin-top:auto; margin-left:2px; }
+  .world-map-back .btn { min-width:110px; }
   .world-map-error { font:.8rem var(--font-body); text-align:center; color:#80502e; padding:12px; }
   @media(max-width:480px) { .world-map-frame { padding:6px; } .world-map-svg { min-height:145px; } }
 
@@ -1417,9 +1420,8 @@ function worldMapView() {
     '<h1>Adhanoq se espalhou além da Região da Areia e chegou até...</h1>' +
     '<p>Cada país ganha sua cor conforme mais pessoas descobrem o jogo.</p>' +
     '<div class="world-map-ornament">❧ ۞ ❧</div></header>' +
-    '<div class="world-map-frame"><svg id="worldMapSvg" class="world-map-svg" viewBox="0 0 1000 520" role="img" aria-label="Mapa-múndi com países coloridos de acordo com o número de jogadores"><text x="500" y="260" text-anchor="middle" fill="#805b39" font-size="18">Carregando o mapa...</text></svg>' +
-    '<div class="world-map-legend"><span><i style="background:#f8d9d0"></i>1–9</span><span><i style="background:#edaa9c"></i>10–49</span><span><i style="background:#d96f61"></i>50–99</span><span><i style="background:#a93632"></i>100+</span></div></div>' +
-    '<p class="world-map-note">Prévia ilustrativa: Brasil = 100 jogadores · Cazaquistão = 1 jogador. As cores serão alimentadas pelos dados reais quando o modo online estiver conectado.</p>' +
+    '<div class="world-map-frame"><svg id="worldMapSvg" class="world-map-svg" viewBox="0 0 1000 520" role="img" aria-label="Mapa-múndi em pergaminho; os países ficam mais vermelhos conforme entram jogadores"><text x="500" y="260" text-anchor="middle" fill="#805b39" font-size="18">Carregando o mapa...</text></svg></div>' +
+    '<p class="world-map-note">As tonalidades ficam mais intensas conforme mais jogadores chegam a cada país. Os dados reais serão conectados quando o modo online estiver ativo.</p>' +
     '<div class="row world-map-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
     '</section>';
 }
@@ -1428,11 +1430,13 @@ function worldCountryCode(feature) {
   return p['ISO3166-1-Alpha-3'] || p.ISO_A3 || p.ADM0_A3 || p.ADM0_A3_US || p.SOV_A3 || p.iso_a3 || '';
 }
 function worldMapColor(count) {
-  if (!count) return '#e8dcc2';
-  if (count < 10) return '#f8d9d0';
-  if (count < 50) return '#edaa9c';
-  if (count < 100) return '#d96f61';
-  return '#a93632';
+  if (!count || count < 1) return '#d9c49d';
+  // Escala contínua: poucos jogadores = vermelho suave; muitos = vermelho profundo.
+  const strength = Math.min(1, Math.log1p(count) / Math.log1p(500));
+  const start = [247, 218, 199];
+  const end = [119, 20, 28];
+  const rgb = start.map((v, i) => Math.round(v + (end[i] - v) * strength));
+  return 'rgb(' + rgb.join(',') + ')';
 }
 function worldMapPath(geometry) {
   const project = point => {
