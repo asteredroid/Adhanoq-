@@ -1657,7 +1657,27 @@ function render(animate) {
     case 'game': body = gameView(animate); break;
   }
   $app.innerHTML = '<div class="sheet">' + headerView() + toastView() + body + '</div>';
-  if (ui.rulesOpen && ui.screen === 'game') $app.insertAdjacentHTML('beforeend', rulesModalView());
+  if (ui.rulesOpen && ui.screen === 'game') {
+    $app.insertAdjacentHTML('beforeend', rulesModalView());
+    const rulesBackButton = $app.querySelector('.rules-close-btn');
+    if (rulesBackButton) {
+      rulesBackButton.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        ui.rulesOpen = false;
+        const modal = $app.querySelector('.rules-overlay');
+        if (modal) modal.remove();
+        render(false);
+      });
+      rulesBackButton.addEventListener('touchend', function (event) {
+        event.preventDefault();
+        ui.rulesOpen = false;
+        const modal = $app.querySelector('.rules-overlay');
+        if (modal) modal.remove();
+        render(false);
+      }, { passive: false });
+    }
+  }
   Object.keys(vals).forEach(id => {
     const el = document.getElementById(id);
     if (el && el.tagName !== 'BUTTON') { el.value = vals[id].v; if (vals[id].f) el.focus(); }
