@@ -1491,7 +1491,7 @@ function rulesView() {
 }
 function rulesModalView() {
   return '<div class="rules-overlay" data-act="closeRules" role="presentation"><section class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="quickRulesTitle">' +
-    '<div class="rules-modal-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="rules-close-btn" type="button" data-act="resumeGame" aria-label="Voltar ao jogo">✕ <span>' + esc(t('back')) + '</span></button></div>' +
+    '<div class="rules-modal-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="rules-close-btn" type="button" data-act="resumeGame" onclick="window.adhanoqResumeGame()" aria-label="Voltar ao jogo">✕ <span>' + esc(t('back')) + '</span></button></div>' +
     '<ol class="rules-list">' + t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol></section></div>';
 }
 
@@ -1800,6 +1800,14 @@ $app.addEventListener('submit', e => {
     else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); }
   }
 });
+
+/* Ação direta do botão Voltar: não depende do listener delegado do jogo. */
+window.adhanoqResumeGame = function () {
+  ui.rulesOpen = false;
+  const overlay = document.querySelector('.rules-overlay');
+  if (overlay) overlay.remove();
+  render(false);
+};
 
 /* Fallback de segurança: o botão Voltar das regras recebe o clique antes dos demais elementos. */
 document.addEventListener('click', function (e) {
