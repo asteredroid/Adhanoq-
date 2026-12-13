@@ -1534,7 +1534,7 @@ function cardView(v, i, o) {
   const tag = pickable ? 'button' : 'div';
   const extra = pickable ? ' type="button" data-act="pick" data-i="' + i + '" aria-pressed="' + sel + '"' : '';
   return '<' + tag + ' class="card' + (sel ? ' sel' : '') + '" style="--i:' + i + '"' + extra + ' aria-label="' + v + '">' +
-    '<img src="' + CARD_IMG[v] + '" alt="" draggable="false">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
+    '<img src="' + CARD_IMG[v] + '?v=20" alt="" draggable="false" referrerpolicy="no-referrer">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
 }
 function handBlock(p, o) {
   o = o || {};
@@ -1657,27 +1657,9 @@ function render(animate) {
     case 'game': body = gameView(animate); break;
   }
   $app.innerHTML = '<div class="sheet">' + headerView() + toastView() + body + '</div>';
-  if (ui.rulesOpen && ui.screen === 'game') {
-    $app.insertAdjacentHTML('beforeend', rulesModalView());
-    const rulesBackButton = $app.querySelector('.rules-close-btn');
-    if (rulesBackButton) {
-      rulesBackButton.addEventListener('click', function (event) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        ui.rulesOpen = false;
-        const modal = $app.querySelector('.rules-overlay');
-        if (modal) modal.remove();
-        render(false);
-      });
-      rulesBackButton.addEventListener('touchend', function (event) {
-        event.preventDefault();
-        ui.rulesOpen = false;
-        const modal = $app.querySelector('.rules-overlay');
-        if (modal) modal.remove();
-        render(false);
-      }, { passive: false });
-    }
-  }
+  /* Regras durante a partida usam uma tela normal, não uma janela sobreposta.
+     O estado da partida permanece guardado e Voltar retorna ao mesmo jogo. */
+  ui.rulesOpen = false;
   Object.keys(vals).forEach(id => {
     const el = document.getElementById(id);
     if (el && el.tagName !== 'BUTTON') { el.value = vals[id].v; if (vals[id].f) el.focus(); }
@@ -1738,7 +1720,7 @@ $app.addEventListener('click', e => {
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
     case 'story': go('story'); break;
     case 'rules':
-      if (ui.screen === 'game') { ui.rulesOpen = true; render(false); }
+      if (ui.screen === 'game') { ui.rulesFrom = 'game'; ui.rulesOpen = false; go('rules'); }
       else { ui.rulesFrom = ui.screen; go('rules'); }
       break;
     case 'resumeGame':
@@ -1750,7 +1732,7 @@ $app.addEventListener('click', e => {
       ui.rulesOpen = false; render(false); break;
     case 'back':
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
-      else if (ui.screen === 'rules') { go(ui.rulesFrom || 'home'); }
+      else if (ui.screen === 'rules') { const destination = ui.rulesFrom || 'home'; ui.rulesFrom = 'home'; go(destination); }
       else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
       else if (ui.screen === 'local' || ui.screen === 'onlineIntro' || ui.screen === 'friends') { go('versus'); }
       else { go('home'); }
