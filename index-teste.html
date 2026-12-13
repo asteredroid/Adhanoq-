@@ -1801,6 +1801,16 @@ $app.addEventListener('submit', e => {
   }
 });
 
+/* Fallback de segurança: o botão Voltar das regras recebe o clique antes dos demais elementos. */
+document.addEventListener('click', function (e) {
+  const button = e.target && e.target.closest ? e.target.closest('[data-act="resumeGame"]') : null;
+  if (!button) return;
+  e.preventDefault();
+  e.stopPropagation();
+  ui.rulesOpen = false;
+  render(false);
+}, true);
+
 (function () {
   function start(data) {
     ui.lang = loadLang();
