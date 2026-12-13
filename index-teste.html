@@ -246,6 +246,9 @@
   /* Consulta rápida das regras durante a partida */
   .rules-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(18 10 4 / .72); }
   .rules-modal { width: min(100%, 620px); max-height: min(88svh, 760px); overflow: auto; padding: 1.2rem; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper-tex), var(--paper); box-shadow: 0 16px 50px rgb(0 0 0 / .45); }
+  .rules-modal-head { position:sticky; top:-1.2rem; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:-1.2rem -1.2rem .8rem; padding:.85rem 1rem; background:var(--paper); border-bottom:2px solid var(--line); }
+  .rules-modal-head h2 { min-width:0; }
+  .rules-close-btn { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:42px; padding:.45rem .8rem; border:2px solid #542719; border-radius:10px; background:#542719; color:#fff8e8; font:700 .9rem var(--font-body); cursor:pointer; }
   .rules-modal .rules-list { padding-left: 1.35rem; display: grid; gap: .75rem; }
   .rules-modal .rules-list li { padding-left: .2rem; }
   .meta-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
@@ -1487,8 +1490,8 @@ function rulesView() {
     t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol><div class="row">' + backBtn() + '</div></section>';
 }
 function rulesModalView() {
-  return '<div class="rules-overlay" data-act="closeRules" role="presentation"><section class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="quickRulesTitle" onclick="event.stopPropagation()">' +
-    '<div class="hand-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="btn ghost small" type="button" data-act="closeRules">' + esc(t('back')) + '</button></div>' +
+  return '<div class="rules-overlay" data-act="closeRules" role="presentation"><section class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="quickRulesTitle">' +
+    '<div class="rules-modal-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="rules-close-btn" type="button" data-act="closeRules" aria-label="Fechar regras">✕ <span>' + esc(t('back')) + '</span></button></div>' +
     '<ol class="rules-list">' + t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol></section></div>';
 }
 
@@ -1718,7 +1721,9 @@ $app.addEventListener('click', e => {
       if (ui.screen === 'game') { ui.rulesOpen = true; render(false); }
       else { ui.rulesFrom = ui.screen; go('rules'); }
       break;
-    case 'closeRules': ui.rulesOpen = false; render(false); break;
+    case 'closeRules':
+      if (el.classList.contains('rules-overlay') && e.target !== el) break;
+      ui.rulesOpen = false; render(false); break;
     case 'back':
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
       else if (ui.screen === 'rules') { go(ui.rulesFrom || 'home'); }
