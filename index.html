@@ -1451,11 +1451,35 @@ function worldMapPath(geometry) {
   if (geometry.type === 'MultiPolygon') return geometry.coordinates.map(polygonPath).join(' ');
   return '';
 }
+function worldMapIslandDots(geometry, code, name, count) {
+  if (!geometry) return '';
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] :
+    geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+  const dots = [];
+  polygons.forEach(poly => {
+    const ring = poly && poly[0];
+    if (!ring || ring.length < 4) return;
+    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    // Pontos extras para ilhas muito pequenas que desaparecem na escala mundial.
+    if ((maxX - minX) <= 0.85 && (maxY - minY) <= 0.85) {
+      const lon = (minX + maxX) / 2, lat = (minY + maxY) / 2;
+      const x = (lon + 180) / 360 * 1000;
+      const y = (85 - Math.max(-85, Math.min(85, lat))) / 170 * 520;
+      dots.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" r="2.1" fill="' + worldMapColor(count) +
+        '" stroke="#986b50" stroke-width=".7"><title>' + esc(name) +
+        ': ' + count + ' jogadores</title></circle>');
+    }
+  });
+  return dots.join('');
+}
 function drawWorldMap() {
   const svg = document.getElementById('worldMapSvg');
   if (!svg) return;
   if (!worldGeoJSONPromise) {
-    worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson')
+    worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson')
       .then(r => { if (!r.ok) throw new Error('map'); return r.json(); });
   }
   worldGeoJSONPromise.then(data => {
@@ -1467,7 +1491,8 @@ function drawWorldMap() {
       const name = (feature.properties && (feature.properties.ADMIN || feature.properties.NAME || feature.properties.name)) || code;
       return '<path class="world-map-country' + (count ? ' has-players' : '') + '" d="' + worldMapPath(feature.geometry) +
         '" fill="' + worldMapColor(count) + '" data-country="' + esc(code) + '" data-count="' + count +
-        '" aria-label="' + esc(name) + ': ' + count + ' jogadores"><title>' + esc(name) + ': ' + count + ' jogadores</title></path>';
+        '" aria-label="' + esc(name) + ': ' + count + ' jogadores"><title>' + esc(name) + ': ' + count + ' jogadores</title></path>' +
+        worldMapIslandDots(feature.geometry, code, name, count);
     }).join('');
     target.innerHTML = paths || '<text x="500" y="260" text-anchor="middle">Mapa indisponível</text>';
   }).catch(() => {
