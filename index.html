@@ -1538,7 +1538,7 @@ function storyView() {
   const ps = T[ui.lang].story_paras;
   const map = MAP_SRC ? '<img src="' + esc(MAP_SRC) + '" alt="">' : '<span>' + esc(t('mapSlot')) + '</span>';
   return '<section class="panel story story-scene">' +
-    '<header class="story-heading"><span>ADHANOQ · CRÔNICAS</span><h2>' + esc(t('storyTitle')) + '</h2><i></i></header>' +
+    '<header class="story-heading"><span>ADHANOQ · CONTOS</span><h2>' + esc(t('storyTitle')) + '</h2><i></i></header>' +
     '<div class="story-copy">' + ps.map((p, i) => '<p' + (i === ps.length - 1 ? ' class="last"' : '') + '>' + esc(p) + '</p>').join('') +
     '<figure class="map">' + map + '</figure></div><div class="row">' + backBtn() + '</div></section>';
 }
