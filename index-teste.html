@@ -1425,7 +1425,7 @@ function worldMapView() {
 }
 function worldCountryCode(feature) {
   const p = feature.properties || {};
-  return p['ISO3166-1-Alpha-3'] || p.ISO_A3 || p.ADM0_A3 || p.iso_a3 || '';
+  return p['ISO3166-1-Alpha-3'] || p.ISO_A3 || p.ADM0_A3 || p.ADM0_A3_US || p.SOV_A3 || p.iso_a3 || '';
 }
 function worldMapColor(count) {
   if (!count) return '#e8dcc2';
@@ -1451,7 +1451,7 @@ function drawWorldMap() {
   const svg = document.getElementById('worldMapSvg');
   if (!svg) return;
   if (!worldGeoJSONPromise) {
-    worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson')
+    worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson')
       .then(r => { if (!r.ok) throw new Error('map'); return r.json(); });
   }
   worldGeoJSONPromise.then(data => {
@@ -1460,7 +1460,7 @@ function drawWorldMap() {
     const paths = (data.features || []).map(feature => {
       const code = worldCountryCode(feature);
       const count = WORLD_PLAYER_COUNTS_PREVIEW[code] || 0;
-      const name = (feature.properties && (feature.properties.ADMIN || feature.properties.name)) || code;
+      const name = (feature.properties && (feature.properties.ADMIN || feature.properties.NAME || feature.properties.name)) || code;
       return '<path class="world-map-country' + (count ? ' has-players' : '') + '" d="' + worldMapPath(feature.geometry) +
         '" fill="' + worldMapColor(count) + '" data-country="' + esc(code) + '" data-count="' + count +
         '" aria-label="' + esc(name) + ': ' + count + ' jogadores"><title>' + esc(name) + ': ' + count + ' jogadores</title></path>';
