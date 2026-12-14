@@ -1336,6 +1336,7 @@ function homeView() {
     '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
     '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
     '<button class="btn ghost" data-act="ranking">' + LOCK + esc(t('ranking')) + '</button>' +
+    '<button class="btn ghost" data-act="comments">Comentários</button>' +
     '<button class="btn ghost" data-act="worldMap">Mapa mundial</button></div>' +
     '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button>' +
     '<section class="adhanom-music" aria-label="Música recomendada">' +
@@ -1345,6 +1346,15 @@ function homeView() {
       '<button class="adhanom-music-open" type="button" data-music-open>♫ Ouvir no mini player</button>' +
       '<p class="adhanom-music-credit">“Persia - Ancient Journey Fantasy Music”<br>Criação musical: <strong>Fantasy Meditations</strong><br><a href="https://youtu.be/Pb6oXRDIMlQ" target="_blank" rel="noopener">Assistir no YouTube</a></p>' +
     '</section></main>';
+}
+function commentsView() {
+  return '<section class="panel"><h2>Comentários</h2>' +
+    '<p>Deixe uma sugestão, um elogio ou uma ideia para o Adhanoq.</p>' +
+    '<div class="comment-card"><textarea class="comment-input" rows="4" maxlength="500" placeholder="Escreva seu comentário..." disabled></textarea>' +
+    '<button class="btn wide" type="button" disabled>Enviar comentário</button>' +
+    '<p class="note">Os comentários compartilhados serão ativados quando conectarmos esta página ao banco de dados.</p></div>' +
+    '<div class="comment-empty">Os comentários compartilhados ainda não estão disponíveis.</div>' +
+    '<div class="row">' + backBtn() + '</div></section>';
 }
 function versusView() {
   return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
@@ -1711,6 +1721,7 @@ function render(animate) {
   let body = '';
   switch (ui.screen) {
     case 'home': body = homeView(); break;
+    case 'comments': body = commentsView(); break;
     case 'versus': body = versusView(); break;
     case 'friends': body = friendsView(); break;
     case 'local': body = localView(); break;
@@ -1783,6 +1794,7 @@ $app.addEventListener('click', e => {
     case 'worldMap': go('worldMap'); break;
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
     case 'story': go('story'); break;
+    case 'comments': go('comments'); break;
     case 'rules':
       if (ui.screen === 'game') { ui.rulesOpen = true; render(false); }
       else { ui.rulesFrom = ui.screen; go('rules'); }
