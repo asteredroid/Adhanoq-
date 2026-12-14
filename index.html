@@ -1356,8 +1356,8 @@ async function connectOnlineRoom(roomCode,createRoom) {
     })
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
-        await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
         ui.screen='onlineIntro';ui.toast=createRoom?'Sala '+code+' criada. Envie esse código ao seu amigo.':'Conectado à sala '+code+'.';render();
+        await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
       }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ui.toast='Não foi possível conectar à sala. Verifique o Realtime do Supabase e tente novamente.';render();}
     });
 }
