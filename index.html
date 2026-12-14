@@ -277,6 +277,9 @@
   @media (min-width: 700px) { .sheet { width: 100%; max-width: none; margin: 0; } }
 
 
+  .global-online-badge{display:inline-flex;align-items:center;gap:.38rem;padding:.38rem .58rem;border:1px solid rgba(93,112,63,.35);border-radius:999px;background:rgba(255,255,255,.62);color:#42502d;font-size:.76rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .global-online-dot{width:.48rem;height:.48rem;border-radius:50%;background:#36a65b;box-shadow:0 0 0 3px rgba(54,166,91,.14)}
+  .tools{display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex-wrap:wrap}
   /* Consulta rápida das regras durante a partida */
   .rules-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(18 10 4 / .72); }
   .rules-modal { width: min(100%, 620px); max-height: min(88svh, 760px); overflow: auto; padding: 1.2rem; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper-tex), var(--paper); box-shadow: 0 16px 50px rgb(0 0 0 / .45); }
@@ -1271,6 +1274,32 @@ const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 const supabaseClient = sbClient;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false };
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
+let globalPresenceChannel = null;
+let globalPresenceSessionId = (window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
+let globalOnlineCount = 0;
+function updateOnlineCounter(){
+  const el=document.getElementById('global-online-count');
+  if(el) el.textContent=String(globalOnlineCount);
+}
+async function startGlobalPresence(){
+  if(globalPresenceChannel) return;
+  const channel=supabaseClient.channel('adhanoq-global-presence',{config:{presence:{key:globalPresenceSessionId}}});
+  globalPresenceChannel=channel;
+  const refresh=()=>{
+    const presence=channel.presenceState();
+    globalOnlineCount=Object.values(presence).reduce((sum,entries)=>sum+(Array.isArray(entries)?entries.length:0),0);
+    updateOnlineCounter();
+  };
+  channel.on('presence',{event:'sync'},refresh)
+    .on('presence',{event:'join'},refresh)
+    .on('presence',{event:'leave'},refresh)
+    .subscribe(async status=>{
+      if(status==='SUBSCRIBED'){
+        await channel.track({session_id:globalPresenceSessionId,user_id:ui.authUser?.id||null,online_at:new Date().toISOString()});
+        refresh();
+      }
+    });
+}
 let matchmakingTimer = null;
 let matchmakingBusy = false;
 function onlinePlayersFromPresence() {
@@ -1459,7 +1488,7 @@ function headerView() {
   else if (ui.screen === 'home' || ui.screen === 'versus') right = '<button class="btn ghost small" data-act="profile">' + esc(t('profile')) + '</button>';
   const img = '<img class="logo" src="img/logo.png" alt="Adhanoq">';
   const logo = inGame ? img : '<button class="logo-btn" type="button" data-act="home" aria-label="Adhanoq">' + img + '</button>';
-  return '<header class="top">' + logo + '<div class="tools">' + lang + right + '</div></header>';
+  return '<header class="top">' + logo + '<div class="tools"><span class="global-online-badge" title="Jogadores conectados agora"><span class="global-online-dot" aria-hidden="true"></span><span id="global-online-count">' + globalOnlineCount + '</span> online</span>' + lang + right + '</div></header>';
 }
 function toastView() { return ui.toast ? '<p class="toast" role="status">' + esc(ui.toast) + '</p>' : ''; }
 function backBtn() { return '<button class="btn ghost" type="button" data-act="back">' + esc(t('back')) + '</button>'; }
@@ -2107,6 +2136,7 @@ $app.addEventListener('submit', async e => {
     });
     try { if (data && data.state && data.state.phase) { state = data.state; ui.screen = 'game'; } } catch (e) {}
     render();
+    startGlobalPresence();
   }
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ state: ui.screen === 'game' ? state : null })); } catch (e) {}
   try {
