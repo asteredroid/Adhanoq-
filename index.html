@@ -1348,7 +1348,17 @@ function homeView() {
       '<p class="adhanom-music-credit">“Persia - Ancient Journey Fantasy Music”<br>Criação musical: <strong>Fantasy Meditations</strong><br><a href="https://youtu.be/Pb6oXRDIMlQ" target="_blank" rel="noopener">Assistir no YouTube</a></p>' +
     '</section></main>';
 }
-function commentsView() {\n  return '<section class="panel comments-page"><h2>' + esc(t('commentsTitle')) + '</h2>' +\n    '<p>' + esc(t('commentsIntro')) + '</p>' +\n    '<div class="comment-card"><p class="eyebrow">' + esc(t('commentsTitle')) + '</p>' +\n    '<textarea class="comment-input" maxlength="500" rows="4" placeholder="' + esc(t('commentsPlaceholder')) + '" disabled></textarea>' +\n    '<button class="btn wide" type="button" disabled>' + esc(t('commentsSend')) + '</button>' +\n    '<p class="note">' + esc(t('commentsConnectNote')) + '</p></div>' +\n    '<div class="comment-empty">' + esc(t('commentsConnectNote')) + '</div>' +\n    '<div class="row">' + backBtn() + '</div></section>';\n}\nfunction versusView() {
+function commentsView() {
+  return '<section class="panel comments-page"><h2>' + esc(t('commentsTitle')) + '</h2>' +
+    '<p>' + esc(t('commentsIntro')) + '</p>' +
+    '<div class="comment-card"><p class="eyebrow">' + esc(t('commentsTitle')) + '</p>' +
+    '<textarea class="comment-input" maxlength="500" rows="4" placeholder="' + esc(t('commentsPlaceholder')) + '" disabled></textarea>' +
+    '<button class="btn wide" type="button" disabled>' + esc(t('commentsSend')) + '</button>' +
+    '<p class="note">' + esc(t('commentsConnectNote')) + '</p></div>' +
+    '<div class="comment-empty">' + esc(t('commentsConnectNote')) + '</div>' +
+    '<div class="row">' + backBtn() + '</div></section>';
+}
+function versusView() {
   return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
     '<div class="opts"><button class="opt" data-act="goOnline">' + esc(t('playOnline')) + '</button>' +
     '<button class="opt" data-act="goLocal">' + esc(t('playOffline')) + '</button>' +
