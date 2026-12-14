@@ -1273,7 +1273,6 @@ const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: nul
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
 let matchmakingTimer = null;
 let matchmakingBusy = false;
-function makeRoomCode() { const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=chars[Math.floor(Math.random()*chars.length)]; return c; }
 function onlinePlayersFromPresence() {
   if(!onlineSession.channel) return [];
   return Object.entries(onlineSession.channel.presenceState()).flatMap(([key,es])=>(es||[]).map(e=>({...e,presenceKey:key})))
@@ -2041,8 +2040,7 @@ $app.addEventListener('change', e => {
 $app.addEventListener('submit', async e => {
   e.preventDefault();
   const f=e.target.dataset.form;
-  if(f==='room-create'||f==='room-join'){return;}
-  else if (f === 'auth-signup' || f === 'auth-signin') {
+  if (f === 'auth-signup' || f === 'auth-signin') {
     const signup = f === 'auth-signup';
     const email = (document.getElementById(signup ? 'auth-email-new' : 'auth-email')?.value || '').trim();
     const password = document.getElementById(signup ? 'auth-password-new' : 'auth-password')?.value || '';
