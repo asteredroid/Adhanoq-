@@ -898,19 +898,10 @@ function botReactNow() {
 // LOGIC-END
 
 // ======================================================================
-// ONLINE (PRÉVIA). Hoje nada sai deste aparelho.
-// Para ligar de verdade, troque o conteúdo deste objeto por chamadas ao seu servidor.
+// ONLINE: salas de dois jogadores sincronizadas pelo Supabase Realtime.
+// O estado inicial e as jogadas são transmitidos por Broadcast; Presence define os papéis.
 // ======================================================================
-const Online = {
-  connected: false,          // true quando existir um servidor
-  rankingUnlocked: false,    // o servidor libera depois da primeira partida online
-  // saveProfile({name, country}) -> cria ou atualiza a conta
-  // findMatch()                 -> devolve {opponent:{name, country}} quando achar alguém
-  // sendChat(text)              -> envia mensagem ao adversário
-  // leaveMatch()                -> encerra a partida; a vitória vai para o outro jogador
-  // getRanking()                -> lista [{name, country, score}]
-  demoOpponent: { name: 'ayla_demo', country: 'MA' }
-};
+const Online = { connected: true, rankingUnlocked: false };
 
 // ======================================================================
 // TEXTOS (português, inglês, espanhol)
@@ -1335,7 +1326,7 @@ async function connectOnlineRoom(roomCode,createRoom) {
   if(onlineSession.channel) await leaveOnlineRoom();
   const code=String(roomCode||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!/^[A-Z0-9]{6}$/.test(code)){ui.toast='O código da sala precisa ter 6 caracteres.';render();return;}
-  onlineSession.room=code;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;
+  state=null;onlineSession.room=code;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;
   onlineSession.sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
   const ch=supabaseClient.channel('adhanoq-'+code,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
   onlineSession.channel=ch;
@@ -1969,7 +1960,7 @@ $app.addEventListener('click', e => {
     case 'askQuit': ui.quitAsk = true; render(); toTop(); break;
     case 'quitNo': ui.quitAsk = false; render(); break;
     case 'quitYes': {
-      const solo=s&&s.mode!=='local',msg=solo?t('quitToast',{name:s.names[1]}):t('quitToastLocal');
+      const solo=s&&s.mode!=='local',msg=solo?t('quitToast',{name:s.names[onlineSession.player===0?1:0]}):t('quitToastLocal');
       if(s&&s.mode==='online'){sendOnlineAction('forfeit').finally(()=>leaveOnlineRoom());}
       clearTimeout(botTimer);state=null;go('home');ui.toast=msg;render();break;
     }
