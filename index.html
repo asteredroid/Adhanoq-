@@ -1595,10 +1595,10 @@ function authView() {
 }
 async function loadCloudProfile() {
   if (!ui.authUser) { ui.profile = null; return; }
-  const { data, error } = await supabaseClient.from('profiles').select('username,country,bio,wins,losses,pebbles').eq('id', ui.authUser.id).maybeSingle();
+  const { data, error } = await supabaseClient.from('profiles').select('username,country,bio,wins,losses,pebbles,ranking_points').eq('id', ui.authUser.id).maybeSingle();
   if (error) { console.error('Erro ao carregar perfil:', error); ui.authError = 'Não consegui carregar seu perfil. Tente novamente.'; return; }
   if (data) {
-    ui.profile = { name: data.username, country: (data.country || '').trim(), bio: data.bio || '', stats: { wins: data.wins || 0, losses: data.losses || 0, pebbles: data.pebbles || 0 } };
+    ui.profile = { name: data.username, country: (data.country || '').trim(), bio: data.bio || '', stats: { wins: data.wins || 0, losses: data.losses || 0, pebbles: data.pebbles || 0, rankingPoints: data.ranking_points || 0 } };
     saveProfile(ui.profile);
     ui.profileEditing = false;
   } else {
@@ -1953,7 +1953,7 @@ function chatView() {
 }
 function gameView(animate) {
   let h = '';
-  if (state.mode === 'online') h += '<p class="banner">Sala ' + esc(onlineSession.room || '') + ' · Você é o Jogador ' + onlineSession.player + ' · Compartilhe o código da sala para convidar alguém.</p>';
+  if (state.mode === 'online') h += '<p class="banner">Partida competitiva mundial · Jogador ' + (onlineSession.player + 1) + '</p>';
   if (ui.quitAsk) h += quitView();
   h += metaLine() + boardView() + '<main class="stage' + (animate === false ? ' still' : '') + '">' + stageView() + '</main>';
   if (state.mode === 'online') h += chatView();
