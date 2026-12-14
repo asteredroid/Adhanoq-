@@ -1275,28 +1275,35 @@ const supabaseClient = sbClient;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false };
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
 let globalPresenceChannel = null;
-let globalPresenceSessionId = (window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
-let globalOnlineCount = 0;
-function updateOnlineCounter(){
-  const el=document.getElementById('global-online-count');
-  if(el) el.textContent=String(globalOnlineCount);
+function updateGlobalOnlineIndicator(count) {
+  let indicator = document.getElementById('global-online-indicator');
+  if (!indicator) {
+    indicator = document.createElement('div');
+    indicator.id = 'global-online-indicator';
+    indicator.className = 'global-online-indicator';
+    indicator.setAttribute('role', 'status');
+    indicator.setAttribute('aria-live', 'polite');
+    indicator.innerHTML = '<i aria-hidden="true"></i><span id="global-online-count">0 online</span>';
+    document.body.appendChild(indicator);
+  }
+  const label = indicator.querySelector('#global-online-count');
+  if (label) label.textContent = count + (count === 1 ? ' online' : ' online');
 }
-async function startGlobalPresence(){
-  if(globalPresenceChannel) return;
-  const channel=supabaseClient.channel('adhanoq-global-presence',{config:{presence:{key:globalPresenceSessionId}}});
-  globalPresenceChannel=channel;
-  const refresh=()=>{
-    const presence=channel.presenceState();
-    globalOnlineCount=Object.values(presence).reduce((sum,entries)=>sum+(Array.isArray(entries)?entries.length:0),0);
-    updateOnlineCounter();
-  };
-  channel.on('presence',{event:'sync'},refresh)
-    .on('presence',{event:'join'},refresh)
-    .on('presence',{event:'leave'},refresh)
-    .subscribe(async status=>{
-      if(status==='SUBSCRIBED'){
-        await channel.track({session_id:globalPresenceSessionId,user_id:ui.authUser?.id||null,online_at:new Date().toISOString()});
-        refresh();
+function startGlobalPresence() {
+  if (globalPresenceChannel) return;
+  const channel = supabaseClient.channel('adhanoq-global-presence');
+  globalPresenceChannel = channel;
+  channel
+    .on('presence', { event: 'sync' }, () => {
+      const activeKeys = Object.keys(channel.presenceState()).length;
+      updateGlobalOnlineIndicator(activeKeys);
+    })
+    .subscribe(async status => {
+      if (status === 'SUBSCRIBED') {
+        const { error } = await channel.track({ online_at: new Date().toISOString() });
+        if (error) console.error('Não foi possível registrar presença global:', error);
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.error('Falha na conexão de presença global:', status);
       }
     });
 }
@@ -1488,7 +1495,7 @@ function headerView() {
   else if (ui.screen === 'home' || ui.screen === 'versus') right = '<button class="btn ghost small" data-act="profile">' + esc(t('profile')) + '</button>';
   const img = '<img class="logo" src="img/logo.png" alt="Adhanoq">';
   const logo = inGame ? img : '<button class="logo-btn" type="button" data-act="home" aria-label="Adhanoq">' + img + '</button>';
-  return '<header class="top">' + logo + '<div class="tools"><span class="global-online-badge" title="Jogadores conectados agora"><span class="global-online-dot" aria-hidden="true"></span><span id="global-online-count">' + globalOnlineCount + '</span> online</span>' + lang + right + '</div></header>';
+  return '<header class="top">' + logo + '<div class="tools">' + lang + right + '</div></header>';
 }
 function toastView() { return ui.toast ? '<p class="toast" role="status">' + esc(ui.toast) + '</p>' : ''; }
 function backBtn() { return '<button class="btn ghost" type="button" data-act="back">' + esc(t('back')) + '</button>'; }
@@ -2123,6 +2130,7 @@ $app.addEventListener('submit', async e => {
 
 (function () {
   async function start(data) {
+    startGlobalPresence();
     ui.lang = loadLang();
     ui.profile = loadProfile();
     const { data: sessionData } = await supabaseClient.auth.getSession();
@@ -2136,7 +2144,6 @@ $app.addEventListener('submit', async e => {
     });
     try { if (data && data.state && data.state.phase) { state = data.state; ui.screen = 'game'; } } catch (e) {}
     render();
-    startGlobalPresence();
   }
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ state: ui.screen === 'game' ? state : null })); } catch (e) {}
   try {
