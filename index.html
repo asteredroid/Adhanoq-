@@ -714,6 +714,7 @@
 </script>
 <noscript>Este jogo precisa de JavaScript para funcionar. This game needs JavaScript.</noscript>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ======================================================================
 // REGRAS DO JOGO (sem nada de tela). Pode ser copiada para qualquer plataforma.
@@ -1273,7 +1274,11 @@ const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill
 const CC = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 
 const $app = document.getElementById('app');
-const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '' };
+const supabaseClient = window.supabase.createClient(
+  'https://cmdmnhuugvztyfrzmkxk.supabase.co',
+  'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd'
+);
+const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '' };
 
 function t(k, p) {
   const d = T[ui.lang] || T.pt;
@@ -1380,7 +1385,37 @@ function localView() {
 function flagEmoji(code) {
   return String(code || '').toUpperCase().replace(/[A-Z]/g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
 }
+function authView() {
+  return '<section class="panel profile-page"><div class="profile-editor">' +
+    '<h2>Conta Adhanoq</h2><p>Crie sua conta ou entre para salvar seu perfil.</p>' +
+    '<form class="form" data-form="auth-signup">' +
+      '<label for="auth-email-new">E-mail<input id="auth-email-new" type="email" autocomplete="email" required maxlength="254"></label>' +
+      '<label for="auth-password-new">Senha<input id="auth-password-new" type="password" autocomplete="new-password" minlength="8" required></label>' +
+      '<button class="btn wide" type="submit"' + (ui.authBusy ? ' disabled' : '') + '>Criar conta</button></form>' +
+    '<div class="profile-divider"><span>ou</span></div>' +
+    '<form class="form" data-form="auth-signin">' +
+      '<label for="auth-email">E-mail<input id="auth-email" type="email" autocomplete="email" required maxlength="254"></label>' +
+      '<label for="auth-password">Senha<input id="auth-password" type="password" autocomplete="current-password" required></label>' +
+      '<button class="btn wide" type="submit"' + (ui.authBusy ? ' disabled' : '') + '>Entrar</button></form>' +
+    '<button class="btn ghost wide" type="button" data-act="forgotPassword">Esqueci minha senha</button>' +
+    (ui.authError ? '<p class="err" role="alert">' + esc(ui.authError) + '</p>' : '') +
+    '<div class="row">' + backBtn() + '</div></div></section>';
+}
+async function loadCloudProfile() {
+  if (!ui.authUser) { ui.profile = null; return; }
+  const { data, error } = await supabaseClient.from('profiles').select('username,country,bio,wins,losses,pebbles').eq('id', ui.authUser.id).maybeSingle();
+  if (error) { console.error('Erro ao carregar perfil:', error); ui.authError = 'Não consegui carregar seu perfil. Tente novamente.'; return; }
+  if (data) {
+    ui.profile = { name: data.username, country: (data.country || '').trim(), bio: data.bio || '', stats: { wins: data.wins || 0, losses: data.losses || 0, pebbles: data.pebbles || 0 } };
+    saveProfile(ui.profile);
+    ui.profileEditing = false;
+  } else {
+    ui.profile = null;
+    ui.profileEditing = true;
+  }
+}
 function profileView() {
+  if (!ui.authUser) return authView();
   const p = ui.profile || { name: '', country: '', bio: '' };
   if (ui.profile && !ui.profileEditing) {
     const stats = p.stats || { wins: 0, losses: 0, pebbles: 0 };
@@ -1401,7 +1436,8 @@ function profileView() {
         '</div>' +
         '<p class="profile-note">' + t('profileRankNote') + '</p>' +
       '</div>' +
-      '<div class="row profile-actions"><button class="btn" type="button" data-act="editProfile">' + t('editProfile') + '</button>' + backBtn() + '</div>' +
+      '<div class="row profile-actions"><button class="btn" type="button" data-act="editProfile">' + t('editProfile') + '</button><button class="btn ghost" type="button" data-act="signOut">Sair da conta</button>' + backBtn() + '</div>' +
+      '<div class="row profile-actions"><button class="btn ghost" type="button" data-act="deleteAccount">Excluir minha conta</button></div>' +
       '</section>';
   }
   const opts = countryList().map(c => '<option value="' + c.code + '"' + (c.code === p.country ? ' selected' : '') + '>' + esc(flagEmoji(c.code) + ' ' + c.name) + '</option>').join('');
@@ -1788,7 +1824,29 @@ $app.addEventListener('click', e => {
       if (ui.profile) go('onlineIntro');
       else { ui.afterProfile = 'online'; ui.profileFrom = 'versus'; go('profile'); }
       break;
-    case 'profile': ui.profileFrom = ui.screen; ui.afterProfile = ''; ui.profileEditing = false; go('profile'); break;
+    case 'profile': ui.profileFrom = ui.screen; ui.afterProfile = ''; ui.profileEditing = false; ui.authError = ''; go('profile'); break;
+    case 'forgotPassword': {
+      const email = (document.getElementById('auth-email')?.value || document.getElementById('auth-email-new')?.value || '').trim();
+      if (!email) { ui.authError = 'Digite seu e-mail primeiro.'; render(); break; }
+      supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: 'https://asteredroid.github.io/Adhanoq-/' })
+        .then(({ error }) => { ui.authError = error ? error.message : 'Se o endereço estiver cadastrado, enviaremos as instruções de recuperação.'; render(); });
+      break;
+    }
+    case 'signOut':
+      supabaseClient.auth.signOut().then(() => { ui.authUser = null; ui.profile = null; try { localStorage.removeItem('adhanoq.profile'); } catch(e) {} go('home'); });
+      break;
+    case 'deleteAccount':
+      if (confirm('Tem certeza de que deseja excluir sua conta? Seu perfil, comentários e dados associados serão apagados. Esta ação não pode ser desfeita.')) {
+        el.disabled = true;
+        supabaseClient.functions.invoke('delete-account').then(async ({ error }) => {
+          if (error) { ui.authError = 'Não foi possível excluir a conta. Tente novamente.'; render(); return; }
+          await supabaseClient.auth.signOut();
+          ui.authUser = null; ui.profile = null;
+          try { localStorage.removeItem('adhanoq.profile'); } catch(e) {}
+          go('home'); ui.toast = 'Sua conta foi excluída.'; render();
+        });
+      }
+      break;
     case 'editProfile': ui.profileFrom = ui.screen === 'onlineIntro' ? 'onlineIntro' : (ui.profileFrom || 'home'); ui.afterProfile = ''; ui.profileEditing = true; go('profile'); break;
     case 'findMatch': startOnlinePreview(); break;
     case 'ranking': ui.rankPreview = false; go('ranking'); break;
@@ -1852,10 +1910,32 @@ $app.addEventListener('change', e => {
   }
 });
 
-$app.addEventListener('submit', e => {
+$app.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target.dataset.form;
-  if (f === 'chat') {
+  if (f === 'auth-signup' || f === 'auth-signin') {
+    const signup = f === 'auth-signup';
+    const email = (document.getElementById(signup ? 'auth-email-new' : 'auth-email')?.value || '').trim();
+    const password = document.getElementById(signup ? 'auth-password-new' : 'auth-password')?.value || '';
+    ui.authBusy = true; ui.authError = ''; render();
+    const result = signup
+      ? await supabaseClient.auth.signUp({ email, password })
+      : await supabaseClient.auth.signInWithPassword({ email, password });
+    ui.authBusy = false;
+    if (result.error) {
+      ui.authError = result.error.message || 'Não foi possível autenticar.';
+      render(); return;
+    }
+    if (!result.data.session) {
+      ui.authError = 'Conta criada. Verifique seu e-mail para confirmar o cadastro antes de entrar.';
+      render(); return;
+    }
+    ui.authUser = result.data.user;
+    await loadCloudProfile();
+    ui.profileFrom = 'home'; ui.afterProfile = ''; go('profile');
+    if (!ui.profile) { ui.toast = 'Conta conectada! Agora escolha seu nome e país.'; render(); }
+    return;
+  } else if (f === 'chat') {
     const inp = document.getElementById('chatin');
     const text = ((inp && inp.value) || '').trim().slice(0, 140);
     if (!text || !state) return;
@@ -1874,6 +1954,9 @@ $app.addEventListener('submit', e => {
     if (!country) { ui.err = t('errCountry'); render(); return; }
     const bio = (document.getElementById('pbio')?.value || '').trim().slice(0, 120);
     const previous = ui.profile || {};
+    const payload = { id: ui.authUser.id, username: name, country, bio };
+    const { error: saveError } = await supabaseClient.from('profiles').upsert(payload, { onConflict: 'id' });
+    if (saveError) { ui.err = saveError.message || 'Não foi possível salvar o perfil.'; render(); return; }
     ui.profile = { ...previous, name, country, bio, stats: previous.stats || { wins: 0, losses: 0, pebbles: 0 } }; saveProfile(ui.profile); ui.err = ''; ui.profileEditing = false;
     if (ui.afterProfile === 'online') { ui.afterProfile = ''; go('onlineIntro'); }
     else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); }
@@ -1884,6 +1967,15 @@ $app.addEventListener('submit', e => {
   function start(data) {
     ui.lang = loadLang();
     ui.profile = loadProfile();
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    ui.authUser = sessionData.session?.user || null;
+    if (ui.authUser) await loadCloudProfile();
+    supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+      ui.authUser = session?.user || null;
+      if (ui.authUser) await loadCloudProfile();
+      else { ui.profile = null; }
+      if (ui.screen === 'profile') render();
+    });
     try { if (data && data.state && data.state.phase) { state = data.state; ui.screen = 'game'; } } catch (e) {}
     render();
   }
