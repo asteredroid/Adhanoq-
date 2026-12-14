@@ -1279,7 +1279,7 @@ const supabaseUrl = 'https://cmdmnhuugvztyfrzmkxk.supabase.co';
 const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
 const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 const supabaseClient = sbClient;
-const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false, friendRequests: [], friendLoading: false, friendBusy: false, friendError: '' };
+const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false, friendRequests: [], friendLoading: false, friendBusy: false, friendError: '', friendFetchBusy: false };
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
 let globalPresenceChannel = null;
 const GLOBAL_PRESENCE_KEY = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2);
@@ -1567,11 +1567,14 @@ function versusView() {
     '<button class="opt" data-act="goFriends">' + esc(t('playFriends')) + '</button></div>' +
     '<div class="row">' + backBtn() + '</div></main>';
 }
-async function loadFriends() {
-  if (!ui.authUser) return;
-  ui.friendLoading = true;
-  ui.friendError = '';
-  if (ui.screen === 'friends') render(false);
+async function loadFriends(quiet = false) {
+  if (!ui.authUser || ui.friendFetchBusy) return;
+  ui.friendFetchBusy = true;
+  if (!quiet) {
+    ui.friendLoading = true;
+    ui.friendError = '';
+    if (ui.screen === 'friends') render(false);
+  }
   const me = ui.authUser.id;
   const { data, error } = await supabaseClient.from('friend_requests')
     .select('id,requester_id,addressee_id,status,created_at')
@@ -1581,6 +1584,7 @@ async function loadFriends() {
     ui.friendError = 'Não foi possível carregar seus amigos: ' + (error.message || '');
     ui.friendRequests = [];
     ui.friendLoading = false;
+    ui.friendFetchBusy = false;
     if (ui.screen === 'friends') render(false);
     return;
   }
@@ -1598,8 +1602,22 @@ async function loadFriends() {
     other: byId[row.requester_id === me ? row.addressee_id : row.requester_id] || { username: 'Jogador', country: '' }
   }));
   ui.friendLoading = false;
+  ui.friendFetchBusy = false;
   if (ui.screen === 'friends') render(false);
 }
+let friendRefreshTimer = null;
+function startFriendAutoRefresh() {
+  if (friendRefreshTimer) clearInterval(friendRefreshTimer);
+  friendRefreshTimer = setInterval(() => {
+    if (ui.screen === 'friends' && ui.authUser && !document.hidden) loadFriends(true);
+  }, 5000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && ui.screen === 'friends' && ui.authUser) loadFriends(true);
+});
+window.addEventListener('focus', () => {
+  if (ui.screen === 'friends' && ui.authUser) loadFriends(true);
+});
 async function addFriendByUsername(username) {
   if (!ui.authUser || !ui.profile) {
     ui.friendError = t('friendNeedAccount');
@@ -2151,7 +2169,7 @@ $app.addEventListener('click', e => {
     case 'goBot': startBotGame(); break;
     case 'goVersus': go('versus'); break;
     case 'goLocal': go('local'); break;
-    case 'goFriends': go('friends'); loadFriends(); break;
+    case 'goFriends': go('friends'); loadFriends(); startFriendAutoRefresh(); break;
     case 'goOnline':
       if (ui.profile) go('onlineIntro');
       else { ui.afterProfile = 'online'; ui.profileFrom = 'versus'; go('profile'); }
