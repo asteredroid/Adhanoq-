@@ -755,7 +755,7 @@ function beginRound() {
   state.bet = null; state.swap = null; state.pick = null; state.tieAt10 = false;
   state.prev = state.score.slice(); state.delta = [0, 0];
   for (let p = 0; p < 2; p++) for (let k = 0; k < 3; k++) state.hands[p].push(draw());
-  state.phase = state.bot === null ? 'handoffTurn' : (state.starter === state.bot ? 'botTurn' : 'turn');
+  state.phase = state.mode === 'online' ? 'turn' : (state.bot === null ? 'handoffTurn' : (state.starter === state.bot ? 'botTurn' : 'turn'));
 }
 function newGame(names, bot, mode, extra) {
   state = blank(names);
@@ -803,7 +803,8 @@ function resolve(kind) {
 function chooseDuel() { mark(); resolve('duel'); }
 function chooseBet(dir) {
   state.bet = { by: state.starter, dir };
-  if (state.bot === null) state.phase = 'handoffReact';
+  if (state.mode === 'online') state.phase = 'react';
+  else if (state.bot === null) state.phase = 'handoffReact';
   else state.phase = state.bet.by === state.bot ? 'react' : 'botReact';
 }
 function revealNow() { mark(); resolve('bet'); }
@@ -897,19 +898,10 @@ function botReactNow() {
 // LOGIC-END
 
 // ======================================================================
-// ONLINE (PRÉVIA). Hoje nada sai deste aparelho.
-// Para ligar de verdade, troque o conteúdo deste objeto por chamadas ao seu servidor.
+// ONLINE: salas de dois jogadores sincronizadas pelo Supabase Realtime.
+// O estado inicial e as jogadas são transmitidos por Broadcast; Presence define os papéis.
 // ======================================================================
-const Online = {
-  connected: false,          // true quando existir um servidor
-  rankingUnlocked: false,    // o servidor libera depois da primeira partida online
-  // saveProfile({name, country}) -> cria ou atualiza a conta
-  // findMatch()                 -> devolve {opponent:{name, country}} quando achar alguém
-  // sendChat(text)              -> envia mensagem ao adversário
-  // leaveMatch()                -> encerra a partida; a vitória vai para o outro jogador
-  // getRanking()                -> lista [{name, country, score}]
-  demoOpponent: { name: 'ayla_demo', country: 'MA' }
-};
+const Online = { connected: true, rankingUnlocked: false };
 
 // ======================================================================
 // TEXTOS (português, inglês, espanhol)
@@ -1273,11 +1265,107 @@ const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill
 const CC = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 
 const $app = document.getElementById('app');
-const supabaseClient = window.supabase.createClient(
-  'https://cmdmnhuugvztyfrzmkxk.supabase.co',
-  'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd'
-);
+const supabaseUrl = 'https://cmdmnhuugvztyfrzmkxk.supabase.co';
+const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
+const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+const supabaseClient = sbClient;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '' };
+const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false };
+function makeRoomCode() { const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=chars[Math.floor(Math.random()*chars.length)]; return c; }
+function onlinePlayersFromPresence() {
+  if(!onlineSession.channel) return [];
+  return Object.entries(onlineSession.channel.presenceState()).flatMap(([key,es])=>(es||[]).map(e=>({...e,presenceKey:key})))
+    .sort((a,b)=>Number(!!b.is_host)-Number(!!a.is_host)||(a.joined_at||0)-(b.joined_at||0)||String(a.session_id||a.presenceKey).localeCompare(String(b.session_id||b.presenceKey)));
+}
+async function sendOnlineEvent(event,payload) {
+  if(!onlineSession.channel) return false;
+  const status=await onlineSession.channel.send({type:'broadcast',event,payload});
+  if(status!=='ok'){ui.toast='A conexão caiu ou a mensagem não foi enviada. Tente novamente.';render();return false;}
+  return true;
+}
+function onlineExpectedPlayer() {
+  if(!state||state.mode!=='online') return -1;
+  if(state.phase==='turn') return state.starter;
+  if(state.phase==='react'||state.phase==='swapPick') return state.bet?1-state.bet.by:-1;
+  if(state.phase==='reveal'||state.phase==='end') return 0;
+  return -1;
+}
+function applyOnlineAction(a) {
+  if(!state||state.mode!=='online'||!a) return;
+  if(a.kind==='duel'&&state.phase==='turn'&&a.actor===state.starter) chooseDuel();
+  else if(a.kind==='bet'&&state.phase==='turn'&&a.actor===state.starter&&['gt','lt'].includes(a.dir)) chooseBet(a.dir);
+  else if(a.kind==='swap'&&state.phase==='react'&&a.actor===1-state.bet.by&&a.swap===false) revealNow();
+  else if(a.kind==='swap'&&['react','swapPick'].includes(state.phase)&&a.actor===1-state.bet.by&&a.swap===true&&Number.isInteger(a.index)&&a.index>=0&&a.index<3&&state.score[a.actor]>=1) confirmSwap(a.index);
+  else if(a.kind==='reveal'&&state.phase==='react'&&a.actor===1-state.bet.by) revealNow();
+  else if(a.kind==='next'&&state.phase==='reveal'&&a.actor===0) afterReveal();
+  else if(a.kind==='restart'&&state.phase==='end'&&a.actor===0){const old=state;newGame(old.names,null,'online',{opp:old.opp,profiles:old.profiles,chat:[]});}
+  else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state.phase='end';}
+  else return;
+  render();toTop();
+}
+async function sendOnlineAction(kind,extra) {
+  if(!onlineSession.channel||onlineSession.player===null||!state||state.mode!=='online') return;
+  if(kind!=='forfeit'&&onlineExpectedPlayer()!==onlineSession.player){ui.toast='Aguarde sua vez.';render();return;}
+  const a={...(extra||{}),kind,actor:onlineSession.player,seq:onlineSession.seq+1,round:state.round};
+  if(!(await sendOnlineEvent('jogada',a))) return;
+  onlineSession.seq=a.seq;applyOnlineAction(a);
+}
+async function startHostGame(players) {
+  if(onlineSession.starting||onlineSession.player!==0||players.length!==2) return;
+  onlineSession.starting=true;
+  const guest=players.find(p=>p.session_id!==onlineSession.sessionId);
+  if(!guest){onlineSession.starting=false;return;}
+  if(!state||state.mode!=='online'){
+    const hp={name:ui.profile.name,country:ui.profile.country},gp={name:guest.name||'Convidado',country:guest.country||''};
+    newGame([hp.name,gp.name],null,'online',{opp:gp,profiles:[hp,gp],chat:[]});state.phase='turn';onlineSession.seq=0;go('game');
+  }
+  await sendOnlineEvent('inicio',{room:onlineSession.room,state,profiles:state.profiles||[]});
+  onlineSession.starting=false;render();
+}
+async function connectOnlineRoom(roomCode,createRoom) {
+  if(!ui.authUser||!ui.profile){ui.toast='Entre na sua conta e salve seu perfil antes de jogar online.';render();return;}
+  if(onlineSession.channel) await leaveOnlineRoom();
+  const code=String(roomCode||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!/^[A-Z0-9]{6}$/.test(code)){ui.toast='O código da sala precisa ter 6 caracteres.';render();return;}
+  state=null;onlineSession.room=code;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=!!createRoom;
+  onlineSession.sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
+  const ch=supabaseClient.channel('adhanoq-'+code,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
+  onlineSession.channel=ch;
+  ch.on('broadcast',{event:'inicio'},({payload})=>{
+      if(!payload||!payload.state||onlineSession.player!==1)return;
+      state=JSON.parse(JSON.stringify(payload.state));state.mode='online';onlineSession.seq=0;ui.screen='game';ui.toast='';render();toTop();
+    })
+    .on('broadcast',{event:'pedido_inicio'},async()=>{
+      if(onlineSession.player===0&&state&&state.mode==='online')await sendOnlineEvent('inicio',{room:onlineSession.room,state,profiles:state.profiles||[]});
+    })
+    .on('broadcast',{event:'jogada'},({payload})=>{
+      if(!payload||!Number.isInteger(payload.seq)||payload.seq<=onlineSession.seq)return;
+      onlineSession.seq=payload.seq;applyOnlineAction(payload);
+    })
+    .on('broadcast',{event:'chat'},({payload})=>{
+      if(!state||state.mode!=='online'||!payload||typeof payload.text!=='string')return;
+      state.chat.push({who:payload.who,text:payload.text.slice(0,140)});render(false);
+    })
+    .on('presence',{event:'sync'},async()=>{
+      const players=onlinePlayersFromPresence();onlineSession.players=players;
+      const me=players.findIndex(p=>p.session_id===onlineSession.sessionId);onlineSession.player=me<0?null:me;
+      if(players.length>2){ui.toast='Esta sala já está cheia. Cada partida aceita apenas 2 jogadores.';render();await leaveOnlineRoom();return;}
+      if(players.length===2&&onlineSession.player===0)await startHostGame(players);
+      else if(players.length===2&&onlineSession.player===1&&!state){await sendOnlineEvent('pedido_inicio',{room:onlineSession.room});ui.toast='Conectado! Aguardando o anfitrião iniciar a partida...';render();}
+      else if(players.length===1){ui.toast=createRoom?'Sala criada. Compartilhe o código '+code+' com seu amigo.':'Aguardando o outro jogador entrar na sala.';render();}
+    })
+    .subscribe(async status=>{
+      if(status==='SUBSCRIBED'){
+        await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
+        ui.screen='onlineIntro';ui.toast=createRoom?'Sala '+code+' criada. Envie esse código ao seu amigo.':'Conectado à sala '+code+'.';render();
+      }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ui.toast='Não foi possível conectar à sala. Verifique o Realtime do Supabase e tente novamente.';render();}
+    });
+}
+async function leaveOnlineRoom() {
+  const ch=onlineSession.channel;onlineSession.channel=null;onlineSession.room=null;onlineSession.player=null;
+  onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=false;
+  if(ch)await supabaseClient.removeChannel(ch);
+}
 
 function t(k, p) {
   const d = T[ui.lang] || T.pt;
@@ -1452,11 +1540,11 @@ function profileView() {
     '<div class="row"><button class="btn" type="submit">' + esc(t('save')) + '</button>' + backBtn() + '</div></form></div></section>';
 }
 function onlineIntroView() {
-  const p = ui.profile;
-  return '<section class="panel"><h2>' + esc(t('onlineTitle')) + '</h2><p class="banner">' + esc(t('onlineNote')) + '</p>' +
-    '<div class="card-id"><strong>' + esc(p.name) + ' | ' + esc(countryName(p.country)) + '</strong>' +
-    '<button class="btn ghost small" type="button" data-act="editProfile">' + esc(t('edit')) + '</button></div>' +
-    '<div class="row"><button class="btn" type="button" data-act="findMatch">' + esc(t('findMatch')) + '</button>' + backBtn() + '</div></section>';
+  const p=ui.profile;
+  return '<section class="panel"><h2>'+esc(t('onlineTitle'))+'</h2><p class="banner">Crie uma sala e compartilhe o código com seu amigo, ou digite o código recebido.</p>'+
+    '<div class="card-id"><strong>'+esc(p.name)+' | '+esc(countryName(p.country))+'</strong><button class="btn ghost small" type="button" data-act="editProfile">'+esc(t('edit'))+'</button></div>'+
+    '<form class="form" data-form="room-create"><button class="btn wide" type="submit">Criar sala multiplayer</button></form>'+
+    '<form class="form" data-form="room-join"><label for="room-code">Código da sala<input id="room-code" maxlength="8" minlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ex.: A7K9Q2" required></label><button class="btn wide" type="submit">Entrar na sala</button></form><div class="row">'+backBtn()+'</div></section>';
 }
 function sunSvg() {
   return '<svg class="rays rank-serpent-art" viewBox="0 0 200 200" aria-hidden="true">' +
@@ -1632,7 +1720,7 @@ function boardView() {
   return '<section class="board" aria-label="' + esc(t('score')) + '">' + [0, 1].map(i => {
     let sub = '';
     if (state.mode === 'online') {
-      const c = i === 1 ? (state.opp && state.opp.country) : (ui.profile && ui.profile.country);
+      const c = state.profiles && state.profiles[i] ? state.profiles[i].country : (i === 1 ? (state.opp && state.opp.country) : (ui.profile && ui.profile.country));
       if (c) sub = '<span class="p-sub">' + esc(countryName(c)) + '</span>';
     }
     return '<div class="player' + (a === i ? ' active' : '') + '"><div class="p-head"><span class="p-name">' + nm(i) + '</span>' +
@@ -1660,19 +1748,21 @@ function handoff(eyebrow, title, text, label, act) {
   return '<section class="panel handoff"><p class="eyebrow">' + eyebrow + '</p><h2>' + title + '</h2><p>' + text + '</p><button class="btn" data-act="' + act + '" style="justify-self:start">' + label + '</button></section>';
 }
 function turnView() {
-  const p = state.starter, o = 1 - p, solo = state.mode !== 'local';
-  return '<section class="panel"><p class="eyebrow turn-eyebrow">' + (solo ? esc(t('yourTurnSolo')) : t('yourTurn', { name: nm(p) })) + '</p>' + handBlock(p) +
-    '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">' + esc(t('duel')) + '</span><span class="c-text">' + esc(t('duelText')) + '</span></button>' +
-    '<div class="choice"><span class="c-title">' + t('betOn', { name: nm(o) }) + '</span><span class="c-text">' + t('betQ', { name: nm(o) }) + '</span>' +
-    '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>' + esc(t('more')) + '</span></button>' +
-    '<button class="btn bet" data-act="bet" data-dir="lt"><span class="sym">&lt; 12</span><span>' + esc(t('less')) + '</span></button></div></div></div></section>';
+  const p=state.starter,o=1-p,solo=state.mode!=='local';
+  if(state.mode==='online'&&onlineSession.player!==p)return '<section class="panel"><p class="eyebrow">Vez do outro jogador</p><h2>'+esc(state.names[p])+' está escolhendo a jogada...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
+  return '<section class="panel"><p class="eyebrow turn-eyebrow">'+(solo?esc(t('yourTurnSolo')):t('yourTurn',{name:nm(p)}))+'</p>'+handBlock(p)+
+    '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">'+esc(t('duel'))+'</span><span class="c-text">'+esc(t('duelText'))+'</span></button>'+
+    '<div class="choice"><span class="c-title">'+t('betOn',{name:nm(o)})+'</span><span class="c-text">'+t('betQ',{name:nm(o)})+'</span>'+
+    '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>'+esc(t('more'))+'</span></button>'+
+    '<button class="btn bet" data-act="bet" data-dir="lt"><span class="sym">&lt; 12</span><span>'+esc(t('less'))+'</span></button></div></div></div></section>';
 }
 function reactView() {
-  const b = state.bet, tg = 1 - b.by, can = state.score[tg] >= 1, solo = state.mode !== 'local';
-  return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('betAgainstSolo')) : t('betAgainst', { name: nm(tg) })) + '</p>' +
-    '<p class="bet-call">' + betText(b.by) + '</p>' + handBlock(tg) +
-    '<div class="choices"><button class="choice" data-act="reveal"><span class="c-title">' + esc(t('revealBtn')) + '</span><span class="c-text">' + esc(t('revealText')) + '</span></button>' +
-    '<button class="choice" data-act="swap"' + (can ? '' : ' disabled') + '><span class="c-title">' + esc(t('swapBtn')) + '</span><span class="c-text">' + esc(t('swapText')) + (can ? '' : ' ' + esc(t('swapNeed'))) + '</span></button></div></section>';
+  const b=state.bet,tg=1-b.by,can=state.score[tg]>=1,solo=state.mode!=='local';
+  if(state.mode==='online'&&onlineSession.player!==tg)return '<section class="panel"><p class="eyebrow">Aguardando resposta</p><h2>'+esc(state.names[tg])+' está decidindo se revela ou troca uma carta...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
+  return '<section class="panel"><p class="eyebrow">'+(solo?esc(t('betAgainstSolo')):t('betAgainst',{name:nm(tg)}))+'</p>'+
+    '<p class="bet-call">'+betText(b.by)+'</p>'+handBlock(tg)+
+    '<div class="choices"><button class="choice" data-act="reveal"><span class="c-title">'+esc(t('revealBtn'))+'</span><span class="c-text">'+esc(t('revealText'))+'</span></button>'+
+    '<button class="choice" data-act="swap"'+(can?'':' disabled')+'><span class="c-title">'+esc(t('swapBtn'))+'</span><span class="c-text">'+esc(t('swapText'))+(can?'':' '+esc(t('swapNeed')))+'</span></button></div></section>';
 }
 function swapView() {
   const tg = 1 - state.bet.by, picked = state.pick !== null, solo = state.mode !== 'local';
@@ -1699,13 +1789,13 @@ function revealView() {
   }).join('');
   return '<section class="panel"><p class="eyebrow">' + esc(t('revealed')) + '</p><div class="reveal-grid">' + hands + '</div>' +
     (s.tieAt10 ? '<p class="banner" role="status">' + esc(t('tieAt10')) + '</p>' : '') +
-    '<button class="btn" data-act="next" style="justify-self:start">' + esc(s.winner !== null ? t('seeResult') : t('nextRound')) + '</button></section>';
+    '<button class="btn" data-act="next"' + (s.mode==='online'&&onlineSession.player!==0?' disabled':'') + ' style="justify-self:start">' + esc(s.winner !== null ? t('seeResult') : t('nextRound')) + '</button></section>';
 }
 function endView() {
   const s = state, w = s.winner;
   return '<section class="panel handoff"><p class="eyebrow">' + esc(t('gameOver')) + '</p><h2>' + t('wins', { name: nm(w) }) + '</h2>' +
     '<p>' + nm(0) + ' ' + s.score[0] + ' x ' + s.score[1] + ' ' + nm(1) + '</p>' + (s.mode === 'online' ? '<p class="note">' + esc(t('onlineEnd')) + '</p>' : '') +
-    '<div class="row"><button class="btn" data-act="again">' + esc(t('playAgain')) + '</button><button class="btn ghost" data-act="home">' + esc(t('backHome')) + '</button></div></section>';
+    '<div class="row"><button class="btn" data-act="again"' + (s.mode==='online'&&onlineSession.player!==0?' disabled':'') + '>' + esc(t('playAgain')) + '</button><button class="btn ghost" data-act="home">' + esc(t('backHome')) + '</button></div></section>';
 }
 function stageView() {
   const s = state;
@@ -1726,23 +1816,24 @@ function stageView() {
   return '';
 }
 function quitView() {
-  const s = state, solo = s.mode !== 'local';
-  const winner = solo ? esc(s.names[1]) : '';
+  const s=state,solo=s.mode!=='local';
+  const winner=solo?esc(s.names[s.mode==='online'&&onlineSession.player===1?0:1]):'';
   return '<section class="confirm" role="alertdialog" aria-label="' + esc(t('quit')) + '"><p>' + (solo ? t('quitAsk', { name: winner }) : esc(t('quitAskLocal'))) + '</p>' +
     '<div class="row"><button class="btn" data-act="quitYes">' + esc(t('quitYes')) + '</button><button class="btn ghost" data-act="quitNo">' + esc(t('quitNo')) + '</button></div></section>';
 }
 function chatView() {
-  const o = state.opp, me = ui.profile;
-  const label = i => i === 0 ? (me ? esc(me.name) + ' | ' + esc(countryName(me.country)) : esc(t('you'))) : esc(o.name) + ' | ' + esc(countryName(o.country));
-  return '<section class="chat" aria-label="' + esc(t('chat')) + '"><div class="chat-head"><strong>' + esc(t('chat')) + '</strong><span>' + esc(o.name) + ' | ' + esc(countryName(o.country)) + '</span></div>' +
+  const o=state.opp,me=ui.profile,meIndex=state.mode==='online'?onlineSession.player:0;
+  const opponent=state.profiles&&state.profiles[1-meIndex]?state.profiles[1-meIndex]:o;
+  const label=i=>{const p=state.profiles&&state.profiles[i];if(p)return esc(p.name)+' | '+esc(countryName(p.country));return i===meIndex?(me?esc(me.name)+' | '+esc(countryName(me.country)):esc(t('you'))):esc(opponent.name)+' | '+esc(countryName(opponent.country));};
+  return '<section class="chat" aria-label="' + esc(t('chat')) + '"><div class="chat-head"><strong>' + esc(t('chat')) + '</strong><span>' + esc(opponent.name) + ' | ' + esc(countryName(opponent.country)) + '</span></div>' +
     '<div class="chat-log" id="chatlog" role="log" aria-live="polite">' +
-    state.chat.map(m => '<p class="msg ' + (m.who === 0 ? 'me' : 'them') + '"><span class="who">' + label(m.who) + '</span>' + esc(m.text) + '</p>').join('') + '</div>' +
+    state.chat.map(m => '<p class="msg ' + (m.who === meIndex ? 'me' : 'them') + '"><span class="who">' + label(m.who) + '</span>' + esc(m.text) + '</p>').join('') + '</div>' +
     '<form class="chat-form" data-form="chat"><label class="sr" for="chatin">' + esc(t('chatPlaceholder')) + '</label>' +
     '<input id="chatin" maxlength="140" autocomplete="off" placeholder="' + esc(t('chatPlaceholder')) + '"><button class="btn small" type="submit">' + esc(t('send')) + '</button></form></section>';
 }
 function gameView(animate) {
   let h = '';
-  if (state.mode === 'online') h += '<p class="banner">' + esc(t('previewBanner')) + '</p>';
+  if (state.mode === 'online') h += '<p class="banner">Sala ' + esc(onlineSession.room || '') + ' · Você é o Jogador ' + onlineSession.player + ' · Compartilhe o código da sala para convidar alguém.</p>';
   if (ui.quitAsk) h += quitView();
   h += metaLine() + boardView() + '<main class="stage' + (animate === false ? ' still' : '') + '">' + stageView() + '</main>';
   if (state.mode === 'online') h += chatView();
@@ -1789,7 +1880,7 @@ let botTimer = null;
 const BOT_DELAY = 1300;
 function scheduleBot() {
   clearTimeout(botTimer);
-  if (ui.screen !== 'game' || !state) return;
+  if (ui.screen !== 'game' || !state || state.mode === 'online') return;
   const phase = state.phase;
   if (phase !== 'botTurn' && phase !== 'botReact') return;
   botTimer = setTimeout(() => {
@@ -1803,18 +1894,14 @@ function startBotGame() {
   newGame([t('you'), t('botName')], 1, 'bot');
   go('game');
 }
-function startOnlinePreview() {
-  const opp = Online.demoOpponent;
-  newGame([ui.profile.name, opp.name], 1, 'online', { opp: { name: opp.name, country: opp.country }, chat: [{ who: 1, text: t('demoHello') }] });
-  go('game');
-}
+function startOnlinePreview() { connectOnlineRoom(makeRoomCode(), true); }
 
 $app.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const s = state;
   switch (el.dataset.act) {
-    case 'home': go('home'); break;
+    case 'home': if(state&&state.mode==='online'){leaveOnlineRoom();state=null;} go('home'); break;
     case 'goBot': startBotGame(); break;
     case 'goVersus': go('versus'); break;
     case 'goLocal': go('local'); break;
@@ -1868,36 +1955,32 @@ $app.addEventListener('click', e => {
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
       else if (ui.screen === 'rules') { const destination = ui.rulesFrom || 'home'; ui.rulesFrom = 'home'; go(destination); }
       else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
-      else if (ui.screen === 'local' || ui.screen === 'onlineIntro' || ui.screen === 'friends') { go('versus'); }
+      else if (ui.screen === 'onlineIntro') { leaveOnlineRoom(); go('versus'); }
+      else if (ui.screen === 'local' || ui.screen === 'friends') { go('versus'); }
       else { go('home'); }
       break;
     case 'askQuit': ui.quitAsk = true; render(); toTop(); break;
     case 'quitNo': ui.quitAsk = false; render(); break;
     case 'quitYes': {
-      const solo = s && s.mode !== 'local';
-      const msg = solo ? t('quitToast', { name: s.names[1] }) : t('quitToastLocal');
-      clearTimeout(botTimer); state = null; go('home'); ui.toast = msg; render();
-      break;
+      const solo=s&&s.mode!=='local',msg=solo?t('quitToast',{name:s.names[onlineSession.player===0?1:0]}):t('quitToastLocal');
+      if(s&&s.mode==='online'){sendOnlineAction('forfeit').finally(()=>leaveOnlineRoom());}
+      clearTimeout(botTimer);state=null;go('home');ui.toast=msg;render();break;
     }
-    case 'ready': s.phase = (s.phase === 'handoffTurn') ? 'turn' : 'react'; render(); toTop(); break;
-    case 'duel': chooseDuel(); render(); toTop(); break;
-    case 'bet': chooseBet(el.dataset.dir); render(); toTop(); break;
-    case 'reveal': revealNow(); render(); toTop(); break;
-    case 'swap': startSwap(); render(); toTop(); break;
+    case 'ready': if(s.mode==='online')break; s.phase=(s.phase==='handoffTurn')?'turn':'react';render();toTop();break;
+    case 'duel': if(s.mode==='online'){sendOnlineAction('duel');break;} chooseDuel();render();toTop();break;
+    case 'bet': if(s.mode==='online'){sendOnlineAction('bet',{dir:el.dataset.dir});break;} chooseBet(el.dataset.dir);render();toTop();break;
+    case 'reveal': if(s.mode==='online'){sendOnlineAction('swap',{swap:false});break;} revealNow();render();toTop();break;
+    case 'swap': if(s.mode==='online'&&onlineSession.player!==1-s.bet.by)break; startSwap();render();toTop();break;
     case 'pick': {
       s.pick = Number(el.dataset.i); render(false);
       const again = $app.querySelector('[data-act="pick"][data-i="' + s.pick + '"]');
       if (again) again.focus();
       break;
     }
-    case 'confirmSwap': if (s.pick !== null) { confirmSwap(s.pick); render(); toTop(); } break;
+    case 'confirmSwap': if(s.pick!==null){if(s.mode==='online')sendOnlineAction('swap',{swap:true,index:s.pick});else{confirmSwap(s.pick);render();toTop();}} break;
     case 'backSwap': s.phase = 'react'; s.pick = null; render(); break;
-    case 'next': afterReveal(); render(); toTop(); break;
-    case 'again': {
-      const extra = s.mode === 'online' ? { opp: s.opp, chat: s.chat } : undefined;
-      newGame(s.names, s.bot, s.mode, extra); render(); toTop();
-      break;
-    }
+    case 'next': if(s.mode==='online'){sendOnlineAction('next');break;} afterReveal();render();toTop();break;
+    case 'again': if(s.mode==='online'){sendOnlineAction('restart');break;} newGame(s.names,s.bot,s.mode);render();toTop();break;
   }
 });
 
@@ -1911,8 +1994,10 @@ $app.addEventListener('change', e => {
 
 $app.addEventListener('submit', async e => {
   e.preventDefault();
-  const f = e.target.dataset.form;
-  if (f === 'auth-signup' || f === 'auth-signin') {
+  const f=e.target.dataset.form;
+  if(f==='room-create'){e.preventDefault();connectOnlineRoom(makeRoomCode(),true);return;}
+  else if(f==='room-join'){e.preventDefault();connectOnlineRoom((document.getElementById('room-code')?.value||'').trim(),false);return;}
+  else if (f === 'auth-signup' || f === 'auth-signin') {
     const signup = f === 'auth-signup';
     const email = (document.getElementById(signup ? 'auth-email-new' : 'auth-email')?.value || '').trim();
     const password = document.getElementById(signup ? 'auth-password-new' : 'auth-password')?.value || '';
@@ -1938,8 +2023,10 @@ $app.addEventListener('submit', async e => {
     const inp = document.getElementById('chatin');
     const text = ((inp && inp.value) || '').trim().slice(0, 140);
     if (!text || !state) return;
-    state.chat.push({ who: 0, text });
-    inp.value = ''; render(false);
+    const who=state.mode==='online'?onlineSession.player:0;
+    state.chat.push({who,text});
+    if(state.mode==='online')sendOnlineEvent('chat',{who,text});
+    inp.value='';render(false);
     const again = document.getElementById('chatin'); if (again) again.focus();
   } else if (f === 'local') {
     const a = (document.getElementById('n0').value || '').trim().slice(0, 18) || t('p1');
