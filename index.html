@@ -950,6 +950,7 @@ const STORY_ES = [
 
 const T = {
   pt: {
+    profileNoBio: 'Ainda sem biografia.', winsLabel: 'VITÓRIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PEDRINHAS', profileRankNote: 'As estatísticas ranqueadas serão contabilizadas quando as partidas online reais estiverem ativadas.', editProfile: 'Editar perfil', biography: 'Biografia', bioPlaceholder: 'Conte um pouco sobre você...', avatarLabel: 'Avatar',
     profile: 'Seu perfil', rules: 'Regras', quit: 'Sair', back: 'Voltar', language: 'Idioma',
     homeTitle: 'Seja o primeiro a conseguir 10 pedrinhas',
     vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra outro jogador',
@@ -1002,6 +1003,7 @@ const T = {
     story_paras: STORY_PT
   },
   en: {
+    profileNoBio: 'No biography yet.', winsLabel: 'WINS', lossesLabel: 'LOSSES', pebblesLabel: 'PEBBLES', profileRankNote: 'Ranked statistics will be recorded when real online matches are enabled.', editProfile: 'Edit profile', biography: 'Biography', bioPlaceholder: 'Tell a little about yourself...', avatarLabel: 'Avatar',
     profile: 'Your profile', rules: 'Rules', quit: 'Quit', back: 'Back', language: 'Language',
     homeTitle: 'Be the first to collect 10 pebbles',
     vsBot: 'Play against a bot (not ranked)', vsPlayer: 'Play against a player',
@@ -1054,6 +1056,7 @@ const T = {
     story_paras: STORY_EN
   },
   es: {
+    profileNoBio: 'Sin biografía todavía.', winsLabel: 'VICTORIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PIEDRITAS', profileRankNote: 'Las estadísticas clasificatorias se registrarán cuando estén activas las partidas en línea reales.', editProfile: 'Editar perfil', biography: 'Biografía', bioPlaceholder: 'Cuéntanos un poco sobre ti...', avatarLabel: 'Avatar',
     profile: 'Tu perfil', rules: 'Reglas', quit: 'Salir', back: 'Volver', language: 'Idioma',
     homeTitle: 'Sé el primero en reunir 10 piedritas',
     vsBot: 'Jugar contra un bot (sin ranking)', vsPlayer: 'Jugar contra un jugador',
@@ -1260,6 +1263,16 @@ const CARD_IMG = {
   5: 'https://i.ibb.co/Mk3TxFpr/405-Sem-T-tulo-20261212153709.png',
   6: 'https://i.ibb.co/ShC9Vbx/406-Sem-T-tulo-20261212153730.png',
   7: 'https://i.ibb.co/kZqYtF7/407-Sem-T-tulo-20261212153745.png'
+  it: {
+    profileNoBio: 'Nessuna biografia per ora.', winsLabel: 'VITTORIE', lossesLabel: 'SCONFITTE', pebblesLabel: 'PIETRUZZE', profileRankNote: 'Le statistiche della classifica verranno registrate quando saranno attive le vere partite online.', editProfile: 'Modifica profilo', biography: 'Biografia', bioPlaceholder: 'Raccontaci qualcosa di te...', avatarLabel: 'Avatar'
+  },
+  ja: {
+    profileNoBio: 'まだ自己紹介はありません。', winsLabel: '勝利', lossesLabel: '敗北', pebblesLabel: '小石', profileRankNote: '実際のオンライン対戦が利用可能になると、ランキングの統計が記録されます。', editProfile: 'プロフィールを編集', biography: '自己紹介', bioPlaceholder: 'あなたについて少し教えてください…', avatarLabel: 'アバター'
+  },
+  ru: {
+    profileNoBio: 'Биография пока отсутствует.', winsLabel: 'ПОБЕДЫ', lossesLabel: 'ПОРАЖЕНИЯ', pebblesLabel: 'КАМЕШКИ', profileRankNote: 'Статистика рейтинга будет записываться, когда станут доступны настоящие онлайн-матчи.', editProfile: 'Изменить профиль', biography: 'Биография', bioPlaceholder: 'Расскажите немного о себе...', avatarLabel: 'Аватар'
+  }
+
 };
 const MAP_SRC = 'https://i.postimg.cc/SQwC961J/431-Sem-Titulo-20261210185021.jpg';
 const RANK_DEMO = [14210377, 13520411, 13204582, 13091239, 13045944, 12566371, 10954067];
@@ -1371,21 +1384,21 @@ function profileView() {
     return '<section class="panel profile-page">' +
       '<div class="profile-card">' +
         '<div class="profile-top">' +
-          '<div class="profile-avatar" aria-label="Avatar">' + '<span>✧</span>' + '</div>' +
+          '<div class="profile-avatar" aria-label="' + esc(t('avatarLabel')) + '">' + '<span>✧</span>' + '</div>' +
           '<div class="profile-identity"><h1>' + esc(p.name) + '</h1>' +
             '<div class="profile-country"><span class="profile-flag">' + flagEmoji(p.country) + '</span><span>' + esc(countryName(p.country)) + '</span></div>' +
-            '<p class="profile-bio">' + esc(p.bio || (ui.lang === 'en' ? 'No biography yet.' : ui.lang === 'es' ? 'Sin biografía todavía.' : 'Ainda sem biografia.')) + '</p>' +
+            '<p class="profile-bio">' + esc(p.bio || t('profileNoBio')) + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="profile-divider"><span>❧</span></div>' +
         '<div class="profile-stats">' +
-          '<div class="profile-stat"><small>' + (ui.lang === 'en' ? 'WINS' : ui.lang === 'es' ? 'VICTORIAS' : 'VITÓRIAS') + '</small><strong>' + Number(stats.wins || 0) + '</strong><i>♛</i></div>' +
-          '<div class="profile-stat"><small>' + (ui.lang === 'en' ? 'LOSSES' : ui.lang === 'es' ? 'DERROTAS' : 'DERROTAS') + '</small><strong>' + Number(stats.losses || 0) + '</strong><i>⚔</i></div>' +
-          '<div class="profile-stat"><small>' + (ui.lang === 'en' ? 'PEBBLES' : ui.lang === 'es' ? 'PIEDRITAS' : 'PEDRINHAS') + '</small><strong>' + Number(stats.pebbles || 0) + '</strong><i>◆</i></div>' +
+          '<div class="profile-stat"><small>' + t('winsLabel') + '</small><strong>' + Number(stats.wins || 0) + '</strong><i>♛</i></div>' +
+          '<div class="profile-stat"><small>' + t('lossesLabel') + '</small><strong>' + Number(stats.losses || 0) + '</strong><i>⚔</i></div>' +
+          '<div class="profile-stat"><small>' + t('pebblesLabel') + '</small><strong>' + Number(stats.pebbles || 0) + '</strong><i>◆</i></div>' +
         '</div>' +
-        '<p class="profile-note">' + (ui.lang === 'en' ? 'Ranked statistics will be recorded when real online matches are enabled.' : ui.lang === 'es' ? 'Las estadísticas clasificatorias se registrarán cuando estén activas las partidas en línea reales.' : 'As estatísticas ranqueadas serão contabilizadas quando as partidas online reais estiverem ativadas.') + '</p>' +
+        '<p class="profile-note">' + t('profileRankNote') + '</p>' +
       '</div>' +
-      '<div class="row profile-actions"><button class="btn" type="button" data-act="editProfile">' + (ui.lang === 'en' ? 'Edit profile' : ui.lang === 'es' ? 'Editar perfil' : 'Editar perfil') + '</button>' + backBtn() + '</div>' +
+      '<div class="row profile-actions"><button class="btn" type="button" data-act="editProfile">' + t('editProfile') + '</button>' + backBtn() + '</div>' +
       '</section>';
   }
   const opts = countryList().map(c => '<option value="' + c.code + '"' + (c.code === p.country ? ' selected' : '') + '>' + esc(flagEmoji(c.code) + ' ' + c.name) + '</option>').join('');
@@ -1395,7 +1408,7 @@ function profileView() {
     '<form class="form" data-form="profile" novalidate>' +
     '<label for="pname">' + esc(t('userLabel')) + '<input id="pname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(p.name) + '"><span class="hint">' + esc(t('userHint')) + '</span></label>' +
     '<label for="pcountry">' + esc(t('countryLabel')) + '<select id="pcountry"><option value="">' + esc(t('countryPick')) + '</option>' + opts + '</select></label>' +
-    '<label for="pbio">' + (ui.lang === 'en' ? 'Biography' : ui.lang === 'es' ? 'Biografía' : 'Biografia') + '<textarea id="pbio" maxlength="120" rows="3" placeholder="' + (ui.lang === 'en' ? 'Tell a little about yourself...' : ui.lang === 'es' ? 'Cuéntanos un poco sobre ti...' : 'Conte um pouco sobre você...') + '">' + esc(p.bio || '') + '</textarea></label>' +
+    '<label for="pbio">' + t('biography') + '<textarea id="pbio" maxlength="120" rows="3" placeholder="' + t('bioPlaceholder') + '">' + esc(p.bio || '') + '</textarea></label>' +
     (ui.err ? '<p class="err" role="alert">' + esc(ui.err) + '</p>' : '') +
     '<p class="note">' + esc(t('profNote')) + '</p>' +
     '<div class="row"><button class="btn" type="submit">' + esc(t('save')) + '</button>' + backBtn() + '</div></form></div></section>';
