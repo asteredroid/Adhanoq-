@@ -1964,7 +1964,7 @@ $app.addEventListener('submit', async e => {
 });
 
 (function () {
-  function start(data) {
+  async function start(data) {
     ui.lang = loadLang();
     ui.profile = loadProfile();
     const { data: sessionData } = await supabaseClient.auth.getSession();
