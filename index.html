@@ -1294,8 +1294,9 @@ function applyOnlineAction(a) {
   if(!state||state.mode!=='online'||!a) return;
   if(a.kind==='duel'&&state.phase==='turn'&&a.actor===state.starter) chooseDuel();
   else if(a.kind==='bet'&&state.phase==='turn'&&a.actor===state.starter&&['gt','lt'].includes(a.dir)) chooseBet(a.dir);
+  else if(a.kind==='swap'&&state.phase==='react'&&a.actor===1-state.bet.by&&a.swap===false) revealNow();
+  else if(a.kind==='swap'&&['react','swapPick'].includes(state.phase)&&a.actor===1-state.bet.by&&a.swap===true&&Number.isInteger(a.index)&&a.index>=0&&a.index<3&&state.score[a.actor]>=1) confirmSwap(a.index);
   else if(a.kind==='reveal'&&state.phase==='react'&&a.actor===1-state.bet.by) revealNow();
-  else if(a.kind==='swap'&&['react','swapPick'].includes(state.phase)&&a.actor===1-state.bet.by&&Number.isInteger(a.index)&&a.index>=0&&a.index<3&&state.score[a.actor]>=1) confirmSwap(a.index);
   else if(a.kind==='next'&&state.phase==='reveal'&&a.actor===0) afterReveal();
   else if(a.kind==='restart'&&state.phase==='end'&&a.actor===0){const old=state;newGame(old.names,null,'online',{opp:old.opp,profiles:old.profiles,chat:[]});}
   else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state.phase='end';}
@@ -1954,7 +1955,8 @@ $app.addEventListener('click', e => {
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
       else if (ui.screen === 'rules') { const destination = ui.rulesFrom || 'home'; ui.rulesFrom = 'home'; go(destination); }
       else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
-      else if (ui.screen === 'local' || ui.screen === 'onlineIntro' || ui.screen === 'friends') { go('versus'); }
+      else if (ui.screen === 'onlineIntro') { leaveOnlineRoom(); go('versus'); }
+      else if (ui.screen === 'local' || ui.screen === 'friends') { go('versus'); }
       else { go('home'); }
       break;
     case 'askQuit': ui.quitAsk = true; render(); toTop(); break;
@@ -1967,7 +1969,7 @@ $app.addEventListener('click', e => {
     case 'ready': if(s.mode==='online')break; s.phase=(s.phase==='handoffTurn')?'turn':'react';render();toTop();break;
     case 'duel': if(s.mode==='online'){sendOnlineAction('duel');break;} chooseDuel();render();toTop();break;
     case 'bet': if(s.mode==='online'){sendOnlineAction('bet',{dir:el.dataset.dir});break;} chooseBet(el.dataset.dir);render();toTop();break;
-    case 'reveal': if(s.mode==='online'){sendOnlineAction('reveal');break;} revealNow();render();toTop();break;
+    case 'reveal': if(s.mode==='online'){sendOnlineAction('swap',{swap:false});break;} revealNow();render();toTop();break;
     case 'swap': if(s.mode==='online'&&onlineSession.player!==1-s.bet.by)break; startSwap();render();toTop();break;
     case 'pick': {
       s.pick = Number(el.dataset.i); render(false);
@@ -1975,7 +1977,7 @@ $app.addEventListener('click', e => {
       if (again) again.focus();
       break;
     }
-    case 'confirmSwap': if(s.pick!==null){if(s.mode==='online')sendOnlineAction('swap',{index:s.pick});else{confirmSwap(s.pick);render();toTop();}} break;
+    case 'confirmSwap': if(s.pick!==null){if(s.mode==='online')sendOnlineAction('swap',{swap:true,index:s.pick});else{confirmSwap(s.pick);render();toTop();}} break;
     case 'backSwap': s.phase = 'react'; s.pick = null; render(); break;
     case 'next': if(s.mode==='online'){sendOnlineAction('next');break;} afterReveal();render();toTop();break;
     case 'again': if(s.mode==='online'){sendOnlineAction('restart');break;} newGame(s.names,s.bot,s.mode);render();toTop();break;
