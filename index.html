@@ -170,6 +170,13 @@
   .confirm { display: grid; gap: 0.8rem; padding: 1rem; border: 3px solid var(--ink); border-radius: 14px; background: var(--gold-soft); }
   .confirm p { font-weight: 600; }
 
+  /* Amigos */
+  .friend-list { display:grid; gap:.65rem; }
+  .friend-card { display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.75rem; border:2px solid var(--line); border-radius:12px; background:var(--glass); min-width:0; }
+  .friend-card > div { min-width:0; display:grid; }
+  .friend-card strong { overflow-wrap:anywhere; }
+  .friend-card small { color:var(--ink-soft); }
+  .friend-empty { padding:.8rem; border:1px dashed var(--line); border-radius:12px; color:var(--ink-soft); }
   /* Chat */
   .chat { display: grid; gap: 0.6rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); padding: 0.8rem; min-width: 0; }
   .chat-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; font-size: 0.9rem; }
@@ -950,7 +957,7 @@ const T = {
     homeTitle: 'Seja o primeiro a conseguir 10 pedrinhas',
     vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra outro jogador',
     ranking: 'Ranking', story: 'Conheça a história de Adhanom',
-    challenge: 'Jogar contra outro jogador', playOnline: 'Jogar online', playOffline: 'Jogar off-line não ranqueado', playFriends: 'Jogar com amigos não ranqueado', friendTitle: 'Jogar com amigos', friendNote: 'Adicione amigos pelo nome de usuário único e convide-os para uma sala privada. Essa função ainda precisa de conexão com um servidor e não está ativa.', friendUser: 'Nome de usuário do amigo', friendFollow: 'Adicionar amigo',
+    challenge: 'Jogar contra outro jogador', playOnline: 'Jogar online', playOffline: 'Jogar off-line não ranqueado', playFriends: 'Jogar com amigos não ranqueado', friendTitle: 'Jogar com amigos', friendNote: 'Procure pessoas pelo nome de usuário e envie pedidos de amizade. Os dois precisam ter uma conta e um perfil no Adhanoq.', friendUser: 'Nome de usuário do amigo', friendFollow: 'Enviar pedido', friendRequestsTitle: 'Pedidos recebidos', friendSentTitle: 'Pedidos enviados', friendListTitle: 'Seus amigos', friendAccept: 'Aceitar', friendReject: 'Recusar', friendLoading: 'Carregando amigos...', friendNoFriends: 'Você ainda não adicionou amigos.', friendNoRequests: 'Nenhum pedido recebido.', friendNoSent: 'Nenhum pedido enviado.', friendNeedAccount: 'Entre na sua conta e crie seu perfil para adicionar amigos.', friendFindSelf: 'Você não pode adicionar a si mesmo.', friendNotFound: 'Não encontrei esse nome de usuário.', friendAlready: 'Vocês já são amigos.', friendPending: 'Já existe um pedido de amizade entre vocês.', friendSent: 'Pedido de amizade enviado!', friendFailed: 'Não foi possível enviar o pedido. Tente novamente.', friendAccepted: 'Pedido aceito!', friendRejected: 'Pedido recusado.', friendActionFailed: 'Não foi possível atualizar o pedido.' ,
     localTitle: 'No mesmo celular', p1: 'Jogador 1', p2: 'Jogador 2', start: 'Começar',
     you: 'Você', botName: 'Bot',
     profTitle: 'Criar perfil', profEditTitle: 'Seu perfil', profWhy: 'Crie um perfil para jogar contra outras pessoas.',
@@ -1003,7 +1010,7 @@ const T = {
     homeTitle: 'Be the first to collect 10 pebbles',
     vsBot: 'Play against a bot (not ranked)', vsPlayer: 'Play against a player',
     ranking: 'Ranking', story: 'Discover the story of Adhanom',
-    challenge: 'Play against another player', playOnline: 'Play online', playOffline: 'Play offline — unranked', playFriends: 'Play with friends — unranked', friendTitle: 'Play with friends', friendNote: 'Add friends by their unique username and invite them to a private room. This feature still needs a server connection and is not active yet.', friendUser: 'Friend’s username', friendFollow: 'Add friend',
+    challenge: 'Play against another player', playOnline: 'Play online', playOffline: 'Play offline — unranked', playFriends: 'Play with friends — unranked', friendTitle: 'Play with friends', friendNote: 'Find people by username and send friend requests. Both players need an Adhanoq account and profile.', friendUser: 'Friend’s username', friendFollow: 'Send request', friendRequestsTitle: 'Received requests', friendSentTitle: 'Sent requests', friendListTitle: 'Your friends', friendAccept: 'Accept', friendReject: 'Decline', friendLoading: 'Loading friends...', friendNoFriends: 'You have not added any friends yet.', friendNoRequests: 'No received requests.', friendNoSent: 'No sent requests.', friendNeedAccount: 'Sign in and create your profile to add friends.', friendFindSelf: 'You cannot add yourself.', friendNotFound: 'That username was not found.', friendAlready: 'You are already friends.', friendPending: 'A friend request already exists between you.', friendSent: 'Friend request sent!', friendFailed: 'Could not send the request. Please try again.', friendAccepted: 'Request accepted!', friendRejected: 'Request declined.', friendActionFailed: 'Could not update the request.',
     localTitle: 'On the same phone', p1: 'Player 1', p2: 'Player 2', start: 'Start',
     you: 'You', botName: 'Bot',
     profTitle: 'Create profile', profEditTitle: 'Your profile', profWhy: 'Create a profile to play against other people.',
@@ -1056,7 +1063,7 @@ const T = {
     homeTitle: 'Sé el primero en reunir 10 piedritas',
     vsBot: 'Jugar contra un bot (sin ranking)', vsPlayer: 'Jugar contra un jugador',
     ranking: 'Ranking', story: 'Conoce la historia de Adhanom',
-    challenge: 'Jugar contra otro jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión — sin ranking', playFriends: 'Jugar con amigos — sin ranking', friendTitle: 'Jugar con amigos', friendNote: 'Añade amigos por su nombre de usuario único e invítalos a una sala privada. Esta función todavía necesita conexión con un servidor y no está activa.', friendUser: 'Nombre de usuario del amigo', friendFollow: 'Añadir amigo',
+    challenge: 'Jugar contra otro jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión — sin ranking', playFriends: 'Jugar con amigos — sin ranking', friendTitle: 'Jugar con amigos', friendNote: 'Busca personas por nombre de usuario y envía solicitudes de amistad. Ambos necesitan una cuenta y un perfil de Adhanoq.', friendUser: 'Nombre de usuario del amigo', friendFollow: 'Enviar solicitud', friendRequestsTitle: 'Solicitudes recibidas', friendSentTitle: 'Solicitudes enviadas', friendListTitle: 'Tus amigos', friendAccept: 'Aceptar', friendReject: 'Rechazar', friendLoading: 'Cargando amigos...', friendNoFriends: 'Todavía no has añadido amigos.', friendNoRequests: 'No hay solicitudes recibidas.', friendNoSent: 'No hay solicitudes enviadas.', friendNeedAccount: 'Inicia sesión y crea tu perfil para añadir amigos.', friendFindSelf: 'No puedes agregarte a ti mismo.', friendNotFound: 'No se encontró ese nombre de usuario.', friendAlready: 'Ya son amigos.', friendPending: 'Ya existe una solicitud entre ustedes.', friendSent: '¡Solicitud de amistad enviada!', friendFailed: 'No se pudo enviar la solicitud.', friendAccepted: '¡Solicitud aceptada!', friendRejected: 'Solicitud rechazada.', friendActionFailed: 'No se pudo actualizar la solicitud.',
     localTitle: 'En el mismo celular', p1: 'Jugador 1', p2: 'Jugador 2', start: 'Empezar',
     you: 'Tú', botName: 'Bot',
     profTitle: 'Crear perfil', profEditTitle: 'Tu perfil', profWhy: 'Crea un perfil para jugar contra otras personas.',
@@ -1272,7 +1279,7 @@ const supabaseUrl = 'https://cmdmnhuugvztyfrzmkxk.supabase.co';
 const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
 const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 const supabaseClient = sbClient;
-const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false };
+const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false, friendRequests: [], friendLoading: false, friendBusy: false, friendError: '' };
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
 let globalPresenceChannel = null;
 const GLOBAL_PRESENCE_KEY = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2);
@@ -1560,12 +1567,131 @@ function versusView() {
     '<button class="opt" data-act="goFriends">' + esc(t('playFriends')) + '</button></div>' +
     '<div class="row">' + backBtn() + '</div></main>';
 }
+async function loadFriends() {
+  if (!ui.authUser) return;
+  ui.friendLoading = true;
+  ui.friendError = '';
+  if (ui.screen === 'friends') render(false);
+  const me = ui.authUser.id;
+  const { data, error } = await supabaseClient.from('friend_requests')
+    .select('id,requester_id,addressee_id,status,created_at')
+    .or('requester_id.eq.' + me + ',addressee_id.eq.' + me)
+    .order('created_at', { ascending: false });
+  if (error) {
+    ui.friendError = 'Não foi possível carregar seus amigos: ' + (error.message || '');
+    ui.friendRequests = [];
+    ui.friendLoading = false;
+    if (ui.screen === 'friends') render(false);
+    return;
+  }
+  const rows = data || [];
+  const ids = [...new Set(rows.map(row => row.requester_id === me ? row.addressee_id : row.requester_id))];
+  let people = [];
+  if (ids.length) {
+    const result = await supabaseClient.from('profiles').select('id,username,country').in('id', ids);
+    if (result.error) ui.friendError = 'Não foi possível carregar os perfis dos amigos.';
+    else people = result.data || [];
+  }
+  const byId = Object.fromEntries(people.map(person => [person.id, person]));
+  ui.friendRequests = rows.map(row => ({
+    ...row,
+    other: byId[row.requester_id === me ? row.addressee_id : row.requester_id] || { username: 'Jogador', country: '' }
+  }));
+  ui.friendLoading = false;
+  if (ui.screen === 'friends') render(false);
+}
+async function addFriendByUsername(username) {
+  if (!ui.authUser || !ui.profile) {
+    ui.friendError = t('friendNeedAccount');
+    render(false);
+    return;
+  }
+  const name = String(username || '').trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+    ui.friendError = 'Use um nome de usuário válido (3 a 16 letras, números ou _).';
+    render(false);
+    return;
+  }
+  if (name.toLowerCase() === String(ui.profile.name || '').toLowerCase()) {
+    ui.friendError = t('friendFindSelf');
+    render(false);
+    return;
+  }
+  ui.friendBusy = true;
+  ui.friendError = '';
+  render(false);
+  const { data: target, error: findError } = await supabaseClient.from('profiles')
+    .select('id,username')
+    .ilike('username', name.replace(/[\\%_]/g, '\\$&'))
+    .maybeSingle();
+  if (findError || !target) {
+    ui.friendError = findError ? t('friendFailed') : t('friendNotFound');
+    ui.friendBusy = false;
+    render(false);
+    return;
+  }
+  const me = ui.authUser.id;
+  const { data: existing, error: checkError } = await supabaseClient.from('friend_requests')
+    .select('id,requester_id,addressee_id,status')
+    .or('requester_id.eq.' + me + ',addressee_id.eq.' + me);
+  if (checkError) {
+    ui.friendError = t('friendFailed');
+    ui.friendBusy = false;
+    render(false);
+    return;
+  }
+  const pair = (existing || []).find(row =>
+    (row.requester_id === me && row.addressee_id === target.id) ||
+    (row.requester_id === target.id && row.addressee_id === me)
+  );
+  if (pair) {
+    ui.friendError = pair.status === 'accepted' ? t('friendAlready') : t('friendPending');
+    ui.friendBusy = false;
+    await loadFriends();
+    return;
+  }
+  const { error: insertError } = await supabaseClient.from('friend_requests')
+    .insert({ requester_id: me, addressee_id: target.id, status: 'pending' });
+  ui.friendBusy = false;
+  if (insertError) ui.friendError = insertError.code === '23505' ? t('friendPending') : t('friendFailed');
+  else ui.toast = t('friendSent');
+  await loadFriends();
+  if (ui.screen === 'friends') render(false);
+}
+async function respondFriendRequest(id, status) {
+  if (!ui.authUser) return;
+  const { error } = await supabaseClient.from('friend_requests')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', id).eq('addressee_id', ui.authUser.id).eq('status', 'pending');
+  if (error) {
+    ui.friendError = t('friendActionFailed');
+  } else {
+    ui.toast = status === 'accepted' ? t('friendAccepted') : t('friendRejected');
+    ui.friendError = '';
+  }
+  await loadFriends();
+  if (ui.screen === 'friends') render(false);
+}
 function friendsView() {
+  if (!ui.authUser || !ui.profile) {
+    return '<section class="panel"><h2>' + esc(t('friendTitle')) + '</h2><p class="banner">' + esc(t('friendNeedAccount')) + '</p><button class="btn wide" type="button" data-act="profile">Entrar / criar conta</button><div class="row">' + backBtn() + '</div></section>';
+  }
+  const rows = ui.friendRequests || [];
+  const accepted = rows.filter(row => row.status === 'accepted');
+  const received = rows.filter(row => row.status === 'pending' && row.addressee_id === ui.authUser.id);
+  const sent = rows.filter(row => row.status === 'pending' && row.requester_id === ui.authUser.id);
+  const personCard = row => '<article class="friend-card"><div><strong>' + esc(row.other.username) + '</strong><small>' + esc(countryName((row.other.country || '').trim())) + '</small></div></article>';
+  const requestCard = row => '<article class="friend-card"><div><strong>' + esc(row.other.username) + '</strong><small>' + esc(countryName((row.other.country || '').trim())) + '</small></div><div class="row"><button class="btn small" type="button" data-act="acceptFriend" data-id="' + esc(row.id) + '">' + esc(t('friendAccept')) + '</button><button class="btn ghost small" type="button" data-act="rejectFriend" data-id="' + esc(row.id) + '">' + esc(t('friendReject')) + '</button></div></article>';
   return '<section class="panel"><h2>' + esc(t('friendTitle')) + '</h2>' +
     '<p class="banner">' + esc(t('friendNote')) + '</p>' +
     '<form class="form" data-form="friend"><label for="friendname">' + esc(t('friendUser')) +
     '<input id="friendname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: sahara_queen"></label>' +
-    '<button class="btn" type="submit" disabled>' + esc(t('friendFollow')) + '</button></form>' +
+    '<button class="btn" type="submit"' + (ui.friendBusy ? ' disabled' : '') + '>' + esc(t('friendFollow')) + '</button></form>' +
+    (ui.friendError ? '<p class="err" role="alert">' + esc(ui.friendError) + '</p>' : '') +
+    (ui.friendLoading ? '<p class="note">' + esc(t('friendLoading')) + '</p>' : '') +
+    '<section class="panel"><h3>' + esc(t('friendRequestsTitle')) + '</h3><div class="friend-list">' + (received.length ? received.map(requestCard).join('') : '<p class="friend-empty">' + esc(t('friendNoRequests')) + '</p>') + '</div></section>' +
+    '<section class="panel"><h3>' + esc(t('friendListTitle')) + '</h3><div class="friend-list">' + (accepted.length ? accepted.map(personCard).join('') : '<p class="friend-empty">' + esc(t('friendNoFriends')) + '</p>') + '</div></section>' +
+    '<section class="panel"><h3>' + esc(t('friendSentTitle')) + '</h3><div class="friend-list">' + (sent.length ? sent.map(personCard).join('') : '<p class="friend-empty">' + esc(t('friendNoSent')) + '</p>') + '</div></section>' +
     '<div class="row">' + backBtn() + '</div></section>';
 }
 function localView() {
@@ -2025,12 +2151,14 @@ $app.addEventListener('click', e => {
     case 'goBot': startBotGame(); break;
     case 'goVersus': go('versus'); break;
     case 'goLocal': go('local'); break;
-    case 'goFriends': go('friends'); break;
+    case 'goFriends': go('friends'); loadFriends(); break;
     case 'goOnline':
       if (ui.profile) go('onlineIntro');
       else { ui.afterProfile = 'online'; ui.profileFrom = 'versus'; go('profile'); }
       break;
     case 'profile': ui.profileFrom = ui.screen; ui.afterProfile = ''; ui.profileEditing = false; ui.authError = ''; go('profile'); break;
+    case 'acceptFriend': respondFriendRequest(el.dataset.id, 'accepted'); break;
+    case 'rejectFriend': respondFriendRequest(el.dataset.id, 'rejected'); break;
     case 'forgotPassword': {
       const email = (document.getElementById('auth-email')?.value || document.getElementById('auth-email-new')?.value || '').trim();
       if (!email) { ui.authError = 'Digite seu e-mail primeiro.'; render(); break; }
@@ -2138,6 +2266,9 @@ $app.addEventListener('submit', async e => {
     ui.profileFrom = 'home'; ui.afterProfile = ''; go('profile');
     if (!ui.profile) { ui.toast = 'Conta conectada! Agora escolha seu nome e país.'; render(); }
     return;
+  } else if (f === 'friend') {
+    const username = document.getElementById('friendname')?.value || '';
+    await addFriendByUsername(username);
   } else if (f === 'chat') {
     const inp = document.getElementById('chatin');
     const text = ((inp && inp.value) || '').trim().slice(0, 140);
@@ -2164,7 +2295,7 @@ $app.addEventListener('submit', async e => {
     if (saveError) { ui.err = saveError.message || 'Não foi possível salvar o perfil.'; render(); return; }
     ui.profile = { ...previous, name, country, bio, stats: previous.stats || { wins: 0, losses: 0, pebbles: 0 } }; saveProfile(ui.profile); ui.err = ''; ui.profileEditing = false;
     if (ui.afterProfile === 'online') { ui.afterProfile = ''; go('onlineIntro'); }
-    else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); }
+    else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); if (back === 'friends') loadFriends(); }
   }
 });
 
