@@ -1816,16 +1816,16 @@ function stageView() {
   return '';
 }
 function quitView() {
-  const s = state, solo = s.mode !== 'local';
-  const winner = solo ? esc(s.names[1]) : '';
+  const s=state,solo=s.mode!=='local';
+  const winner=solo?esc(s.names[s.mode==='online'&&onlineSession.player===1?0:1]):'';
   return '<section class="confirm" role="alertdialog" aria-label="' + esc(t('quit')) + '"><p>' + (solo ? t('quitAsk', { name: winner }) : esc(t('quitAskLocal'))) + '</p>' +
     '<div class="row"><button class="btn" data-act="quitYes">' + esc(t('quitYes')) + '</button><button class="btn ghost" data-act="quitNo">' + esc(t('quitNo')) + '</button></div></section>';
 }
 function chatView() {
-  const o = state.opp, me = ui.profile;
-  const meIndex=state.mode==='online'?onlineSession.player:0;
-  const label=i=>{const p=state.profiles&&state.profiles[i];if(p)return esc(p.name)+' | '+esc(countryName(p.country));return i===meIndex?(me?esc(me.name)+' | '+esc(countryName(me.country)):esc(t('you'))):esc(o.name)+' | '+esc(countryName(o.country));};
-  return '<section class="chat" aria-label="' + esc(t('chat')) + '"><div class="chat-head"><strong>' + esc(t('chat')) + '</strong><span>' + esc(o.name) + ' | ' + esc(countryName(o.country)) + '</span></div>' +
+  const o=state.opp,me=ui.profile,meIndex=state.mode==='online'?onlineSession.player:0;
+  const opponent=state.profiles&&state.profiles[1-meIndex]?state.profiles[1-meIndex]:o;
+  const label=i=>{const p=state.profiles&&state.profiles[i];if(p)return esc(p.name)+' | '+esc(countryName(p.country));return i===meIndex?(me?esc(me.name)+' | '+esc(countryName(me.country)):esc(t('you'))):esc(opponent.name)+' | '+esc(countryName(opponent.country));};
+  return '<section class="chat" aria-label="' + esc(t('chat')) + '"><div class="chat-head"><strong>' + esc(t('chat')) + '</strong><span>' + esc(opponent.name) + ' | ' + esc(countryName(opponent.country)) + '</span></div>' +
     '<div class="chat-log" id="chatlog" role="log" aria-live="polite">' +
     state.chat.map(m => '<p class="msg ' + (m.who === meIndex ? 'me' : 'them') + '"><span class="who">' + label(m.who) + '</span>' + esc(m.text) + '</p>').join('') + '</div>' +
     '<form class="chat-form" data-form="chat"><label class="sr" for="chatin">' + esc(t('chatPlaceholder')) + '</label>' +
