@@ -1265,17 +1265,17 @@ const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill
 const CC = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 
 const $app = document.getElementById('app');
-const supabaseClient = window.supabase.createClient(
-  'https://cmdmnhuugvztyfrzmkxk.supabase.co',
-  'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd'
-);
+const supabaseUrl = 'https://cmdmnhuugvztyfrzmkxk.supabase.co';
+const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
+const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+const supabaseClient = sbClient;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '' };
-const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false };
+const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false };
 function makeRoomCode() { const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=chars[Math.floor(Math.random()*chars.length)]; return c; }
 function onlinePlayersFromPresence() {
   if(!onlineSession.channel) return [];
   return Object.entries(onlineSession.channel.presenceState()).flatMap(([key,es])=>(es||[]).map(e=>({...e,presenceKey:key})))
-    .sort((a,b)=>(a.joined_at||0)-(b.joined_at||0)||String(a.session_id||a.presenceKey).localeCompare(String(b.session_id||b.presenceKey)));
+    .sort((a,b)=>Number(!!b.is_host)-Number(!!a.is_host)||(a.joined_at||0)-(b.joined_at||0)||String(a.session_id||a.presenceKey).localeCompare(String(b.session_id||b.presenceKey)));
 }
 async function sendOnlineEvent(event,payload) {
   if(!onlineSession.channel) return false;
@@ -1326,7 +1326,7 @@ async function connectOnlineRoom(roomCode,createRoom) {
   if(onlineSession.channel) await leaveOnlineRoom();
   const code=String(roomCode||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!/^[A-Z0-9]{6}$/.test(code)){ui.toast='O código da sala precisa ter 6 caracteres.';render();return;}
-  state=null;onlineSession.room=code;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;
+  state=null;onlineSession.room=code;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=!!createRoom;
   onlineSession.sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
   const ch=supabaseClient.channel('adhanoq-'+code,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
   onlineSession.channel=ch;
@@ -1355,14 +1355,14 @@ async function connectOnlineRoom(roomCode,createRoom) {
     })
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
-        await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now()});
+        await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
         ui.screen='onlineIntro';ui.toast=createRoom?'Sala '+code+' criada. Envie esse código ao seu amigo.':'Conectado à sala '+code+'.';render();
       }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ui.toast='Não foi possível conectar à sala. Verifique o Realtime do Supabase e tente novamente.';render();}
     });
 }
 async function leaveOnlineRoom() {
   const ch=onlineSession.channel;onlineSession.channel=null;onlineSession.room=null;onlineSession.player=null;
-  onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;
+  onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=false;
   if(ch)await supabaseClient.removeChannel(ch);
 }
 
