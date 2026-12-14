@@ -492,7 +492,7 @@
     box-shadow:inset 0 0 0 2px rgb(255 245 207 / .6),0 4px 10px rgb(85 43 12 / .2);
   }
   .profile-identity { min-width:0; display:flex; flex-direction:column; gap:7px; }
-  .profile-identity h1 { margin:0; color:#593015; font:400 clamp(1.8rem,7vw,2.6rem)/1.02 var(--font-display); overflow-wrap:anywhere; }
+  .profile-identity h1 { margin:0; color:#593015; font:400 clamp(1.25rem,5vw,1.8rem)/1.12 var(--font-display); overflow-wrap:anywhere; min-width:0; }
   .profile-country { display:flex; align-items:center; gap:7px; font-weight:700; color:#85501F; }
   .profile-flag { font-size:1.55rem; line-height:1; }
   .profile-bio { margin:8px 0 0; font:400 clamp(.88rem,3.4vw,1.05rem)/1.4 var(--font-body); color:#70451F; overflow-wrap:anywhere; }
@@ -677,7 +677,6 @@
 </style>
 
 <div id="app"></div>
-<div class="global-online-indicator" aria-label="Indicador de jogadores online"><i></i><span>0 ONLINE</span></div>
 <button type="button" id="globalMusicToggle" class="global-music-toggle" aria-label="Tocar música" title="Tocar música">▶</button>
 <aside class="adhanom-mini-player is-collapsed" id="adhanomMiniPlayer" aria-label="Mini player de Adhanom">
   <div class="adhanom-mini-head">
@@ -1626,7 +1625,7 @@ function activeIdx() {
   }
 }
 function metaLine() {
-  return '<div class="meta-line"><p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p><span class="online-count" aria-label="0 jogadores online"><i></i>0 ONLINE</span></div>';
+  return '<div class="meta-line"><p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p></div>';
 }
 function boardView() {
   const a = activeIdx();
