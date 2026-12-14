@@ -740,7 +740,7 @@ function blank(names) {
   return {
     names: names.slice(), score: [0, 0], prev: [0, 0], delta: [0, 0], phase: '', round: 0, starter: 0,
     deck: [], discard: [], hands: [[], []], bet: null, swap: null, winner: null, tieAt10: false, pick: null,
-    bot: null, mode: 'local', opp: null, chat: []
+    bot: null, mode: 'local', opp: null, chat: [], isRanked: false
   };
 }
 function draw() {
@@ -1269,8 +1269,10 @@ const supabaseUrl = 'https://cmdmnhuugvztyfrzmkxk.supabase.co';
 const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
 const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 const supabaseClient = sbClient;
-const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '' };
-const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false };
+const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false };
+const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
+let matchmakingTimer = null;
+let matchmakingBusy = false;
 function makeRoomCode() { const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=chars[Math.floor(Math.random()*chars.length)]; return c; }
 function onlinePlayersFromPresence() {
   if(!onlineSession.channel) return [];
@@ -1317,19 +1319,19 @@ async function startHostGame(players) {
   if(!guest){onlineSession.starting=false;return;}
   if(!state||state.mode!=='online'){
     const hp={name:ui.profile.name,country:ui.profile.country},gp={name:guest.name||'Convidado',country:guest.country||''};
-    newGame([hp.name,gp.name],null,'online',{opp:gp,profiles:[hp,gp],chat:[]});state.phase='turn';onlineSession.seq=0;go('game');
+    newGame([hp.name,gp.name],null,'online',{opp:gp,profiles:[hp,gp],chat:[],isRanked:!!onlineSession.ranked});state.phase='turn';onlineSession.seq=0;go('game');
   }
   await sendOnlineEvent('inicio',{room:onlineSession.room,state,profiles:state.profiles||[]});
   onlineSession.starting=false;render();
 }
-async function connectOnlineRoom(roomCode,createRoom) {
+async function connectOnlineRoom(roomId,isHost,ranked) {
   if(!ui.authUser||!ui.profile){ui.toast='Entre na sua conta e salve seu perfil antes de jogar online.';render();return;}
   if(onlineSession.channel) await leaveOnlineRoom();
-  const code=String(roomCode||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(!/^[A-Z0-9]{6}$/.test(code)){ui.toast='O código da sala precisa ter 6 caracteres.';render();return;}
-  state=null;onlineSession.room=code;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=!!createRoom;
+  const secretRoom=String(roomId||'');
+  if(!/^comp_[0-9a-f-]{36}$/i.test(secretRoom)){ui.toast='A sala competitiva recebida pelo servidor é inválida.';render();return;}
+  state=null;onlineSession.room=secretRoom;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=!!isHost;onlineSession.ranked=!!ranked;
   onlineSession.sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
-  const ch=supabaseClient.channel('adhanoq-'+code,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
+  const ch=supabaseClient.channel('adhanoq-'+secretRoom,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
   onlineSession.channel=ch;
   ch.on('broadcast',{event:'inicio'},({payload})=>{
       if(!payload||!payload.state||onlineSession.player!==1)return;
@@ -1352,19 +1354,61 @@ async function connectOnlineRoom(roomCode,createRoom) {
       if(players.length>2){ui.toast='Esta sala já está cheia. Cada partida aceita apenas 2 jogadores.';render();await leaveOnlineRoom();return;}
       if(players.length===2&&onlineSession.player===0)await startHostGame(players);
       else if(players.length===2&&onlineSession.player===1&&!state){await sendOnlineEvent('pedido_inicio',{room:onlineSession.room});ui.toast='Conectado! Aguardando o anfitrião iniciar a partida...';render();}
-      else if(players.length===1){ui.toast=createRoom?'Sala criada. Compartilhe o código '+code+' com seu amigo.':'Aguardando o outro jogador entrar na sala.';render();}
+      else if(players.length===1){ui.toast='Adversário encontrado. Preparando a partida…';render();}
     })
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
-        ui.screen='onlineIntro';ui.toast=createRoom?'Sala '+code+' criada. Envie esse código ao seu amigo.':'Conectado à sala '+code+'.';render();
+        ui.screen='onlineIntro';ui.toast='Pareamento confirmado. Conectando ao adversário…';render();
         await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
       }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ui.toast='Não foi possível conectar à sala. Verifique o Realtime do Supabase e tente novamente.';render();}
     });
 }
 async function leaveOnlineRoom() {
   const ch=onlineSession.channel;onlineSession.channel=null;onlineSession.room=null;onlineSession.player=null;
-  onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=false;
+  onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=false;onlineSession.ranked=false;
   if(ch)await supabaseClient.removeChannel(ch);
+}
+async function startGlobalMatchmaking() {
+  if(matchmakingBusy || ui.searching) return;
+  if(!ui.authUser || !ui.profile){ui.toast='Entre na sua conta e salve seu perfil antes de procurar uma partida.';render();return;}
+  matchmakingBusy=true;ui.searching=true;ui.toast='';render();
+  try {
+    const {data,error}=await supabaseClient.rpc('entrar_fila_mundial');
+    if(error) throw error;
+    const result=Array.isArray(data)?data[0]:data;
+    if(!result || !result.status || !result.sala_id) throw new Error('O Supabase não retornou o estado da fila.');
+    if(result.status==='matched') {
+      ui.searching=false;
+      await connectOnlineRoom(result.sala_id,Number(result.player_number)===0,true);
+      return;
+    }
+    if(result.status!=='esperando') throw new Error('Estado inesperado da fila.');
+    ui.searching=true;
+    matchmakingTimer=setInterval(async()=>{
+      if(!ui.searching || !ui.authUser) return;
+      const {data:row,error:pollError}=await supabaseClient.from('matchmaking_queue')
+        .select('status,sala_id,player_number').eq('user_id',ui.authUser.id).eq('status','matched').maybeSingle();
+      if(pollError){console.error('Falha ao consultar fila:',pollError);return;}
+      if(row && row.status==='matched'){
+        clearInterval(matchmakingTimer);matchmakingTimer=null;ui.searching=false;render();
+        await connectOnlineRoom(row.sala_id,Number(row.player_number)===0,true);
+      }
+    },1800);
+    ui.toast='Você entrou na fila mundial. Aguarde o pareamento automático.';render();
+  } catch(err) {
+    console.error('Erro no matchmaking:',err);
+    ui.searching=false;ui.toast='Não foi possível entrar na fila: '+(err.message||'verifique a configuração do Supabase.');render();
+  } finally { matchmakingBusy=false; }
+}
+async function cancelGlobalMatchmaking() {
+  clearInterval(matchmakingTimer);matchmakingTimer=null;ui.searching=false;
+  try {
+    if(ui.authUser) {
+      const {error}=await supabaseClient.rpc('cancelar_fila_mundial');
+      if(error) throw error;
+    }
+    await leaveOnlineRoom();ui.toast='Busca cancelada.';render();
+  } catch(err) { ui.toast='Não consegui cancelar a busca: '+(err.message||'tente novamente.');render(); }
 }
 
 function t(k, p) {
@@ -1541,10 +1585,11 @@ function profileView() {
 }
 function onlineIntroView() {
   const p=ui.profile;
-  return '<section class="panel"><h2>'+esc(t('onlineTitle'))+'</h2><p class="banner">Crie uma sala e compartilhe o código com seu amigo, ou digite o código recebido.</p>'+
+  const searching=!!ui.searching;
+  return '<section class="panel"><h2>'+esc(t('onlineTitle'))+'</h2><p class="banner">Competitivo mundial: você será pareado automaticamente com a próxima pessoa disponível. Não é possível escolher adversários ou criar salas.</p>'+
     '<div class="card-id"><strong>'+esc(p.name)+' | '+esc(countryName(p.country))+'</strong><button class="btn ghost small" type="button" data-act="editProfile">'+esc(t('edit'))+'</button></div>'+
-    '<form class="form" data-form="room-create"><button class="btn wide" type="submit">Criar sala multiplayer</button></form>'+
-    '<form class="form" data-form="room-join"><label for="room-code">Código da sala<input id="room-code" maxlength="8" minlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ex.: A7K9Q2" required></label><button class="btn wide" type="submit">Entrar na sala</button></form><div class="row">'+backBtn()+'</div></section>';
+    (searching ? '<p class="toast" role="status">Procurando um adversário no mundo todo…</p><button class="btn ghost wide" type="button" data-act="cancelMatch">Cancelar busca</button>' : '<button class="btn wide" type="button" data-act="findMatch">Procurar partida</button>')+
+    '<div class="row">'+backBtn()+'</div></section>';
 }
 function sunSvg() {
   return '<svg class="rays rank-serpent-art" viewBox="0 0 200 200" aria-hidden="true">' +
@@ -1894,7 +1939,7 @@ function startBotGame() {
   newGame([t('you'), t('botName')], 1, 'bot');
   go('game');
 }
-function startOnlinePreview() { connectOnlineRoom(makeRoomCode(), true); }
+function startOnlinePreview() { startGlobalMatchmaking(); }
 
 $app.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -1935,6 +1980,7 @@ $app.addEventListener('click', e => {
       break;
     case 'editProfile': ui.profileFrom = ui.screen === 'onlineIntro' ? 'onlineIntro' : (ui.profileFrom || 'home'); ui.afterProfile = ''; ui.profileEditing = true; go('profile'); break;
     case 'findMatch': startOnlinePreview(); break;
+    case 'cancelMatch': cancelGlobalMatchmaking(); break;
     case 'ranking': ui.rankPreview = false; go('ranking'); break;
     case 'worldMap': go('worldMap'); break;
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
@@ -1955,7 +2001,7 @@ $app.addEventListener('click', e => {
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
       else if (ui.screen === 'rules') { const destination = ui.rulesFrom || 'home'; ui.rulesFrom = 'home'; go(destination); }
       else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
-      else if (ui.screen === 'onlineIntro') { leaveOnlineRoom(); go('versus'); }
+      else if (ui.screen === 'onlineIntro') { if(ui.searching) cancelGlobalMatchmaking(); else {leaveOnlineRoom();go('versus');} }
       else if (ui.screen === 'local' || ui.screen === 'friends') { go('versus'); }
       else { go('home'); }
       break;
@@ -1995,8 +2041,7 @@ $app.addEventListener('change', e => {
 $app.addEventListener('submit', async e => {
   e.preventDefault();
   const f=e.target.dataset.form;
-  if(f==='room-create'){e.preventDefault();connectOnlineRoom(makeRoomCode(),true);return;}
-  else if(f==='room-join'){e.preventDefault();connectOnlineRoom((document.getElementById('room-code')?.value||'').trim(),false);return;}
+  if(f==='room-create'||f==='room-join'){return;}
   else if (f === 'auth-signup' || f === 'auth-signin') {
     const signup = f === 'auth-signup';
     const email = (document.getElementById(signup ? 'auth-email-new' : 'auth-email')?.value || '').trim();
