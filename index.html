@@ -904,7 +904,7 @@ function botReactNow() {
 // ONLINE: salas de dois jogadores sincronizadas pelo Supabase Realtime.
 // O estado inicial e as jogadas são transmitidos por Broadcast; Presence define os papéis.
 // ======================================================================
-const Online = { connected: true, rankingUnlocked: false };
+const Online = { connected: true };
 
 // ======================================================================
 // TEXTOS (português, inglês, espanhol)
@@ -1275,6 +1275,10 @@ const supabaseClient = sbClient;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false };
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
 let globalPresenceChannel = null;
+const GLOBAL_PRESENCE_KEY = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+let worldRanking = [];
+let worldRankingLoading = false;
+let worldRankingError = '';
 function updateGlobalOnlineIndicator(count) {
   let indicator = document.getElementById('global-online-indicator');
   if (!indicator) {
@@ -1287,16 +1291,17 @@ function updateGlobalOnlineIndicator(count) {
     document.body.appendChild(indicator);
   }
   const label = indicator.querySelector('#global-online-count');
-  if (label) label.textContent = count + (count === 1 ? ' online' : ' online');
+  if (label) label.textContent = count + ' online';
 }
 function startGlobalPresence() {
   if (globalPresenceChannel) return;
-  const channel = supabaseClient.channel('adhanoq-global-presence');
+  const channel = supabaseClient.channel('adhanoq-global-presence', { config: { presence: { key: GLOBAL_PRESENCE_KEY } } });
   globalPresenceChannel = channel;
   channel
     .on('presence', { event: 'sync' }, () => {
-      const activeKeys = Object.keys(channel.presenceState()).length;
-      updateGlobalOnlineIndicator(activeKeys);
+      const presence = channel.presenceState();
+      const activeSessions = Object.values(presence).reduce((total, entries) => total + (Array.isArray(entries) ? entries.length : 0), 0);
+      updateGlobalOnlineIndicator(activeSessions);
     })
     .subscribe(async status => {
       if (status === 'SUBSCRIBED') {
@@ -1327,6 +1332,26 @@ function onlineExpectedPlayer() {
   if(state.phase==='reveal'||state.phase==='end') return 0;
   return -1;
 }
+async function submitRankedResultIfNeeded() {
+  if (!state || state.mode !== 'online' || state.isRanked !== true || state.phase !== 'end' || state._rankResultSubmitted || state.winner === null || !onlineSession.room || !ui.authUser) return;
+  state._rankResultSubmitted = true;
+  const { error } = await supabaseClient.rpc('registrar_resultado_ranqueado', {
+    p_match_id: onlineSession.room,
+    p_winner: Number(state.winner),
+    p_score0: Number(state.score[0] || 0),
+    p_score1: Number(state.score[1] || 0),
+    p_forfeit: !!state._rankForfeit
+  });
+  if (error) {
+    state._rankResultSubmitted = false;
+    console.error('Não foi possível registrar o resultado ranqueado:', error);
+    ui.toast = 'A partida terminou, mas não foi possível salvar o resultado. Avise o suporte.';
+    render(false);
+    return;
+  }
+  await loadCloudProfile();
+  if (ui.screen === 'game') render(false);
+}
 function applyOnlineAction(a) {
   if(!state||state.mode!=='online'||!a) return;
   if(a.kind==='duel'&&state.phase==='turn'&&a.actor===state.starter) chooseDuel();
@@ -1336,8 +1361,9 @@ function applyOnlineAction(a) {
   else if(a.kind==='reveal'&&state.phase==='react'&&a.actor===1-state.bet.by) revealNow();
   else if(a.kind==='next'&&state.phase==='reveal'&&a.actor===0) afterReveal();
   else if(a.kind==='restart'&&state.phase==='end'&&a.actor===0){const old=state;newGame(old.names,null,'online',{opp:old.opp,profiles:old.profiles,chat:[]});}
-  else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state.phase='end';}
+  else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state._rankForfeit=true;state.phase='end';}
   else return;
+  if (state.phase === 'end') submitRankedResultIfNeeded();
   render();toTop();
 }
 async function sendOnlineAction(kind,extra) {
@@ -1506,7 +1532,7 @@ function homeView() {
     '<div class="opts"><button class="opt" data-act="goBot">' + esc(t('vsBot')) + '</button>' +
     '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
     '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
-    '<button class="btn ghost" data-act="ranking">' + LOCK + esc(t('ranking')) + '</button>' +
+    '<button class="btn ghost" data-act="ranking">' + esc(t('ranking')) + '</button>' +
     '<button class="btn ghost" data-act="comments">Comentários</button>' +
     '<button class="btn ghost" data-act="worldMap">Mapa mundial</button></div>' +
     '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button>' +
@@ -1600,7 +1626,6 @@ function profileView() {
           '<div class="profile-stat"><small>' + t('lossesLabel') + '</small><strong>' + Number(stats.losses || 0) + '</strong><i>⚔</i></div>' +
           '<div class="profile-stat"><small>' + t('pebblesLabel') + '</small><strong>' + Number(stats.pebbles || 0) + '</strong><i>◆</i></div>' +
         '</div>' +
-        '<p class="profile-note">' + t('profileRankNote') + '</p>' +
       '</div>' +
       '<div class="row profile-actions"><button class="btn" type="button" data-act="editProfile">' + t('editProfile') + '</button><button class="btn ghost" type="button" data-act="signOut">Sair da conta</button>' + backBtn() + '</div>' +
       '<div class="row profile-actions"><button class="btn ghost" type="button" data-act="deleteAccount">Excluir minha conta</button></div>' +
@@ -1640,31 +1665,45 @@ function sunSvg() {
     '</g><g fill="#F8D98B" stroke="#B97825" stroke-width="1.5"><path d="M100 12 l5 8 -5 8 -5 -8Z"/><path d="M22 83 l5 7 -5 7 -5 -7Z"/><path d="M158 119 l5 7 -5 7 -5 -7Z"/></g>' +
     '</svg>';
 }
+async function loadWorldRanking() {
+  worldRankingLoading = true; worldRankingError = ''; render(false);
+  const { data, error } = await supabaseClient.from('profiles')
+    .select('username,country,wins,pebbles,ranking_points')
+    .order('ranking_points', { ascending: false })
+    .order('wins', { ascending: false })
+    .order('pebbles', { ascending: false })
+    .order('username', { ascending: true });
+  worldRankingLoading = false;
+  if (error) { worldRankingError = 'Não foi possível carregar o ranking agora.'; console.error('Erro no ranking mundial:', error); }
+  else worldRanking = data || [];
+  if (ui.screen === 'ranking') render(false);
+}
 function rankingView() {
-  const f = n => n.toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang);
-  const demo = [
-    { name: 'sahara_queen', country: 'MA' }, { name: 'dunefox', country: 'BR' },
-    { name: 'golden_wind', country: 'EG' }, { name: 'red_sand', country: 'ES' },
-    { name: 'nomad_7', country: 'PT' }, { name: 'sunkeeper', country: 'MX' },
-    { name: 'adan_trade', country: 'TR' }
-  ];
+  const f = n => Number(n || 0).toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang);
+  const players = worldRanking || [];
   const ord = ui.lang === 'en' ? ['FIRST', 'SECOND', 'THIRD'] : ui.lang === 'es' ? ['PRIMERO', 'SEGUNDO', 'TERCERO'] : ['PRIMEIRO', 'SEGUNDO', 'TERCEIRO'];
-  const medal = (i, cls, n) =>
-    '<article class="rank-medal ' + cls + '">' +
-      (i === 0 ? sunSvg() : '') +
-      '<div class="rank-medal-inner"><small>' + ord[i] + '</small><b>' + n + '</b>' +
-      '<strong>' + esc(demo[i].name) + '</strong><span>' + esc(countryName(demo[i].country)) + '</span>' +
-      '<em>' + f(RANK_DEMO[i]) + ' ' + (ui.lang === 'en' ? 'pts' : ui.lang === 'es' ? 'pts' : 'pontos') + '</em></div></article>';
-  const rows = RANK_DEMO.slice(3).map((score, i) =>
+  const medal = (player, i, cls) => '<article class="rank-medal ' + cls + '">' +
+    (i === 0 ? sunSvg() : '') +
+    '<div class="rank-medal-inner"><small>' + ord[i] + '</small><b>' + (i + 1) + '</b>' +
+    '<strong>' + esc(player.username) + '</strong><span>' + esc(countryName((player.country || '').trim())) + '</span>' +
+    '<em>' + f(player.ranking_points) + ' ' + (ui.lang === 'en' || ui.lang === 'es' ? 'pts' : 'pontos') + '</em></div></article>';
+  const podium = players.slice(0, 3);
+  const podiumHtml = podium.length
+    ? '<div class="rank-podium">' +
+      (podium[1] ? medal(podium[1], 1, 'second') : '<div></div>') +
+      (podium[0] ? medal(podium[0], 0, 'first') : '<div></div>') +
+      (podium[2] ? medal(podium[2], 2, 'third') : '<div></div>') + '</div>'
+    : '<p class="rank-footnote">Ainda não há jogadores com pontuação ranqueada.</p>';
+  const rows = players.slice(3).map((player, i) =>
     '<li><span class="rank-position">' + (i + 4) + '</span>' +
     '<span class="rank-avatar" aria-hidden="true"></span>' +
-    '<span class="rank-person"><strong>' + esc(demo[i + 3].name) + '</strong><small>' + esc(countryName(demo[i + 3].country)) + '</small></span>' +
-    '<strong class="rank-points">' + f(score) + '</strong></li>').join('');
+    '<span class="rank-person"><strong>' + esc(player.username) + '</strong><small>' + esc(countryName((player.country || '').trim())) + '</small></span>' +
+    '<strong class="rank-points">' + f(player.ranking_points) + '</strong></li>').join('');
   return '<section class="panel rank rank-scene">' +
     '<div class="rank-heading"><span>ADHANOQ</span><h1>' + esc(t('rankTitle')) + '</h1><i></i></div>' +
-    '<div class="rank-podium">' + medal(1, 'second', 2) + medal(0, 'first', 1) + medal(2, 'third', 3) + '</div>' +
-    '<ol class="rank-rows">' + rows + '</ol>' +
-    '<p class="rank-footnote">' + (ui.lang === 'en' ? 'Visual preview · sample scores' : ui.lang === 'es' ? 'Vista previa · puntuaciones de ejemplo' : 'Prévia visual · pontuações de exemplo') + '</p>' +
+    (worldRankingLoading ? '<p class="rank-footnote">Carregando ranking mundial...</p>' : '') +
+    (worldRankingError ? '<p class="rank-footnote" role="alert">' + esc(worldRankingError) + '</p>' : '') +
+    podiumHtml + '<ol class="rank-rows">' + rows + '</ol>' +
     '<div class="row rank-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
     '</section>';
 }
@@ -1829,7 +1868,7 @@ function handoff(eyebrow, title, text, label, act) {
 }
 function turnView() {
   const p=state.starter,o=1-p,solo=state.mode!=='local';
-  if(state.mode==='online'&&onlineSession.player!==p)return '<section class="panel"><p class="eyebrow">Vez do outro jogador</p><h2>'+esc(state.names[p])+' está escolhendo a jogada...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
+  if(state.mode==='online'&&onlineSession.player!==state.starter)return '<section class="panel"><p class="eyebrow">Vez do outro jogador</p><h2>'+esc(state.names[state.starter])+' está escolhendo a jogada...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
   return '<section class="panel"><p class="eyebrow turn-eyebrow">'+(solo?esc(t('yourTurnSolo')):t('yourTurn',{name:nm(p)}))+'</p>'+handBlock(p)+
     '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">'+esc(t('duel'))+'</span><span class="c-text">'+esc(t('duelText'))+'</span></button>'+
     '<div class="choice"><span class="c-title">'+t('betOn',{name:nm(o)})+'</span><span class="c-text">'+t('betQ',{name:nm(o)})+'</span>'+
@@ -1838,7 +1877,7 @@ function turnView() {
 }
 function reactView() {
   const b=state.bet,tg=1-b.by,can=state.score[tg]>=1,solo=state.mode!=='local';
-  if(state.mode==='online'&&onlineSession.player!==tg)return '<section class="panel"><p class="eyebrow">Aguardando resposta</p><h2>'+esc(state.names[tg])+' está decidindo se revela ou troca uma carta...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
+  if(state.mode==='online'&&onlineSession.player!==(1-state.bet.by))return '<section class="panel"><p class="eyebrow">Aguardando resposta</p><h2>'+esc(state.names[1-state.bet.by])+' está decidindo se revela ou troca uma carta...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
   return '<section class="panel"><p class="eyebrow">'+(solo?esc(t('betAgainstSolo')):t('betAgainst',{name:nm(tg)}))+'</p>'+
     '<p class="bet-call">'+betText(b.by)+'</p>'+handBlock(tg)+
     '<div class="choices"><button class="choice" data-act="reveal"><span class="c-title">'+esc(t('revealBtn'))+'</span><span class="c-text">'+esc(t('revealText'))+'</span></button>'+
@@ -1846,6 +1885,7 @@ function reactView() {
 }
 function swapView() {
   const tg = 1 - state.bet.by, picked = state.pick !== null, solo = state.mode !== 'local';
+  if(state.mode==='online'&&onlineSession.player!==1-state.bet.by)return '<section class="panel"><p class="eyebrow">Aguardando resposta</p><h2>'+esc(state.names[1-state.bet.by])+' está escolhendo uma carta...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
   return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('swapTitleSolo')) : t('swapTitle', { name: nm(tg) })) + '</p><p class="bet-call">' + esc(t('swapPick')) + '</p>' +
     handBlock(tg, { pick: true, title: t('swapChoose') }) +
     '<div class="row"><button class="btn" data-act="confirmSwap"' + (picked ? '' : ' disabled') + '>' + esc(t('swapPay')) + '</button><button class="btn ghost" data-act="backSwap">' + esc(t('back')) + '</button></div></section>';
@@ -1874,7 +1914,7 @@ function revealView() {
 function endView() {
   const s = state, w = s.winner;
   return '<section class="panel handoff"><p class="eyebrow">' + esc(t('gameOver')) + '</p><h2>' + t('wins', { name: nm(w) }) + '</h2>' +
-    '<p>' + nm(0) + ' ' + s.score[0] + ' x ' + s.score[1] + ' ' + nm(1) + '</p>' + (s.mode === 'online' ? '<p class="note">' + esc(t('onlineEnd')) + '</p>' : '') +
+    '<p>' + nm(0) + ' ' + s.score[0] + ' x ' + s.score[1] + ' ' + nm(1) + '</p>' +
     '<div class="row"><button class="btn" data-act="again"' + (s.mode==='online'&&onlineSession.player!==0?' disabled':'') + '>' + esc(t('playAgain')) + '</button><button class="btn ghost" data-act="home">' + esc(t('backHome')) + '</button></div></section>';
 }
 function stageView() {
@@ -2016,7 +2056,7 @@ $app.addEventListener('click', e => {
     case 'editProfile': ui.profileFrom = ui.screen === 'onlineIntro' ? 'onlineIntro' : (ui.profileFrom || 'home'); ui.afterProfile = ''; ui.profileEditing = true; go('profile'); break;
     case 'findMatch': startOnlinePreview(); break;
     case 'cancelMatch': cancelGlobalMatchmaking(); break;
-    case 'ranking': ui.rankPreview = false; go('ranking'); break;
+    case 'ranking': ui.rankPreview = false; worldRanking = []; go('ranking'); loadWorldRanking(); break;
     case 'worldMap': go('worldMap'); break;
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
     case 'story': go('story'); break;
