@@ -111,7 +111,12 @@
     font: inherit; color: var(--ink); width: 100%; min-height: 48px; background: rgb(255 250 235 / 0.7);
     border: 2px solid var(--line); border-radius: 12px; padding: 0.6rem 0.8rem;
   }
-  .comments-page { gap: 1rem; }\n  .comment-card, .comment-empty { display: grid; gap: .8rem; padding: 1rem; border: 2px solid var(--ink); border-radius: 14px; background: var(--glass); }\n  .comment-input { width: 100%; min-height: 110px; resize: vertical; font: inherit; color: var(--ink); background: rgb(255 250 235 / .7); border: 2px solid var(--ink); border-radius: 10px; padding: .7rem; }\n  .comment-input:disabled { opacity: .75; }\n  .comment-empty { border-style: dashed; text-align: center; color: var(--ink-soft); font-size: .9rem; }\n  .card-id { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); }
+  .comments-page { gap: 1rem; }
+  .comment-card, .comment-empty { display: grid; gap: .8rem; padding: 1rem; border: 2px solid var(--ink); border-radius: 14px; background: var(--glass); }
+  .comment-input { width: 100%; min-height: 110px; resize: vertical; font: inherit; color: var(--ink); background: rgb(255 250 235 / .7); border: 2px solid var(--ink); border-radius: 10px; padding: .7rem; }
+  .comment-input:disabled { opacity: .75; }
+  .comment-empty { border-style: dashed; text-align: center; color: var(--ink-soft); font-size: .9rem; }
+  .card-id { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); }
   .card-id strong { font: 400 1.2rem var(--font-display); overflow-wrap: anywhere; }
 
   /* Placar */
@@ -1722,7 +1727,8 @@ function render(animate) {
   $app.querySelectorAll('input[id], select[id]').forEach(el => { vals[el.id] = { v: el.value, f: document.activeElement === el }; });
   let body = '';
   switch (ui.screen) {
-    case 'home': body = homeView(); break;\n    case 'comments': body = commentsView(); break;
+    case 'home': body = homeView(); break;
+    case 'comments': body = commentsView(); break;
     case 'versus': body = versusView(); break;
     case 'friends': body = friendsView(); break;
     case 'local': body = localView(); break;
@@ -1794,7 +1800,8 @@ $app.addEventListener('click', e => {
     case 'ranking': ui.rankPreview = false; go('ranking'); break;
     case 'worldMap': go('worldMap'); break;
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
-    case 'story': go('story'); break;\n    case 'comments': go('comments'); break;
+    case 'story': go('story'); break;
+    case 'comments': go('comments'); break;
     case 'rules':
       if (ui.screen === 'game') { ui.rulesOpen = true; render(false); }
       else { ui.rulesFrom = ui.screen; go('rules'); }
