@@ -1259,13 +1259,13 @@ T.ru = {
 // ======================================================================
 const LANGS = ['pt', 'en', 'es', 'it', 'ja', 'ru'];
 const CARD_IMG = {
-  1: 'https://i.ibb.co/hF5hQk0n/402-Sem-T-tulo-20261212153535.png',
-  2: 'https://i.ibb.co/zTtj0tyx/401-Sem-T-tulo-20261212153417.png',
-  3: 'https://i.ibb.co/Z6CHTrmr/403-Sem-T-tulo-20261212153559.png',
-  4: 'https://i.ibb.co/v6zZ8kJm/404-Sem-T-tulo-20261212153632.png',
-  5: 'https://i.ibb.co/Mk3TxFpr/405-Sem-T-tulo-20261212153709.png',
-  6: 'https://i.ibb.co/ShC9Vbx/406-Sem-T-tulo-20261212153730.png',
-  7: 'https://i.ibb.co/kZqYtF7/407-Sem-T-tulo-20261212153745.png',
+  1: 'https://i.ibb.co/wFKNsxbb/401-Sem-T-tulo-20261213171759.png',
+  2: 'https://i.ibb.co/F4x4WQSz/402-Sem-T-tulo-20261213171745.png',
+  3: 'https://i.ibb.co/MknQNWRh/403-Sem-T-tulo-20261213171727.png',
+  4: 'https://i.ibb.co/bMVdn5NM/404-Sem-T-tulo-20261213171710.png',
+  5: 'https://i.ibb.co/3m0Kz1hR/405-Sem-T-tulo-20261213171656.png',
+  6: 'https://i.ibb.co/svTY9447/406-Sem-T-tulo-20261213171637.png',
+  7: 'https://i.ibb.co/8gVVNpFY/407-Sem-T-tulo-20261213171440.png'
 };
 const MAP_SRC = 'https://i.postimg.cc/SQwC961J/431-Sem-Titulo-20261210185021.jpg';
 const RANK_DEMO = [14210377, 13520411, 13204582, 13091239, 13045944, 12566371, 10954067];
@@ -1610,7 +1610,7 @@ function cardView(v, i, o) {
   const tag = pickable ? 'button' : 'div';
   const extra = pickable ? ' type="button" data-act="pick" data-i="' + i + '" aria-pressed="' + sel + '"' : '';
   return '<' + tag + ' class="card' + (sel ? ' sel' : '') + '" style="--i:' + i + '"' + extra + ' aria-label="' + v + '">' +
-    '<img src="' + CARD_IMG[v] + '" alt="" draggable="false">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
+    '<img src="' + CARD_IMG[v] + '?v=20" alt="" draggable="false" referrerpolicy="no-referrer">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
 }
 function handBlock(p, o) {
   o = o || {};
@@ -1734,6 +1734,7 @@ function render(animate) {
     case 'game': body = gameView(animate); break;
   }
   $app.innerHTML = '<div class="sheet">' + headerView() + toastView() + body + '</div>';
+  /* Regras durante a partida usam uma tela normal; Voltar retorna ao mesmo jogo. */
   if (ui.rulesOpen && ui.screen === 'game') $app.insertAdjacentHTML('beforeend', rulesModalView());
   Object.keys(vals).forEach(id => {
     const el = document.getElementById(id);
@@ -1796,13 +1797,19 @@ $app.addEventListener('click', e => {
     case 'story': go('story'); break;
     case 'comments': go('comments'); break;
     case 'rules':
-      if (ui.screen === 'game') { ui.rulesOpen = true; render(false); }
+      if (ui.screen === 'game') { ui.rulesFrom = 'game'; ui.rulesOpen = false; go('rules'); }
       else { ui.rulesFrom = ui.screen; go('rules'); }
       break;
-    case 'closeRules': ui.rulesOpen = false; render(false); break;
+    case 'resumeGame':
+      ui.rulesOpen = false;
+      render(false);
+      break;
+    case 'closeRules':
+      if (el.classList.contains('rules-overlay') && e.target !== el) break;
+      ui.rulesOpen = false; render(false); break;
     case 'back':
       if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
-      else if (ui.screen === 'rules') { go(ui.rulesFrom || 'home'); }
+      else if (ui.screen === 'rules') { const destination = ui.rulesFrom || 'home'; ui.rulesFrom = 'home'; go(destination); }
       else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
       else if (ui.screen === 'local' || ui.screen === 'onlineIntro' || ui.screen === 'friends') { go('versus'); }
       else { go('home'); }
