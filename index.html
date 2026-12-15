@@ -2453,6 +2453,13 @@ $app.addEventListener('change', e => {
   }
 });
 
+$app.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'comment-input' && e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    e.target.form?.requestSubmit();
+  }
+});
+
 $app.addEventListener('submit', async e => {
   e.preventDefault();
   const f=e.target.dataset.form;
