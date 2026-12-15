@@ -1441,7 +1441,6 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
       if(payload.room && payload.room!==onlineSession.room)return;
       if(onlineSession.player===0)return;
       state=normalizeOnlineState(payload.state);
-      onlineSession.seq=Number(payload.seq||0);
       ui.screen='game';ui.toast='';render();toTop();
     })
     .on('broadcast',{event:'inicio'},({payload})=>{
