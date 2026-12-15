@@ -2093,11 +2093,12 @@ function boardView() {
   }).join('') + '</section>';
 }
 function cardView(v, i, o) {
+  const value = Number(v);
   const pickable = !!o.pick, sel = pickable && state.pick === i, fresh = o.fresh === i;
   const tag = pickable ? 'button' : 'div';
   const extra = pickable ? ' type="button" data-act="pick" data-i="' + i + '" aria-pressed="' + sel + '"' : '';
-  return '<' + tag + ' class="card' + (sel ? ' sel' : '') + '" style="--i:' + i + '"' + extra + ' aria-label="' + v + '">' +
-    '<img src="' + CARD_IMG[v] + '?v=20" alt="" draggable="false" referrerpolicy="no-referrer">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
+  return '<' + tag + ' class="card' + (sel ? ' sel' : '') + '" style="--i:' + i + '"' + extra + ' aria-label="Carta ' + value + '" data-card-value="' + value + '">' +
+    '<img src="' + CARD_IMG[value] + '?v=21" alt="Carta ' + value + '" draggable="false" referrerpolicy="no-referrer">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
 }
 function handBlock(p, o) {
   o = o || {};
