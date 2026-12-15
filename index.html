@@ -1575,35 +1575,66 @@ async function loadFriends(quiet = false) {
     ui.friendError = '';
     if (ui.screen === 'friends') render(false);
   }
+
   const me = ui.authUser.id;
-  const { data, error } = await supabaseClient.from('friend_requests')
-    .select('id,requester_id,addressee_id,status,created_at')
-    .or('requester_id.eq.' + me + ',addressee_id.eq.' + me)
-    .order('created_at', { ascending: false });
-  if (error) {
-    ui.friendError = 'Não foi possível carregar seus amigos: ' + (error.message || '');
+  try {
+    // Pedidos recebidos: o usuário logado é explicitamente o destinatário.
+    const [incomingResult, outgoingResult, acceptedResult] = await Promise.all([
+      supabaseClient.from('friend_requests')
+        .select('id,requester_id,addressee_id,status,created_at')
+        .eq('addressee_id', me)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false }),
+      supabaseClient.from('friend_requests')
+        .select('id,requester_id,addressee_id,status,created_at')
+        .eq('requester_id', me)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false }),
+      supabaseClient.from('friend_requests')
+        .select('id,requester_id,addressee_id,status,created_at')
+        .eq('status', 'accepted')
+        .or('requester_id.eq.' + me + ',addressee_id.eq.' + me)
+        .order('created_at', { ascending: false })
+    ]);
+
+    const failed = [incomingResult, outgoingResult, acceptedResult].find(result => result.error);
+    if (failed) throw failed.error;
+
+    const rows = [
+      ...(incomingResult.data || []),
+      ...(outgoingResult.data || []),
+      ...(acceptedResult.data || [])
+    ];
+    const otherIds = [...new Set(rows.map(row =>
+      row.requester_id === me ? row.addressee_id : row.requester_id
+    ))];
+
+    let people = [];
+    if (otherIds.length) {
+      const profilesResult = await supabaseClient.from('profiles')
+        .select('id,username,country')
+        .in('id', otherIds);
+      if (profilesResult.error) throw profilesResult.error;
+      people = profilesResult.data || [];
+    }
+
+    const byId = Object.fromEntries(people.map(person => [person.id, person]));
+    ui.friendRequests = rows.map(row => {
+      const otherId = row.requester_id === me ? row.addressee_id : row.requester_id;
+      return {
+        ...row,
+        other: byId[otherId] || { username: 'Jogador', country: '' }
+      };
+    });
+    ui.friendError = '';
+  } catch (error) {
+    ui.friendError = 'Não foi possível carregar os pedidos de amizade: ' + (error.message || 'erro desconhecido');
     ui.friendRequests = [];
+  } finally {
     ui.friendLoading = false;
     ui.friendFetchBusy = false;
     if (ui.screen === 'friends') render(false);
-    return;
   }
-  const rows = data || [];
-  const ids = [...new Set(rows.map(row => row.requester_id === me ? row.addressee_id : row.requester_id))];
-  let people = [];
-  if (ids.length) {
-    const result = await supabaseClient.from('profiles').select('id,username,country').in('id', ids);
-    if (result.error) ui.friendError = 'Não foi possível carregar os perfis dos amigos.';
-    else people = result.data || [];
-  }
-  const byId = Object.fromEntries(people.map(person => [person.id, person]));
-  ui.friendRequests = rows.map(row => ({
-    ...row,
-    other: byId[row.requester_id === me ? row.addressee_id : row.requester_id] || { username: 'Jogador', country: '' }
-  }));
-  ui.friendLoading = false;
-  ui.friendFetchBusy = false;
-  if (ui.screen === 'friends') render(false);
 }
 let friendRefreshTimer = null;
 function startFriendAutoRefresh() {
