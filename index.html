@@ -1268,8 +1268,9 @@ T.ru = {
 // ======================================================================
 const LANGS = ['pt', 'en', 'es', 'it', 'ja', 'ru'];
 const CARD_IMG = {
-  1: 'https://i.ibb.co/wFKNsxbb/401-Sem-T-tulo-20261213171759.png',
-  2: 'https://i.ibb.co/F4x4WQSz/402-Sem-T-tulo-20261213171745.png',
+  // As duas primeiras artes estavam invertidas: a arte 1 era associada ao valor 2 e vice-versa.
+  1: 'https://i.ibb.co/F4x4WQSz/402-Sem-T-tulo-20261213171745.png',
+  2: 'https://i.ibb.co/wFKNsxbb/401-Sem-T-tulo-20261213171759.png',
   3: 'https://i.ibb.co/MknQNWRh/403-Sem-T-tulo-20261213171727.png',
   4: 'https://i.ibb.co/bMVdn5NM/404-Sem-T-tulo-20261213171710.png',
   5: 'https://i.ibb.co/3m0Kz1hR/405-Sem-T-tulo-20261213171656.png',
@@ -1289,6 +1290,7 @@ const supabaseClient = sbClient;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false, friendRequests: [], friendLoading: false, friendBusy: false, friendError: '', friendFetchBusy: false };
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, lastSeq: [0, 0], players: [], starting: false, isHost: false, ranked: false };
 let globalPresenceChannel = null;
+let onlineDisconnectTimer = null;
 const GLOBAL_PRESENCE_KEY = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2);
 let worldRanking = [];
 let worldRankingLoading = false;
@@ -1366,6 +1368,19 @@ async function submitRankedResultIfNeeded() {
   await loadCloudProfile();
   if (ui.screen === 'game') render(false);
 }
+function declareOnlineForfeit() {
+  if (!state || state.mode !== 'online' || state.phase === 'end' || onlineSession.player === null || !onlineSession.room) return false;
+  clearTimeout(onlineDisconnectTimer);
+  state.winner = Number(onlineSession.player);
+  state.phase = 'end';
+  state._rankForfeit = true;
+  state._rankResultSubmitted = false;
+  state._forfeitMessage = 'O oponente abandonou a partida. Você venceu!';
+  render();
+  submitRankedResultIfNeeded();
+  broadcastOnlineState();
+  return true;
+}
 function normalizeOnlineState(incoming) {
   const snapshot = JSON.parse(JSON.stringify(incoming || {}));
   snapshot.mode = 'online';
@@ -1397,7 +1412,7 @@ function applyOnlineAction(a) {
   else if(a.kind==='reveal'&&state.phase==='react'&&a.actor===1-state.bet.by) revealNow();
   else if(a.kind==='next'&&state.phase==='reveal'&&a.actor===0) afterReveal();
   else if(a.kind==='restart'&&state.phase==='end'&&a.actor===0){const old=state;newGame(old.names,null,'online',{opp:old.opp,profiles:old.profiles,chat:[],isRanked:old.isRanked});}
-  else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state._rankForfeit=true;state.phase='end';}
+  else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state._rankForfeit=true;state._forfeitMessage='O oponente abandonou a partida. Você venceu!';state.phase='end';}
   else return false;
   if (state.phase === 'end') submitRankedResultIfNeeded();
   render();toTop();
@@ -1464,9 +1479,18 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
       const players=onlinePlayersFromPresence();onlineSession.players=players;
       const me=players.findIndex(p=>p.session_id===onlineSession.sessionId);onlineSession.player=me<0?null:me;
       if(players.length>2){ui.toast='Esta sala já está cheia. Cada partida aceita apenas 2 jogadores.';render();await leaveOnlineRoom();return;}
+      if (players.length === 2) clearTimeout(onlineDisconnectTimer);
       if(players.length===2&&onlineSession.player===0)await startHostGame(players);
       else if(players.length===2&&onlineSession.player===1&&!state){await sendOnlineEvent('pedido_inicio',{room:onlineSession.room});ui.toast='Conectado! Aguardando o Jogador 1 distribuir as cartas...';render();}
-      else if(players.length===1){ui.toast='Adversário encontrado. Preparando a partida…';render();}
+      else if(players.length===1){
+        if (state && state.mode === 'online' && state.phase !== 'end' && onlineSession.player !== null) {
+          clearTimeout(onlineDisconnectTimer);
+          onlineDisconnectTimer = setTimeout(() => {
+            const current = onlineSession.players || [];
+            if (onlineSession.channel && current.length === 1 && current.some(p => p.session_id === onlineSession.sessionId)) declareOnlineForfeit();
+          }, 4000);
+        } else { ui.toast='Adversário encontrado. Preparando a partida…';render(); }
+      }
     })
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
@@ -1476,6 +1500,8 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
     });
 }
 async function leaveOnlineRoom() {
+  clearTimeout(onlineDisconnectTimer);
+  onlineDisconnectTimer = null;
   const ch=onlineSession.channel;onlineSession.channel=null;onlineSession.room=null;onlineSession.player=null;
   onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=false;onlineSession.ranked=false;
   if(ch)await supabaseClient.removeChannel(ch);
@@ -2133,6 +2159,7 @@ function revealView() {
 function endView() {
   const s = state, w = s.winner;
   return '<section class="panel handoff"><p class="eyebrow">' + esc(t('gameOver')) + '</p><h2>' + t('wins', { name: nm(w) }) + '</h2>' +
+    (s._forfeitMessage ? '<p class="banner" role="status">' + esc(s._forfeitMessage) + '</p>' : '') +
     '<p>' + nm(0) + ' ' + s.score[0] + ' x ' + s.score[1] + ' ' + nm(1) + '</p>' +
     '<div class="row"><button class="btn" data-act="again"' + (s.mode==='online'&&onlineSession.player!==0?' disabled':'') + '>' + esc(t('playAgain')) + '</button><button class="btn ghost" data-act="home">' + esc(t('backHome')) + '</button></div></section>';
 }
