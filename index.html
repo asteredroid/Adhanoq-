@@ -111,6 +111,14 @@
     font: inherit; color: var(--ink); width: 100%; min-height: 48px; background: rgb(255 250 235 / 0.7);
     border: 2px solid var(--line); border-radius: 12px; padding: 0.6rem 0.8rem;
   }
+  .comment-card { display: grid; gap: .7rem; padding: 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); }
+  .comment-input { width: 100%; min-height: 110px; resize: vertical; padding: .7rem .8rem; border: 2px solid var(--line); border-radius: 12px; background: rgb(255 250 235 / .8); color: var(--ink); font: inherit; }
+  .comment-list { display: grid; gap: .7rem; }
+  .comment-item { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); overflow-wrap: anywhere; }
+  .comment-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .8rem; margin-bottom: .3rem; font-size: .82rem; color: var(--ink-soft); }
+  .comment-meta strong { color: var(--ink); }
+  .comment-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .comment-empty { padding: .8rem; text-align: center; color: var(--ink-soft); border: 1px dashed var(--line); border-radius: 12px; }
   .card-id { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); }
   .card-id strong { font: 400 1.2rem var(--font-display); overflow-wrap: anywhere; }
 
@@ -1293,6 +1301,11 @@ const supabaseUrl = 'https://cmdmnhuugvztyfrzmkxk.supabase.co';
 const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
 const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 const supabaseClient = sbClient;
+let commentsChannel = null;
+let commentsData = [];
+let commentsLoading = false;
+let commentsError = '';
+let commentSending = false;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false, friendRequests: [], friendLoading: false, friendBusy: false, friendError: '', friendFetchBusy: false };
 const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, lastSeq: [0, 0], players: [], starting: false, isHost: false, ranked: false };
 let globalPresenceChannel = null;
@@ -1632,13 +1645,58 @@ function homeView() {
     '</section></main>';
 }
 function commentsView() {
+  const rows = commentsData.map(row => {
+    const date = row.criado_em ? new Date(row.criado_em).toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang) : '';
+    return '<article class="comment-item"><div class="comment-meta"><strong>' + esc(row.autor || 'Jogador') + '</strong><time>' + esc(date) + '</time></div><p class="comment-text">' + esc(row.mensagem || '') + '</p></article>';
+  }).join('');
   return '<section class="panel"><h2>Comentários</h2>' +
     '<p>Deixe uma sugestão, um elogio ou uma ideia para o Adhanoq.</p>' +
-    '<div class="comment-card"><textarea class="comment-input" rows="4" maxlength="500" placeholder="Escreva seu comentário..." disabled></textarea>' +
-    '<button class="btn wide" type="button" disabled>Enviar comentário</button>' +
-    '<p class="note">Os comentários compartilhados serão ativados quando conectarmos esta página ao banco de dados.</p></div>' +
-    '<div class="comment-empty">Os comentários compartilhados ainda não estão disponíveis.</div>' +
+    '<form class="comment-card" data-form="comment"><textarea id="comment-input" class="comment-input" rows="4" maxlength="500" placeholder="Escreva seu comentário..." required></textarea>' +
+    '<button class="btn wide" type="submit"' + (commentSending ? ' disabled' : '') + '>' + (commentSending ? 'Enviando…' : 'Enviar comentário') + '</button>' +
+    (commentsError ? '<p class="err" role="alert">' + esc(commentsError) + '</p>' : '') + '</form>' +
+    '<div class="panel"><h3>Mensagens</h3>' + (commentsLoading && !commentsData.length ? '<p class="note">Carregando comentários…</p>' : '') +
+    (rows || (!commentsLoading ? '<div class="comment-empty">Ainda não há comentários. Seja o primeiro a escrever!</div>' : '')) + '</div>' +
     '<div class="row">' + backBtn() + '</div></section>';
+}
+function mergeComment(row) {
+  if (!row || row.id == null) return;
+  if (!commentsData.some(item => String(item.id) === String(row.id))) commentsData.push(row);
+  commentsData.sort((a,b) => new Date(a.criado_em || 0) - new Date(b.criado_em || 0));
+  commentsData = commentsData.slice(-50);
+}
+async function loadComments() {
+  commentsLoading = true;
+  commentsError = '';
+  if (ui.screen === 'comments') render(false);
+  if (!commentsChannel) {
+    commentsChannel = supabaseClient.channel('adhanoq-comentarios-publicos')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comentarios' }, payload => {
+        mergeComment(payload.new);
+        if (ui.screen === 'comments') render(false);
+      })
+      .subscribe(status => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          console.error('Falha no Realtime dos comentários:', status);
+          commentsError = 'Não foi possível conectar as atualizações em tempo real.';
+          if (ui.screen === 'comments') render(false);
+        }
+      });
+  }
+  const { data, error } = await supabaseClient.from('comentarios')
+    .select('id,autor,mensagem,criado_em')
+    .order('criado_em', { ascending: false })
+    .limit(50);
+  commentsLoading = false;
+  if (error) {
+    console.error('Erro ao carregar comentários:', error);
+    commentsError = 'Não foi possível carregar os comentários. Verifique as permissões da tabela no Supabase.';
+  } else {
+    const realtimeRows = commentsData.slice();
+    commentsData = [];
+    (data || []).slice().reverse().forEach(mergeComment);
+    realtimeRows.forEach(mergeComment);
+  }
+  if (ui.screen === 'comments') render(false);
 }
 function versusView() {
   return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
@@ -2243,7 +2301,7 @@ function gameView(animate) {
 /* ---------- desenho da tela ---------- */
 function render(animate) {
   const vals = {};
-  $app.querySelectorAll('input[id], select[id]').forEach(el => { vals[el.id] = { v: el.value, f: document.activeElement === el }; });
+  $app.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => { vals[el.id] = { v: el.value, f: document.activeElement === el }; });
   let body = '';
   switch (ui.screen) {
     case 'home': body = homeView(); break;
@@ -2342,7 +2400,7 @@ $app.addEventListener('click', e => {
     case 'worldMap': go('worldMap'); break;
     case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
     case 'story': go('story'); break;
-    case 'comments': go('comments'); break;
+    case 'comments': go('comments'); loadComments(); break;
     case 'rules':
       if (ui.screen === 'game') { ui.rulesFrom = 'game'; ui.rulesOpen = false; go('rules'); }
       else { ui.rulesFrom = ui.screen; go('rules'); }
@@ -2423,6 +2481,31 @@ $app.addEventListener('submit', async e => {
   } else if (f === 'friend') {
     const username = document.getElementById('friendname')?.value || '';
     await addFriendByUsername(username);
+  } else if (f === 'comment') {
+    const inp = document.getElementById('comment-input');
+    const message = ((inp && inp.value) || '').trim().slice(0, 500);
+    if (!message || commentSending) return;
+    const author = (ui.profile && ui.profile.name) || (ui.authUser && (ui.authUser.user_metadata?.username || ui.authUser.email?.split('@')[0])) || 'Jogador';
+    commentSending = true;
+    commentsError = '';
+    if (inp) inp.value = '';
+    render(false);
+    const { data, error } = await supabaseClient.from('comentarios')
+      .insert({ autor: author, mensagem: message })
+      .select('id,autor,mensagem,criado_em')
+      .single();
+    commentSending = false;
+    if (error) {
+      console.error('Erro ao enviar comentário:', error);
+      commentsError = 'Não foi possível enviar. Verifique sua conexão e tente novamente.';
+      if (ui.screen === 'comments') {
+        const field = document.getElementById('comment-input');
+        if (field) field.value = message;
+      }
+    } else {
+      mergeComment(data);
+    }
+    if (ui.screen === 'comments') render(false);
   } else if (f === 'chat') {
     const inp = document.getElementById('chatin');
     const text = ((inp && inp.value) || '').trim().slice(0, 140);
