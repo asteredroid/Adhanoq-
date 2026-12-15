@@ -745,7 +745,7 @@ function newDeck() {
   for (let v = 1; v <= 7; v++) for (let c = 0; c < 3; c++) d.push(v);
   return shuffle(d);
 }
-function sum(h) { return h.reduce((a, b) => a + b, 0); }
+function sum(h) { return (Array.isArray(h) ? h : []).reduce((total, card) => total + (Number.isFinite(Number(card)) ? Math.trunc(Number(card)) : 0), 0); }
 function blank(names) {
   return {
     names: names.slice(), score: [0, 0], prev: [0, 0], delta: [0, 0], phase: '', round: 0, starter: 0,
@@ -754,10 +754,14 @@ function blank(names) {
   };
 }
 function draw() {
-  if (!state.deck.length) { state.deck = shuffle(state.discard); state.discard = []; }
-  return state.deck.pop();
+  if (!state.deck.length) { state.deck = shuffle(state.discard.map(Number).filter(Number.isFinite)); state.discard = []; }
+  return Number(state.deck.pop());
 }
 function beginRound() {
+  if (state.mode === 'online' && onlineSession.player !== 0) return;
+  state.hands = state.hands.map(hand => hand.map(Number));
+  state.deck = state.deck.map(Number);
+  state.discard = state.discard.map(Number);
   state.discard.push(...state.hands[0], ...state.hands[1]);
   state.hands = [[], []];
   state.round += 1;
@@ -768,11 +772,12 @@ function beginRound() {
   state.phase = state.mode === 'online' ? 'turn' : (state.bot === null ? 'handoffTurn' : (state.starter === state.bot ? 'botTurn' : 'turn'));
 }
 function newGame(names, bot, mode, extra) {
+  if ((mode || 'local') === 'online' && onlineSession.player !== 0) return;
   state = blank(names);
   state.bot = bot === undefined ? null : bot;
   state.mode = mode || 'local';
   if (extra) Object.assign(state, extra);
-  state.deck = newDeck();
+  state.deck = newDeck().map(Number);
   beginRound();
 }
 function addScore(i, d) { state.score[i] = Math.max(0, state.score[i] + d); }
@@ -820,6 +825,7 @@ function chooseBet(dir) {
 function revealNow() { mark(); resolve('bet'); }
 function startSwap() { state.pick = null; state.phase = 'swapPick'; }
 function confirmSwap(idx) {
+  if (state.mode === 'online' && onlineSession.player !== 0) return;
   const t = 1 - state.bet.by;
   if (state.score[t] < 1) return;
   mark();
@@ -832,6 +838,7 @@ function confirmSwap(idx) {
   resolve('bet');
 }
 function afterReveal() {
+  if (state.mode === 'online' && onlineSession.player !== 0) return;
   if (state.winner !== null) state.phase = 'end';
   else beginRound();
 }
@@ -1280,7 +1287,7 @@ const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
 const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 const supabaseClient = sbClient;
 const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false, friendRequests: [], friendLoading: false, friendBusy: false, friendError: '', friendFetchBusy: false };
-const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, players: [], starting: false, isHost: false, ranked: false };
+const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, lastSeq: [0, 0], players: [], starting: false, isHost: false, ranked: false };
 let globalPresenceChannel = null;
 const GLOBAL_PRESENCE_KEY = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2);
 let worldRanking = [];
@@ -1359,26 +1366,54 @@ async function submitRankedResultIfNeeded() {
   await loadCloudProfile();
   if (ui.screen === 'game') render(false);
 }
+function normalizeOnlineState(incoming) {
+  const snapshot = JSON.parse(JSON.stringify(incoming || {}));
+  snapshot.mode = 'online';
+  snapshot.hands = [0, 1].map(i => (Array.isArray(snapshot.hands?.[i]) ? snapshot.hands[i] : []).map(Number));
+  snapshot.deck = (Array.isArray(snapshot.deck) ? snapshot.deck : []).map(Number);
+  snapshot.discard = (Array.isArray(snapshot.discard) ? snapshot.discard : []).map(Number);
+  snapshot.score = (Array.isArray(snapshot.score) ? snapshot.score : [0, 0]).map(Number);
+  snapshot.prev = (Array.isArray(snapshot.prev) ? snapshot.prev : [0, 0]).map(Number);
+  snapshot.delta = (Array.isArray(snapshot.delta) ? snapshot.delta : [0, 0]).map(Number);
+  if (snapshot.bet && snapshot.bet.by !== undefined) snapshot.bet.by = Number(snapshot.bet.by);
+  if (snapshot.swap && snapshot.swap.who !== undefined) snapshot.swap.who = Number(snapshot.swap.who);
+  if (snapshot.winner !== null && snapshot.winner !== undefined) snapshot.winner = Number(snapshot.winner);
+  snapshot.round = Number(snapshot.round || 0);
+  snapshot.starter = Number(snapshot.starter || 0);
+  snapshot.tieAt10 = !!snapshot.tieAt10;
+  return snapshot;
+}
+async function broadcastOnlineState() {
+  if (onlineSession.player !== 0 || !state || state.mode !== 'online') return false;
+  const snapshot = normalizeOnlineState(state);
+  return sendOnlineEvent('sync_state', { room: onlineSession.room, state: snapshot, seq: onlineSession.seq });
+}
 function applyOnlineAction(a) {
-  if(!state||state.mode!=='online'||!a) return;
+  if (onlineSession.player !== 0 || !state || state.mode !== 'online' || !a) return false;
   if(a.kind==='duel'&&state.phase==='turn'&&a.actor===state.starter) chooseDuel();
   else if(a.kind==='bet'&&state.phase==='turn'&&a.actor===state.starter&&['gt','lt'].includes(a.dir)) chooseBet(a.dir);
   else if(a.kind==='swap'&&state.phase==='react'&&a.actor===1-state.bet.by&&a.swap===false) revealNow();
   else if(a.kind==='swap'&&['react','swapPick'].includes(state.phase)&&a.actor===1-state.bet.by&&a.swap===true&&Number.isInteger(a.index)&&a.index>=0&&a.index<3&&state.score[a.actor]>=1) confirmSwap(a.index);
   else if(a.kind==='reveal'&&state.phase==='react'&&a.actor===1-state.bet.by) revealNow();
   else if(a.kind==='next'&&state.phase==='reveal'&&a.actor===0) afterReveal();
-  else if(a.kind==='restart'&&state.phase==='end'&&a.actor===0){const old=state;newGame(old.names,null,'online',{opp:old.opp,profiles:old.profiles,chat:[]});}
+  else if(a.kind==='restart'&&state.phase==='end'&&a.actor===0){const old=state;newGame(old.names,null,'online',{opp:old.opp,profiles:old.profiles,chat:[],isRanked:old.isRanked});}
   else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state._rankForfeit=true;state.phase='end';}
-  else return;
+  else return false;
   if (state.phase === 'end') submitRankedResultIfNeeded();
   render();toTop();
+  broadcastOnlineState();
+  return true;
 }
 async function sendOnlineAction(kind,extra) {
   if(!onlineSession.channel||onlineSession.player===null||!state||state.mode!=='online') return;
   if(kind!=='forfeit'&&onlineExpectedPlayer()!==onlineSession.player){ui.toast='Aguarde sua vez.';render();return;}
   const a={...(extra||{}),kind,actor:onlineSession.player,seq:onlineSession.seq+1,round:state.round};
   if(!(await sendOnlineEvent('jogada',a))) return;
-  onlineSession.seq=a.seq;applyOnlineAction(a);
+  onlineSession.seq=a.seq;
+  if (onlineSession.player === 0) {
+    onlineSession.lastSeq[0] = a.seq;
+    applyOnlineAction(a);
+  }
 }
 async function startHostGame(players) {
   if(onlineSession.starting||onlineSession.player!==0||players.length!==2) return;
@@ -1389,7 +1424,7 @@ async function startHostGame(players) {
     const hp={name:ui.profile.name,country:ui.profile.country},gp={name:guest.name||'Convidado',country:guest.country||''};
     newGame([hp.name,gp.name],null,'online',{opp:gp,profiles:[hp,gp],chat:[],isRanked:!!onlineSession.ranked});state.phase='turn';onlineSession.seq=0;go('game');
   }
-  await sendOnlineEvent('inicio',{room:onlineSession.room,state,profiles:state.profiles||[]});
+  await broadcastOnlineState();
   onlineSession.starting=false;render();
 }
 async function connectOnlineRoom(roomId,isHost,ranked) {
@@ -1397,20 +1432,30 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
   if(onlineSession.channel) await leaveOnlineRoom();
   const secretRoom=String(roomId||'');
   if(!/^comp_[0-9a-f-]{36}$/i.test(secretRoom)){ui.toast='A sala competitiva recebida pelo servidor é inválida.';render();return;}
-  state=null;onlineSession.room=secretRoom;onlineSession.player=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=!!isHost;onlineSession.ranked=!!ranked;
+  state=null;onlineSession.room=secretRoom;onlineSession.player=null;onlineSession.seq=0;onlineSession.lastSeq=[0,0];onlineSession.starting=false;onlineSession.isHost=!!isHost;onlineSession.ranked=!!ranked;
   onlineSession.sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
   const ch=supabaseClient.channel('adhanoq-'+secretRoom,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
   onlineSession.channel=ch;
-  ch.on('broadcast',{event:'inicio'},({payload})=>{
+  ch.on('broadcast',{event:'sync_state'},({payload})=>{
+      if(!payload||!payload.state||onlineSession.player===null)return;
+      if(payload.room && payload.room!==onlineSession.room)return;
+      if(onlineSession.player===0)return;
+      state=normalizeOnlineState(payload.state);
+      onlineSession.seq=Number(payload.seq||0);
+      ui.screen='game';ui.toast='';render();toTop();
+    })
+    .on('broadcast',{event:'inicio'},({payload})=>{
       if(!payload||!payload.state||onlineSession.player!==1)return;
-      state=JSON.parse(JSON.stringify(payload.state));state.mode='online';onlineSession.seq=0;ui.screen='game';ui.toast='';render();toTop();
+      state=normalizeOnlineState(payload.state);onlineSession.seq=0;ui.screen='game';ui.toast='';render();toTop();
     })
     .on('broadcast',{event:'pedido_inicio'},async()=>{
-      if(onlineSession.player===0&&state&&state.mode==='online')await sendOnlineEvent('inicio',{room:onlineSession.room,state,profiles:state.profiles||[]});
+      if(onlineSession.player===0&&state&&state.mode==='online')await broadcastOnlineState();
     })
     .on('broadcast',{event:'jogada'},({payload})=>{
-      if(!payload||!Number.isInteger(payload.seq)||payload.seq<=onlineSession.seq)return;
-      onlineSession.seq=payload.seq;applyOnlineAction(payload);
+      if(!payload||onlineSession.player!==0||!Number.isInteger(payload.seq)||!Number.isInteger(payload.actor)||payload.actor<0||payload.actor>1)return;
+      if(payload.seq<=onlineSession.lastSeq[payload.actor])return;
+      onlineSession.lastSeq[payload.actor]=payload.seq;
+      applyOnlineAction(payload);
     })
     .on('broadcast',{event:'chat'},({payload})=>{
       if(!state||state.mode!=='online'||!payload||typeof payload.text!=='string')return;
@@ -1421,7 +1466,7 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
       const me=players.findIndex(p=>p.session_id===onlineSession.sessionId);onlineSession.player=me<0?null:me;
       if(players.length>2){ui.toast='Esta sala já está cheia. Cada partida aceita apenas 2 jogadores.';render();await leaveOnlineRoom();return;}
       if(players.length===2&&onlineSession.player===0)await startHostGame(players);
-      else if(players.length===2&&onlineSession.player===1&&!state){await sendOnlineEvent('pedido_inicio',{room:onlineSession.room});ui.toast='Conectado! Aguardando o anfitrião iniciar a partida...';render();}
+      else if(players.length===2&&onlineSession.player===1&&!state){await sendOnlineEvent('pedido_inicio',{room:onlineSession.room});ui.toast='Conectado! Aguardando o Jogador 1 distribuir as cartas...';render();}
       else if(players.length===1){ui.toast='Adversário encontrado. Preparando a partida…';render();}
     })
     .subscribe(async status=>{
