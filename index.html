@@ -1477,7 +1477,11 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
     })
     .on('presence',{event:'sync'},async()=>{
       const players=onlinePlayersFromPresence();onlineSession.players=players;
-      const me=players.findIndex(p=>p.session_id===onlineSession.sessionId);onlineSession.player=me<0?null:me;
+      const me=players.findIndex(p=>p.session_id===onlineSession.sessionId);
+      // O índice do jogador é a posição original na partida. Não o recalcula
+      // quando o adversário sai, pois o sobrevivente não pode virar jogador 0.
+      if (players.length === 2) onlineSession.player = me < 0 ? null : me;
+      else if (!state && me < 0) onlineSession.player = null;
       if(players.length>2){ui.toast='Esta sala já está cheia. Cada partida aceita apenas 2 jogadores.';render();await leaveOnlineRoom();return;}
       if (players.length === 2) clearTimeout(onlineDisconnectTimer);
       if(players.length===2&&onlineSession.player===0)await startHostGame(players);
