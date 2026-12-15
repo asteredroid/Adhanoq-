@@ -677,6 +677,12 @@
   .world-map-svg { position:relative; z-index:1; display:block; width:100%; height:auto; min-height:180px; filter:sepia(.16) contrast(1.04); }
   .world-map-country { stroke:#986b50; stroke-width:.62; stroke-linejoin:round; fill:#d9c49d; transition:fill .25s ease; }
   .world-map-country.has-players { stroke:#7d302c; }
+  .world-map-recent { width:100%; margin:2px 0 10px; text-align:center; }
+  .world-map-recent h2 { margin:0 0 9px; color:#785536; font:600 .68rem/1.3 var(--font-display); letter-spacing:.12em; text-transform:uppercase; }
+  .world-map-recent-list { display:flex; flex-wrap:wrap; justify-content:center; gap:9px 15px; min-height:26px; }
+  .world-map-recent-item { display:inline-flex; align-items:center; gap:5px; color:#5e4029; font:.72rem/1.2 var(--font-body); }
+  .world-map-flag { font-size:1.15rem; line-height:1; }
+  .world-map-recent-empty { color:#987957; font-size:.75rem; }
   .world-map-note { text-align:center; margin:0; max-width:650px; font:.72rem/1.45 var(--font-body); color:#785536; }
   .world-map-back { align-self:flex-start; margin-top:auto; margin-left:2px; }
   .world-map-back .btn { min-width:110px; }
@@ -959,7 +965,7 @@ const STORY_ES = [
 
 const T = {
   pt: {
-    profileNoBio: 'Ainda sem biografia.', winsLabel: 'VITÓRIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PEDRINHAS', profileRankNote: 'As estatísticas ranqueadas serão contabilizadas quando as partidas online reais estiverem ativadas.', editProfile: 'Editar perfil', biography: 'Biografia', bioPlaceholder: 'Conte um pouco sobre você...', avatarLabel: 'Avatar',
+    recentCountries: 'Países mais recentes', profileNoBio: 'Ainda sem biografia.', winsLabel: 'VITÓRIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PEDRINHAS', profileRankNote: 'As estatísticas ranqueadas serão contabilizadas quando as partidas online reais estiverem ativadas.', editProfile: 'Editar perfil', biography: 'Biografia', bioPlaceholder: 'Conte um pouco sobre você...', avatarLabel: 'Avatar',
     profile: 'Seu perfil', rules: 'Regras', quit: 'Sair', back: 'Voltar', language: 'Idioma',
     homeTitle: 'Seja o primeiro a conseguir 10 pedrinhas',
     vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra outro jogador',
@@ -1012,7 +1018,7 @@ const T = {
     story_paras: STORY_PT
   },
   en: {
-    profileNoBio: 'No biography yet.', winsLabel: 'WINS', lossesLabel: 'LOSSES', pebblesLabel: 'PEBBLES', profileRankNote: 'Ranked statistics will be recorded when real online matches are enabled.', editProfile: 'Edit profile', biography: 'Biography', bioPlaceholder: 'Tell a little about yourself...', avatarLabel: 'Avatar',
+    recentCountries: 'Most recent countries', profileNoBio: 'No biography yet.', winsLabel: 'WINS', lossesLabel: 'LOSSES', pebblesLabel: 'PEBBLES', profileRankNote: 'Ranked statistics will be recorded when real online matches are enabled.', editProfile: 'Edit profile', biography: 'Biography', bioPlaceholder: 'Tell a little about yourself...', avatarLabel: 'Avatar',
     profile: 'Your profile', rules: 'Rules', quit: 'Quit', back: 'Back', language: 'Language',
     homeTitle: 'Be the first to collect 10 pebbles',
     vsBot: 'Play against a bot (not ranked)', vsPlayer: 'Play against a player',
@@ -1065,7 +1071,7 @@ const T = {
     story_paras: STORY_EN
   },
   es: {
-    profileNoBio: 'Sin biografía todavía.', winsLabel: 'VICTORIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PIEDRITAS', profileRankNote: 'Las estadísticas clasificatorias se registrarán cuando estén activas las partidas en línea reales.', editProfile: 'Editar perfil', biography: 'Biografía', bioPlaceholder: 'Cuéntanos un poco sobre ti...', avatarLabel: 'Avatar',
+    recentCountries: 'Países más recientes', profileNoBio: 'Sin biografía todavía.', winsLabel: 'VICTORIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PIEDRITAS', profileRankNote: 'Las estadísticas clasificatorias se registrarán cuando estén activas las partidas en línea reales.', editProfile: 'Editar perfil', biography: 'Biografía', bioPlaceholder: 'Cuéntanos un poco sobre ti...', avatarLabel: 'Avatar',
     profile: 'Tu perfil', rules: 'Reglas', quit: 'Salir', back: 'Volver', language: 'Idioma',
     homeTitle: 'Sé el primero en reunir 10 piedritas',
     vsBot: 'Jugar contra un bot (sin ranking)', vsPlayer: 'Jugar contra un jugador',
@@ -1956,7 +1962,7 @@ function rankingView() {
     '<div class="row rank-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
     '</section>';
 }
-const WORLD_PLAYER_COUNTS_PREVIEW = { BRA: 100, KAZ: 1 };
+let worldMapData = { contagem: {}, recentes: [] };
 let worldGeoJSONPromise = null;
 function worldMapView() {
   return '<section class="panel world-map-scene">' +
@@ -1964,8 +1970,8 @@ function worldMapView() {
     '<h1>Adhanoq se espalhou além da Região da Areia e chegou até...</h1>' +
     '<p>Cada país ganha sua cor conforme mais pessoas descobrem o jogo.</p>' +
     '<div class="world-map-ornament">❧ ۞ ❧</div></header>' +
-    '<div class="world-map-frame"><svg id="worldMapSvg" class="world-map-svg" viewBox="0 0 1000 520" role="img" aria-label="Mapa-múndi em pergaminho; os países ficam mais vermelhos conforme entram jogadores"><text x="500" y="260" text-anchor="middle" fill="#805b39" font-size="18">Carregando o mapa...</text></svg></div>' +
-    '<p class="world-map-note">As tonalidades ficam mais intensas conforme mais jogadores chegam a cada país. Os dados reais serão conectados quando o modo online estiver ativo.</p>' +
+    '<div class="world-map-frame"><svg id="worldMapSvg" class="world-map-svg" viewBox="0 0 1000 520" role="img" aria-label="Mapa-múndi com países dos jogadores"><text x="500" y="260" text-anchor="middle" fill="#805b39" font-size="18">Carregando o mapa...</text></svg></div>' +
+    '<section class="world-map-recent"><h2>' + esc(t('recentCountries')) + '</h2><div id="worldMapRecentList" class="world-map-recent-list"><span>—</span></div></section>' +
     '<div class="row world-map-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
     '</section>';
 }
@@ -2019,29 +2025,52 @@ function worldMapIslandDots(geometry, code, name, count) {
   });
   return dots.join('');
 }
+function countryFlag(code) {
+  return /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...code.split('').map(c => 127397 + c.charCodeAt(0))) : '🏳️';
+}
+function renderRecentWorldCountries(recentes) {
+  const el = document.getElementById('worldMapRecentList');
+  if (!el) return;
+  const items = (Array.isArray(recentes) ? recentes : []).slice(0, 5)
+    .filter(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code));
+  el.innerHTML = items.length ? items.map(code =>
+    '<span class="world-map-recent-item" title="' + esc(countryName(code)) + '">' +
+    '<span class="world-map-flag" aria-hidden="true">' + countryFlag(code) + '</span>' +
+    '<span>' + esc(countryName(code)) + '</span></span>'
+  ).join('') : '<span class="world-map-recent-empty">—</span>';
+}
 function drawWorldMap() {
-  const svg = document.getElementById('worldMapSvg');
-  if (!svg) return;
-  if (!worldGeoJSONPromise) {
-    worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson')
-      .then(r => { if (!r.ok) throw new Error('map'); return r.json(); });
-  }
-  worldGeoJSONPromise.then(data => {
+  if (!document.getElementById('worldMapSvg')) return;
+  Promise.all([
+    supabaseClient.rpc('obter_mapa_paises'),
+    (worldGeoJSONPromise || (worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson')
+      .then(r => { if (!r.ok) throw new Error('map'); return r.json(); })))
+  ]).then(([rpcResult, geoData]) => {
+    if (rpcResult.error) throw rpcResult.error;
+    const payload = rpcResult.data || {};
+    worldMapData = {
+      contagem: payload.contagem && typeof payload.contagem === 'object' ? payload.contagem : {},
+      recentes: Array.isArray(payload.recentes) ? payload.recentes : []
+    };
+    renderRecentWorldCountries(worldMapData.recentes);
     const target = document.getElementById('worldMapSvg');
     if (!target) return;
-    const paths = (data.features || []).map(feature => {
-      const code = worldCountryCode(feature);
-      const count = WORLD_PLAYER_COUNTS_PREVIEW[code] || 0;
-      const name = (feature.properties && (feature.properties.ADMIN || feature.properties.NAME || feature.properties.name)) || code;
-      return '<path class="world-map-country' + (count ? ' has-players' : '') + '" d="' + worldMapPath(feature.geometry) +
-        '" fill="' + worldMapColor(count) + '" data-country="' + esc(code) + '" data-count="' + count +
+    const paths = (geoData.features || []).map(feature => {
+      const p = feature.properties || {};
+      const alpha2 = String(p.ISO_A2 || p.iso_a2 || '').toUpperCase();
+      const count = Number(worldMapData.contagem[alpha2] || 0);
+      const name = p.ADMIN || p.NAME || p.name || alpha2;
+      return '<path class="world-map-country' + (count > 0 ? ' has-players' : '') + '" d="' + worldMapPath(feature.geometry) +
+        '" fill="' + worldMapColor(count) + '" data-country="' + esc(alpha2) + '" data-count="' + count +
         '" aria-label="' + esc(name) + ': ' + count + ' jogadores"><title>' + esc(name) + ': ' + count + ' jogadores</title></path>' +
-        worldMapIslandDots(feature.geometry, code, name, count);
+        worldMapIslandDots(feature.geometry, alpha2, name, count);
     }).join('');
     target.innerHTML = paths || '<text x="500" y="260" text-anchor="middle">Mapa indisponível</text>';
-  }).catch(() => {
+  }).catch(error => {
+    console.error('Erro ao carregar mapa mundial:', error);
     const target = document.getElementById('worldMapSvg');
-    if (target) target.innerHTML = '<text x="500" y="245" text-anchor="middle" fill="#805b39" font-size="18">Não foi possível carregar o mapa.</text><text x="500" y="275" text-anchor="middle" fill="#805b39" font-size="13">Verifique sua conexão e tente novamente.</text>';
+    if (target) target.innerHTML = '<text x="500" y="245" text-anchor="middle" fill="#805b39" font-size="18">Não foi possível carregar o mapa.</text>';
+    renderRecentWorldCountries([]);
   });
 }
 function storyView() {
