@@ -1649,11 +1649,14 @@ function commentsView() {
     const date = row.criado_em ? new Date(row.criado_em).toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang) : '';
     return '<article class="comment-item"><div class="comment-meta"><strong>' + esc(row.autor || 'Jogador') + '</strong><time>' + esc(date) + '</time></div><p class="comment-text">' + esc(row.mensagem || '') + '</p></article>';
   }).join('');
+  const composer = ui.authUser
+    ? '<form class="comment-card" data-form="comment"><textarea id="comment-input" class="comment-input" rows="4" maxlength="500" placeholder="Escreva seu comentário..." required></textarea>' +
+      '<button class="btn wide" type="submit"' + (commentSending ? ' disabled' : '') + '>' + (commentSending ? 'Enviando…' : 'Enviar comentário') + '</button></form>'
+    : '<div class="comment-card"><p>Para publicar um comentário, entre na sua conta ou crie uma gratuitamente.</p><button class="btn wide" type="button" data-act="profile">Entrar ou criar conta</button></div>';
   return '<section class="panel"><h2>Comentários</h2>' +
     '<p>Deixe uma sugestão, um elogio ou uma ideia para o Adhanoq.</p>' +
-    '<form class="comment-card" data-form="comment"><textarea id="comment-input" class="comment-input" rows="4" maxlength="500" placeholder="Escreva seu comentário..." required></textarea>' +
-    '<button class="btn wide" type="submit"' + (commentSending ? ' disabled' : '') + '>' + (commentSending ? 'Enviando…' : 'Enviar comentário') + '</button>' +
-    (commentsError ? '<p class="err" role="alert">' + esc(commentsError) + '</p>' : '') + '</form>' +
+    composer +
+    (commentsError ? '<p class="err" role="alert">' + esc(commentsError) + '</p>' : '') +
     '<div class="panel"><h3>Mensagens</h3>' + (commentsLoading && !commentsData.length ? '<p class="note">Carregando comentários…</p>' : '') +
     (rows || (!commentsLoading ? '<div class="comment-empty">Ainda não há comentários. Seja o primeiro a escrever!</div>' : '')) + '</div>' +
     '<div class="row">' + backBtn() + '</div></section>';
@@ -2489,6 +2492,11 @@ $app.addEventListener('submit', async e => {
     const username = document.getElementById('friendname')?.value || '';
     await addFriendByUsername(username);
   } else if (f === 'comment') {
+    if (!ui.authUser) {
+      commentsError = 'Entre na sua conta para publicar um comentário.';
+      render(false);
+      return;
+    }
     const inp = document.getElementById('comment-input');
     const message = ((inp && inp.value) || '').trim().slice(0, 500);
     if (!message || commentSending) return;
@@ -2498,7 +2506,7 @@ $app.addEventListener('submit', async e => {
     if (inp) inp.value = '';
     render(false);
     const { data, error } = await supabaseClient.from('comentarios')
-      .insert({ autor: author, mensagem: message })
+      .insert({ user_id: ui.authUser.id, autor: author, mensagem: message })
       .select('id,autor,mensagem,criado_em')
       .single();
     commentSending = false;
@@ -2555,7 +2563,7 @@ $app.addEventListener('submit', async e => {
       ui.authUser = session?.user || null;
       if (ui.authUser) await loadCloudProfile();
       else { ui.profile = null; }
-      if (ui.screen === 'profile') render();
+      if (ui.screen === 'profile' || ui.screen === 'comments') render();
     });
     try { if (data && data.state && data.state.phase) { state = data.state; ui.screen = 'game'; } } catch (e) {}
     render();
