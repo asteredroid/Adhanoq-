@@ -1348,7 +1348,16 @@ function startGlobalPresence() {
     });
 }
 let matchmakingTimer = null;
+let matchmakingChannel = null;
 let matchmakingBusy = false;
+let matchmakingResolving = false;
+
+async function stopMatchmakingWatchers() {
+  if (matchmakingTimer) { clearInterval(matchmakingTimer); matchmakingTimer = null; }
+  const channel = matchmakingChannel;
+  matchmakingChannel = null;
+  if (channel) await supabaseClient.removeChannel(channel);
+}
 function onlinePlayersFromPresence() {
   if(!onlineSession.channel) return [];
   return Object.entries(onlineSession.channel.presenceState()).flatMap(([key,es])=>(es||[]).map(e=>({...e,presenceKey:key})))
@@ -1533,40 +1542,105 @@ async function leaveOnlineRoom() {
   onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=false;onlineSession.ranked=false;
   if(ch)await supabaseClient.removeChannel(ch);
 }
-async function startGlobalMatchmaking() {
-  if(matchmakingBusy || ui.searching) return;
-  if(!ui.authUser || !ui.profile){ui.toast='Entre na sua conta e salve seu perfil antes de procurar uma partida.';render();return;}
-  matchmakingBusy=true;ui.searching=true;ui.toast='';render();
+async function checkGlobalMatchmakingResult(userId) {
+  if (!ui.searching || !ui.authUser || ui.authUser.id !== userId || matchmakingResolving) return;
+  const { data: row, error } = await supabaseClient
+    .from('matchmaking_queue')
+    .select('status,sala_id,player_number')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) {
+    console.error('Falha ao consultar resultado do pareamento:', error);
+    ui.toast = 'Ainda estou aguardando a confirmação do servidor. Tentando novamente…';
+    render();
+    return;
+  }
+  if (!row || row.status !== 'matched') return;
+  if (!row.sala_id || ![0, 1].includes(Number(row.player_number))) {
+    console.error('Registro de pareamento incompleto:', row);
+    ui.toast = 'O servidor encontrou um adversário, mas retornou dados incompletos. Tente cancelar e buscar novamente.';
+    render();
+    return;
+  }
+  matchmakingResolving = true;
+  ui.searching = false;
+  await stopMatchmakingWatchers();
+  render();
   try {
-    const {data,error}=await supabaseClient.rpc('entrar_fila_mundial');
-    if(error) throw error;
-    const result=Array.isArray(data)?data[0]:data;
-    if(!result || !result.status || !result.sala_id) throw new Error('O Supabase não retornou o estado da fila.');
-    if(result.status==='matched') {
-      ui.searching=false;
-      await connectOnlineRoom(result.sala_id,Number(result.player_number)===0,true,Number(result.player_number));
+    await connectOnlineRoom(row.sala_id, Number(row.player_number) === 0, true, Number(row.player_number));
+  } finally {
+    matchmakingResolving = false;
+  }
+}
+
+async function startGlobalMatchmaking() {
+  if (matchmakingBusy || ui.searching || matchmakingResolving) return;
+  if (!ui.authUser || !ui.profile) {
+    ui.toast = 'Entre na sua conta e salve seu perfil antes de procurar uma partida.';
+    render();
+    return;
+  }
+
+  matchmakingBusy = true;
+  ui.searching = true;
+  ui.toast = 'Procurando adversário…';
+  await stopMatchmakingWatchers();
+  matchmakingResolving = false;
+  render();
+
+  const userId = ui.authUser.id;
+  try {
+    const { data, error } = await supabaseClient.rpc('entrar_fila_mundial');
+    if (error) throw error;
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result || !result.status || !result.sala_id) {
+      throw new Error('O Supabase não retornou o estado da fila.');
+    }
+
+    if (result.status === 'matched') {
+      if (![0, 1].includes(Number(result.player_number))) {
+        throw new Error('O servidor retornou uma posição de jogador inválida.');
+      }
+      ui.searching = false;
+      await connectOnlineRoom(result.sala_id, Number(result.player_number) === 0, true, Number(result.player_number));
       return;
     }
-    if(result.status!=='esperando') throw new Error('Estado inesperado da fila.');
-    ui.searching=true;
-    matchmakingTimer=setInterval(async()=>{
-      if(!ui.searching || !ui.authUser) return;
-      const {data:row,error:pollError}=await supabaseClient.from('matchmaking_queue')
-        .select('status,sala_id,player_number').eq('user_id',ui.authUser.id).eq('status','matched').maybeSingle();
-      if(pollError){console.error('Falha ao consultar fila:',pollError);return;}
-      if(row && row.status==='matched'){
-        clearInterval(matchmakingTimer);matchmakingTimer=null;ui.searching=false;render();
-        await connectOnlineRoom(row.sala_id,Number(row.player_number)===0,true,Number(row.player_number));
-      }
-    },1800);
-    ui.toast='Você entrou na fila mundial. Aguarde o pareamento automático.';render();
-  } catch(err) {
-    console.error('Erro no matchmaking:',err);
-    ui.searching=false;ui.toast='Não foi possível entrar na fila: '+(err.message||'verifique a configuração do Supabase.');render();
-  } finally { matchmakingBusy=false; }
+    if (result.status !== 'esperando') throw new Error('Estado inesperado da fila.');
+
+    ui.toast = 'Você entrou na fila mundial. Procurando outro jogador…';
+    render();
+
+    // Realtime acelera a notificação; o polling permanece como alternativa confiável.
+    matchmakingChannel = supabaseClient
+      .channel('matchmaking-' + userId + '-' + Date.now())
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'matchmaking_queue',
+        filter: 'user_id=eq.' + userId
+      }, () => checkGlobalMatchmakingResult(userId))
+      .subscribe(status => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('Realtime da fila indisponível; o polling continuará ativo.', status);
+        }
+      });
+
+    await checkGlobalMatchmakingResult(userId);
+    if (ui.searching) {
+      matchmakingTimer = setInterval(() => checkGlobalMatchmakingResult(userId), 1500);
+    }
+  } catch (err) {
+    console.error('Erro no matchmaking:', err);
+    ui.searching = false;
+    await stopMatchmakingWatchers();
+    ui.toast = 'Não foi possível entrar na fila: ' + (err.message || 'verifique a configuração do Supabase.');
+    render();
+  } finally {
+    matchmakingBusy = false;
+  }
 }
 async function cancelGlobalMatchmaking() {
-  clearInterval(matchmakingTimer);matchmakingTimer=null;ui.searching=false;
+  await stopMatchmakingWatchers();ui.searching=false;matchmakingResolving=false;
   try {
     if(ui.authUser) {
       const {error}=await supabaseClient.rpc('cancelar_fila_mundial');
