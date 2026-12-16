@@ -1461,12 +1461,14 @@ async function startHostGame(players) {
   await broadcastOnlineState();
   onlineSession.starting=false;render();
 }
-async function connectOnlineRoom(roomId,isHost,ranked) {
+async function connectOnlineRoom(roomId,isHost,ranked,playerNumber) {
   if(!ui.authUser||!ui.profile){ui.toast='Entre na sua conta e salve seu perfil antes de jogar online.';render();return;}
   if(onlineSession.channel) await leaveOnlineRoom();
   const secretRoom=String(roomId||'');
   if(!/^comp_[0-9a-f-]{36}$/i.test(secretRoom)){ui.toast='A sala competitiva recebida pelo servidor é inválida.';render();return;}
-  state=null;onlineSession.room=secretRoom;onlineSession.player=null;onlineSession.seq=0;onlineSession.lastSeq=[0,0];onlineSession.starting=false;onlineSession.isHost=!!isHost;onlineSession.ranked=!!ranked;
+  const assignedPlayer=Number(playerNumber);
+  if(assignedPlayer!==0&&assignedPlayer!==1){ui.toast='O servidor não informou corretamente sua posição na partida.';render();return;}
+  state=null;onlineSession.room=secretRoom;onlineSession.player=assignedPlayer;onlineSession.seq=0;onlineSession.lastSeq=[0,0];onlineSession.starting=false;onlineSession.isHost=assignedPlayer===0;onlineSession.ranked=!!ranked;
   onlineSession.sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
   const ch=supabaseClient.channel('adhanoq-'+secretRoom,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
   onlineSession.channel=ch;
@@ -1496,11 +1498,12 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
     })
     .on('presence',{event:'sync'},async()=>{
       const players=onlinePlayersFromPresence();onlineSession.players=players;
-      const me=players.findIndex(p=>p.session_id===onlineSession.sessionId);
-      // O índice do jogador é a posição original na partida. Não o recalcula
-      // quando o adversário sai, pois o sobrevivente não pode virar jogador 0.
-      if (players.length === 2) onlineSession.player = me < 0 ? null : me;
-      else if (!state && me < 0) onlineSession.player = null;
+      // A posição vem do RPC transacional do banco (0 ou 1), nunca da ordem
+      // em que o Presence sincroniza os navegadores.
+      const slots=players.map(p=>Number(p.player_number));
+      if(players.length===2 && (!slots.includes(0)||!slots.includes(1))){
+        ui.toast='Os dois jogadores entraram, mas o servidor não confirmou posições diferentes. Cancele e tente novamente.';render();return;
+      }
       if(players.length>2){ui.toast='Esta sala já está cheia. Cada partida aceita apenas 2 jogadores.';render();await leaveOnlineRoom();return;}
       if (players.length === 2) clearTimeout(onlineDisconnectTimer);
       if(players.length===2&&onlineSession.player===0)await startHostGame(players);
@@ -1518,7 +1521,8 @@ async function connectOnlineRoom(roomId,isHost,ranked) {
     .subscribe(async status=>{
       if(status==='SUBSCRIBED'){
         ui.screen='onlineIntro';ui.toast='Pareamento confirmado. Conectando ao adversário…';render();
-        await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
+        const trackStatus=await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,player_number:assignedPlayer,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
+        if(trackStatus!=='ok'){console.error('Falha ao registrar jogador no Presence:',trackStatus);ui.toast='A sala foi aberta, mas não foi possível registrar sua presença. Verifique a conexão e tente novamente.';render();}
       }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ui.toast='As Canções voltarão, tente entrar na partida novamente.';render();}
     });
 }
@@ -1540,7 +1544,7 @@ async function startGlobalMatchmaking() {
     if(!result || !result.status || !result.sala_id) throw new Error('O Supabase não retornou o estado da fila.');
     if(result.status==='matched') {
       ui.searching=false;
-      await connectOnlineRoom(result.sala_id,Number(result.player_number)===0,true);
+      await connectOnlineRoom(result.sala_id,Number(result.player_number)===0,true,Number(result.player_number));
       return;
     }
     if(result.status!=='esperando') throw new Error('Estado inesperado da fila.');
@@ -1552,7 +1556,7 @@ async function startGlobalMatchmaking() {
       if(pollError){console.error('Falha ao consultar fila:',pollError);return;}
       if(row && row.status==='matched'){
         clearInterval(matchmakingTimer);matchmakingTimer=null;ui.searching=false;render();
-        await connectOnlineRoom(row.sala_id,Number(row.player_number)===0,true);
+        await connectOnlineRoom(row.sala_id,Number(row.player_number)===0,true,Number(row.player_number));
       }
     },1800);
     ui.toast='Você entrou na fila mundial. Aguarde o pareamento automático.';render();
