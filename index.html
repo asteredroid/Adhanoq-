@@ -1485,7 +1485,10 @@ async function connectOnlineRoom(roomId,isHost,ranked,playerNumber) {
       if(!payload||!payload.state||onlineSession.player===null)return;
       if(payload.room && payload.room!==onlineSession.room)return;
       if(onlineSession.player===0)return;
+      const wasSubmitted = !!(state && state._rankResultSubmitted);
       state=normalizeOnlineState(payload.state);
+      state._rankResultSubmitted = wasSubmitted;
+      if(state.phase==='end') submitRankedResultIfNeeded();
       ui.screen='game';ui.toast='';render();toTop();
     })
     .on('broadcast',{event:'inicio'},({payload})=>{
