@@ -885,6 +885,8 @@ function chance(dd, f) {
   for (const k in dd.dist) if (f(Number(k))) p += dd.dist[k];
   return dd.total ? p / dd.total : 0;
 }
+const BOT_MISTAKE_CHANCE = 0.38;
+
 function botDecideAction() {
   const b = state.bot, mine = state.hands[b], sb = state.score[b], ms = sum(mine);
   const dd = sumDist(unseenCounts(mine));
@@ -895,6 +897,12 @@ function botDecideAction() {
     { kind: 'bet', dir: 'gt', ev: pg - pl * loss },
     { kind: 'bet', dir: 'lt', ev: pl - pg * loss }
   ];
+
+  // Em parte das decisões, o bot escolhe entre as ações válidas sem calcular a melhor.
+  if (Math.random() < BOT_MISTAKE_CHANCE) {
+    return opts[Math.floor(Math.random() * opts.length)];
+  }
+
   opts.forEach(o => { o.ev += Math.random() * 0.04; });
   opts.sort((x, y) => y.ev - x.ev);
   return opts[0];
@@ -907,6 +915,18 @@ function botDecideReaction() {
     const hit = bet.dir === 'gt' ? s > 12 : s < 12;
     return hit ? -1 : loss;
   };
+
+  // A decisão aleatória também respeita as jogadas possíveis: revelar ou trocar uma carta
+  // (a troca só é permitida quando o bot tem uma pedrinha e há cartas desconhecidas).
+  if (Math.random() < BOT_MISTAKE_CHANCE) {
+    const choices = [{ swap: false }];
+    if (state.score[b] >= 1) {
+      const c = unseenCounts(h), n = c.reduce((a, x) => a + x, 0);
+      if (n > 0) for (let i = 0; i < 3; i++) choices.push({ swap: true, idx: i });
+    }
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
   let best = { swap: false, ev: U(sum(h)) };
   if (state.score[b] >= 1) {
     const c = unseenCounts(h), n = c.reduce((a, x) => a + x, 0);
@@ -2443,7 +2463,33 @@ function scheduleBot() {
   }, BOT_DELAY);
 }
 
-function startBotGame() {
+async function startBotGame() {
+  // Confere a sessão atual no Supabase e usa o mesmo requisito do modo online.
+  const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError) {
+    ui.toast = 'Não foi possível verificar sua conta. Tente novamente.';
+    render();
+    return;
+  }
+
+  ui.authUser = sessionData.session?.user || null;
+  if (!ui.authUser) {
+    ui.profile = null;
+    ui.profileFrom = 'home';
+    ui.afterProfile = '';
+    go('profile'); // Abre login/cadastro e impede o início sem autenticação.
+    return;
+  }
+
+  await loadCloudProfile();
+  if (!ui.profile) {
+    ui.profileFrom = 'home';
+    ui.afterProfile = '';
+    ui.profileEditing = true;
+    go('profile'); // Conta autenticada, mas ainda sem perfil salvo.
+    return;
+  }
+
   newGame([t('you'), t('botName')], 1, 'bot');
   go('game');
 }
