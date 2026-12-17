@@ -2481,6 +2481,7 @@ async function startBotGame() {
     return;
   }
 
+  ui.profile = null; // Não confia em perfil antigo salvo localmente para liberar a partida.
   await loadCloudProfile();
   if (!ui.profile) {
     ui.profileFrom = 'home';
