@@ -885,7 +885,7 @@ function chance(dd, f) {
   for (const k in dd.dist) if (f(Number(k))) p += dd.dist[k];
   return dd.total ? p / dd.total : 0;
 }
-const BOT_MISTAKE_CHANCE = 0.38;
+const BOT_MISTAKE_CHANCE = 0.45;
 
 function botDecideAction() {
   const b = state.bot, mine = state.hands[b], sb = state.score[b], ms = sum(mine);
