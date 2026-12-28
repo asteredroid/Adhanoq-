@@ -977,6 +977,91 @@
     .panel:not(.home):not(.story-scene):not(.rank-scene)::after { width:54px; height:68px; }
   }
 
+
+/* Ajustes pedidos: ranking antigo ornamental, entrada rubra e areia caindo */
+.home-sigil {
+  color:#8d2928 !important; border-color:#9b3a31 !important;
+  background:radial-gradient(circle,#f7e6c8,#d8b98c) !important;
+  box-shadow:0 0 0 5px rgba(137,38,36,.10),inset 0 0 18px rgba(137,38,36,.16) !important;
+}
+.home-kicker { color:#8c302b !important; letter-spacing:.24em; }
+.home h1.big { text-shadow:1px 1px 0 rgba(255,255,255,.65),2px 3px 0 rgba(143,41,40,.2) !important; }
+.home::before {
+  border-color:rgba(139,43,39,.38) !important;
+  background:
+    radial-gradient(circle at 50% 34%,transparent 0 24%,rgba(139,43,39,.09) 24.2% 24.5%,transparent 24.8%),
+    radial-gradient(circle at 50% 34%,transparent 0 34%,rgba(139,43,39,.075) 34.2% 34.5%,transparent 34.8%) !important;
+}
+.home::after {
+  opacity:0;
+  background-image:
+    radial-gradient(ellipse,rgba(164,111,55,.85) 0 1px,transparent 1.8px),
+    radial-gradient(ellipse,rgba(202,151,81,.8) 0 1.3px,transparent 2px),
+    radial-gradient(ellipse,rgba(122,75,43,.62) 0 1px,transparent 1.8px),
+    linear-gradient(180deg,transparent 0%,rgba(213,174,117,.12) 45%,transparent 100%) !important;
+  background-size:31px 43px,57px 61px,83px 77px,100% 100% !important;
+  background-position:0 -120px,18px -190px,42px -80px,0 0 !important;
+  animation: adhanoq-falling-sand 23s ease-in-out infinite !important;
+}
+@keyframes adhanoq-falling-sand {
+  0%,62%,100% { opacity:0; background-position:0 -150px,18px -210px,42px -100px,0 0; transform:translateY(-3%); }
+  66% { opacity:.25; }
+  74% { opacity:.48; background-position:18px 80px,34px 30px,58px 110px,0 0; transform:translateY(1%); }
+  83% { opacity:.22; background-position:36px 240px,55px 190px,78px 280px,0 0; transform:translateY(4%); }
+  91% { opacity:0; background-position:55px 380px,80px 340px,100px 420px,0 0; transform:translateY(7%); }
+}
+/* O ranking volta ao formato de placas antigas, sem medalhões circulares. */
+.sheet:has(.rank-scene) { background:#241511 !important; }
+.rank-scene {
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(144,47,38,.36),transparent 42%),
+    linear-gradient(180deg,rgba(43,21,17,.94),rgba(31,17,14,.97)),
+    url('img/deserto.jpg') center/cover no-repeat !important;
+  color:#f1dfb6;
+}
+.rank-heading { color:#e6c783 !important; text-shadow:0 2px 4px #1d0d0b !important; }
+.rank-heading span { color:#d9b66d; }
+.rank-heading h1 { color:#f2dfb5 !important; text-shadow:0 2px 5px #1c0d0b; }
+.rank-heading i { width:min(70%,240px); height:36px; background:transparent; box-shadow:none; position:relative; }
+.rank-heading i::before { content:"❧  🐍  ❧"; position:absolute; inset:0; display:grid; place-items:center; color:#c99b4d; font:1.2rem Georgia,serif; letter-spacing:.28em; }
+.rank-podium { align-items:stretch; gap:8px; padding:12px 2px; }
+.rank-medal { aspect-ratio:auto; min-height:148px; transform:none !important; align-items:stretch; }
+.rank-medal-inner {
+  box-sizing:border-box; width:100%; height:100%; min-height:148px;
+  border-radius:3px 13px 3px 13px !important;
+  border:3px double #c79b52 !important; outline:1px solid rgba(228,194,126,.65) !important; outline-offset:-8px !important;
+  background:
+    linear-gradient(145deg,rgba(112,40,34,.96),rgba(57,25,21,.98)) !important;
+  color:#f4dfb4 !important; box-shadow:inset 0 0 0 4px rgba(193,145,69,.12),0 6px 15px rgba(0,0,0,.28) !important;
+}
+.rank-medal.first .rank-medal-inner { background:linear-gradient(145deg,#85332b,#421e1a) !important; }
+.rank-medal small { color:#d9b66d; }
+.rank-medal b { color:#f0d99e; font-size:clamp(1.4rem,6vw,2rem); }
+.rank-medal strong { color:#fff0cf; font-size:clamp(.62rem,2.4vw,.82rem); }
+.rank-medal span { color:#d8bd8c; }
+.rank-medal em { color:#e4c174; }
+.rank-medal .rank-serpent-art { opacity:.22; filter:drop-shadow(0 1px 2px #1b0d09); }
+.rank-rows { gap:8px; }
+.rank-rows li {
+  min-height:66px; padding:9px 15px; border:2px double #b98b49; border-radius:3px 12px 3px 12px;
+  clip-path:none; color:#f0dfbb;
+  background:linear-gradient(110deg,#71302a,#3d201b 70%,#55251f);
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.28));
+}
+.rank-rows li::before { inset:4px; clip-path:none; border:1px solid rgba(221,184,111,.48); }
+.rank-rows li::after { content:"❧"; left:7px; color:#d0a45c; text-shadow:none; }
+.rank-position { width:2rem; height:2rem; background:linear-gradient(145deg,#e8c77e,#a87536); color:#4a211b; border:1px solid #f3dfa8; }
+.rank-avatar { background:linear-gradient(145deg,#bd8b4d,#6e3329); border-color:#e7c77f; outline-color:#9c6338; }
+.rank-person strong { color:#fff0cf; }
+.rank-person small { color:#d8bd8c; }
+.rank-points { color:#e8c77e; }
+.rank-footnote { color:#ead8b2; }
+.rank-back .btn { background:linear-gradient(145deg,#85342d,#51211e); color:#f8e6bd; border:2px solid #c79b52; }
+@media(max-width:390px) {
+  .rank-medal,.rank-medal-inner { min-height:132px; }
+  .rank-medal-inner { padding:7px 3px; }
+}
+
 </style>
 
 <div id="app"></div>
@@ -2008,7 +2093,7 @@ function backBtn() { return '<button class="btn ghost" type="button" data-act="b
 
 /* ---------- telas fora do jogo ---------- */
 function homeView() {
-  return '<main class="panel home"><div class="home-sigil" aria-hidden="true">۞</div><p class="home-kicker">✦ O JOGO DE ADHANOM ✦</p><h1 class="big">' + esc(t('homeTitle')) + '</h1><p class="home-subline">PEDRAS · DESTINO · ESTRATÉGIA</p>' +
+  return '<main class="panel home"><div class="home-sigil" aria-hidden="true">۞</div><p class="home-kicker">✦ O JOGO DE ADHANOM ✦</p><h1 class="big">' + esc(t('homeTitle')) + '</h1>' +
     '<div class="opts"><button class="opt" data-act="goBot">' + esc(t('vsBot')) + '</button>' +
     '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
     '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
