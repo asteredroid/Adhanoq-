@@ -1299,6 +1299,136 @@ body { background: #e9ddc5 !important; color: #211d18; }
   .sheet:not(:has(.rank-scene)) .home::after { width: 56px; height: 92px; opacity: .34; }
 }
 
+
+/* REVISÃO VISUAL — pergaminho de grimório, tinta preta e botânica discreta.
+   Não altera o ranking aprovado. */
+html, body { background:#d9c9a9 !important; }
+body {
+  background:
+    radial-gradient(ellipse at 12% 16%,rgba(255,250,232,.78),transparent 42%),
+    radial-gradient(ellipse at 90% 82%,rgba(119,88,53,.12),transparent 44%),
+    repeating-linear-gradient(7deg,rgba(93,69,43,.025) 0 1px,transparent 1px 5px),
+    #dfd0b2 !important;
+  color:#29251e !important;
+}
+#app .sheet:not(:has(.rank-scene)) {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(255,253,239,.78),transparent 45%),
+    radial-gradient(ellipse at 92% 96%,rgba(135,105,68,.12),transparent 48%),
+    repeating-linear-gradient(0deg,rgba(90,68,43,.018) 0 1px,transparent 1px 4px),
+    #eee3ca !important;
+  color:#29251e !important;
+  border:1px solid #a99572 !important;
+  border-radius:2px !important;
+  box-shadow:0 12px 32px rgba(48,37,23,.24),inset 0 0 0 5px rgba(255,250,232,.42),inset 0 0 42px rgba(111,83,48,.08) !important;
+}
+#app .sheet:not(:has(.rank-scene)) .home {
+  background:transparent !important; border:0 !important; outline:0 !important;
+  box-shadow:none !important; color:#29251e !important;
+  padding:clamp(26px,6vw,42px) clamp(14px,4vw,28px) !important;
+}
+#app .sheet:not(:has(.rank-scene)) .home h1,
+#app .sheet:not(:has(.rank-scene)) .home h1.big,
+#app .sheet:not(:has(.rank-scene)) .home .home-title,
+#app .sheet:not(:has(.rank-scene)) .home .home-kicker,
+#app .sheet:not(:has(.rank-scene)) .home .home-subline,
+#app .sheet:not(:has(.rank-scene)) .home .home-sigil {
+  color:#29251e !important; text-shadow:none !important;
+}
+#app .sheet:not(:has(.rank-scene)) .home .home-sigil {
+  background:transparent !important; border:1px solid #75664e !important; box-shadow:none !important;
+}
+#app .sheet:not(:has(.rank-scene)) .home .opt {
+  color:#29251e !important; background:rgba(250,245,231,.62) !important;
+  border:1px solid #776b57 !important; box-shadow:none !important;
+}
+#app .sheet:not(:has(.rank-scene)) .home .opt::after { color:#765044 !important; }
+#app .sheet:not(:has(.rank-scene)) .home .btn,
+#app .sheet:not(:has(.rank-scene)) .home .adhanom-music-open {
+  color:#29251e !important; background:rgba(250,245,231,.55) !important;
+  border:1px solid #776b57 !important; box-shadow:none !important;
+}
+#app .sheet:not(:has(.rank-scene)) .home .adhanom-music,
+#app .sheet:not(:has(.rank-scene)) .home .adhanom-music h2,
+#app .sheet:not(:has(.rank-scene)) .home .adhanom-music p,
+#app .sheet:not(:has(.rank-scene)) .home .adhanom-music a,
+#app .sheet:not(:has(.rank-scene)) .home .adhanom-music-open { color:#29251e !important; border-color:#776b57 !important; }
+#app .sheet:not(:has(.rank-scene)) .home .adhanom-music { background:rgba(250,245,231,.5) !important; }
+#app .sheet:not(:has(.rank-scene)) .top { border-color:rgba(66,57,43,.35) !important; }
+#app .sheet:not(:has(.rank-scene)) .btn {
+  background:#39342b !important; color:#f2e8d4 !important; border:1px solid #39342b !important;
+  border-radius:3px !important; box-shadow:none !important;
+}
+#app .sheet:not(:has(.rank-scene)) .btn.ghost { background:transparent !important; color:#39342b !important; }
+#app .sheet:not(:has(.rank-scene)) .opt,
+#app .sheet:not(:has(.rank-scene)) .player,
+#app .sheet:not(:has(.rank-scene)) .choice,
+#app .sheet:not(:has(.rank-scene)) .comment-card,
+#app .sheet:not(:has(.rank-scene)) .comment-item,
+#app .sheet:not(:has(.rank-scene)) .friend-card,
+#app .sheet:not(:has(.rank-scene)) .chat,
+#app .sheet:not(:has(.rank-scene)) .card-id,
+#app .sheet:not(:has(.rank-scene)) .locked {
+  background:rgba(250,245,231,.56) !important; border:1px solid #82745d !important;
+  border-radius:3px !important; box-shadow:none !important;
+}
+#app .sheet:not(:has(.rank-scene)) .eyebrow,
+#app .sheet:not(:has(.rank-scene)) p,
+#app .sheet:not(:has(.rank-scene)) label,
+#app .sheet:not(:has(.rank-scene)) .note,
+#app .sheet:not(:has(.rank-scene)) .hint { color:#39342b; }
+#app .sheet:not(:has(.rank-scene)) .banner { background:rgba(221,207,178,.6) !important; border:1px dashed #82745d !important; color:#39342b !important; }
+#app .sheet:not(:has(.rank-scene)) .story-scene {
+  background:
+    radial-gradient(ellipse at 15% 10%,rgba(255,252,236,.8),transparent 45%),
+    repeating-linear-gradient(0deg,rgba(90,68,43,.025) 0 1px,transparent 1px 5px),
+    #e9ddc3 !important;
+  color:#29251e !important; border:1px solid #9a896b !important;
+}
+#app .sheet:not(:has(.rank-scene)) .story-scene::before {
+  border:1px solid #8b806a !important; outline:1px solid rgba(80,70,55,.25) !important;
+  box-shadow:inset 0 0 0 5px rgba(255,250,232,.28) !important;
+}
+#app .sheet:not(:has(.rank-scene)) .story-scene::after { content:"" !important; }
+#app .sheet:not(:has(.rank-scene)) .story-heading,
+#app .sheet:not(:has(.rank-scene)) .story-heading span,
+#app .sheet:not(:has(.rank-scene)) .story-heading h2,
+#app .sheet:not(:has(.rank-scene)) .story-copy p,
+#app .sheet:not(:has(.rank-scene)) .story-copy p.last { color:#29251e !important; text-shadow:none !important; }
+#app .sheet:not(:has(.rank-scene)) .story-heading i {
+  background:#786c58 !important; box-shadow:none !important; height:1px !important;
+}
+#app .sheet:not(:has(.rank-scene)) .story-copy {
+  background:rgba(250,245,231,.58) !important; border:1px solid #8c7c61 !important;
+  outline:0 !important; box-shadow:none !important;
+}
+#app .sheet:not(:has(.rank-scene)) .story-copy .map {
+  background:rgba(240,230,207,.7) !important; border:1px solid #8c7c61 !important;
+}
+#app .sheet:not(:has(.rank-scene)) .story-scene .row .btn {
+  background:#39342b !important; color:#f2e8d4 !important; border:1px solid #39342b !important;
+  box-shadow:none !important; border-radius:3px !important;
+}
+/* Gravuras botânicas em tinta: ramos nas margens da entrada, sem cobrir os botões. */
+#app .sheet:not(:has(.rank-scene)) .home::before,
+#app .sheet:not(:has(.rank-scene)) .home::after {
+  content:""; position:absolute; z-index:-1; width:106px; height:176px; opacity:.78;
+  pointer-events:none; background-repeat:no-repeat; background-size:contain;
+}
+#app .sheet:not(:has(.rank-scene)) .home::before {
+  top:2px; left:-10px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 210'%3E%3Cg fill='none' stroke='%232b2923' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 205C23 163 31 121 45 77S76 24 103 5M29 147C5 135 4 112 10 97c19 7 27 24 19 50ZM39 111C64 110 77 91 78 72c-22 0-36 15-39 39ZM57 72C39 54 42 34 54 20c18 14 20 34 3 52ZM20 177c22-3 39-17 42-36-22-3-38 11-42 36ZM69 45c15-12 31-12 43-3-10 15-27 18-43 3Z'/%3E%3Cpath d='M10 97l18 50M78 72L39 111M54 20l3 52M62 141l-42 36' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+#app .sheet:not(:has(.rank-scene)) .home::after {
+  right:-10px; bottom:0; transform:scaleX(-1);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 210'%3E%3Cg fill='none' stroke='%232b2923' stroke-width='1.35' stroke-linecap='round'%3E%3Cpath d='M9 205C23 163 31 121 45 77S76 24 103 5M29 147C5 135 4 112 10 97c19 7 27 24 19 50ZM39 111C64 110 77 91 78 72c-22 0-36 15-39 39ZM57 72C39 54 42 34 54 20c18 14 20 34 3 52ZM20 177c22-3 39-17 42-36-22-3-38 11-42 36ZM69 45c15-12 31-12 43-3-10 15-27 18-43 3Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+@media(max-width:420px) {
+ #app .sheet:not(:has(.rank-scene)) .home::before,
+ #app .sheet:not(:has(.rank-scene)) .home::after { width:70px; height:125px; opacity:.62; }
+}
+
 </style>
 
 <div id="app"></div>
