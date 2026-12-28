@@ -1,0 +1,2865 @@
+<title>Adhanoq</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Jogo de cartas e apostas para dois jogadores, inspirado no país fictício de Adhanom. Cada jogador compra três cartas de 1 a 7 e escolhe entre confronto direto ou apostar se a soma do oponente é maior ou menor que 12. Vence quem juntar 10 pedrinhas primeiro. Dá para jogar contra um bot ou com um amigo no mesmo celular, em português, inglês e espanhol, e há uma prévia das telas de perfil, ranking e chat online.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Special+Elite&display=swap">
+<style>
+  /* Layout: uma folha de papel amassado sobre as dunas. No topo ficam o logo, o idioma e o perfil.
+     Abaixo, a tela atual: início, escolha de adversário, jogo, ranking ou história. */
+  :root {
+    --paper: #EADCC0;
+    --ink: #1A130C;
+    --ink-soft: #3F3021;
+    --line: #8A7456;
+    --rust: #B8481F;
+    --gold: #E8A92C;
+    --gold-soft: #F7DA8E;
+    --sand: #C58A4E;
+    --good: #2E6B3A;
+    --bad: #A5311C;
+    --glass: rgb(255 250 235 / 0.45);
+    --font-display: 'Special Elite', 'Courier New', monospace;
+    --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --paper-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .013' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' lighting-color='%23f6ead2'%3E%3CfeDistantLight azimuth='55' elevation='62'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='520' height='520' filter='url(%23p)'/%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    background: #7E3A1B url('img/deserto.jpg') center bottom / cover no-repeat;
+    color: var(--ink);
+    font: 400 1rem/1.5 var(--font-body);
+    padding-block: 1rem 2.5rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  p, h1, h2, h3, ol, figure { margin: 0; }
+  body { font-weight: 500; }
+  p, li, label, .note, .hint, .meta, .p-sub, .p-score, .c-text, .sum { color: #302315; }
+  .note, .hint { font-weight: 500; }
+  .opt { font-family: var(--font-body); font-weight: 700; letter-spacing: 0; }
+  .btn { font-weight: 700; }
+  .eyebrow { color: #302315; }
+
+  p { max-width: 65ch; }
+  h1.big { font: 400 clamp(1.5rem, 6.6vw, 2.2rem)/1.15 var(--font-display); text-align: center; text-wrap: balance; }
+  h2 { font: 400 1.4rem/1.2 var(--font-display); text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .sheet {
+    max-width: 680px; margin-inline: auto; padding: 1rem 1rem 1.4rem;
+    background: var(--paper-tex), var(--paper);
+    border-radius: 6px; box-shadow: 0 12px 34px rgb(38 14 4 / 0.5);
+    display: grid; gap: 1.25rem;
+  }
+
+  /* Cabeçalho */
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 0.8rem; }
+  .logo { display: block; height: 44px; width: auto; max-width: 100%; }
+  .logo-btn { background: none; border: 0; padding: 0; cursor: pointer; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .lang-picker select { width: auto; min-width: 118px; min-height: 40px; padding: .35rem 2rem .35rem .65rem; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: 700 .82rem var(--font-body); }
+  .lang button {
+    font: 700 0.8rem var(--font-body); letter-spacing: 0.04em; min-height: 40px; min-width: 40px; padding: 0 0.5rem;
+    border: 0; background: transparent; color: var(--ink); cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  .btn {
+    font: 600 1rem var(--font-body); min-height: 48px; padding: 0.6rem 1.2rem; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    border: 3px solid var(--ink); border-radius: 16px; background: var(--ink); color: var(--paper);
+  }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.small { min-height: 40px; padding: 0.3rem 0.9rem; font-size: 0.9rem; border-radius: 12px; border-width: 2px; }
+  .btn.wide { width: 100%; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:not(:disabled):hover { filter: brightness(1.15); }
+  .ico { width: 1.1em; height: 1.1em; flex: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .row.center { justify-content: center; }
+
+  .banner { background: rgb(232 169 44 / 0.28); border: 2px dashed var(--line); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.9rem; max-width: none; }
+  .toast { background: var(--ink); color: var(--paper); border-radius: 10px; padding: 0.6rem 0.9rem; font-weight: 500; max-width: none; }
+  .panel { display: grid; gap: 1.1rem; min-width: 0; }
+  .note, .hint { color: var(--ink-soft); font-size: 0.875rem; }
+  .err { color: var(--bad); font-weight: 600; }
+  .eyebrow { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+  .meta { color: var(--ink-soft); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+  /* Início e escolhas */
+  .home { gap: 1.5rem; padding-block: 0.5rem; }
+  .opts { display: grid; gap: 0.9rem; }
+  .opt {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 76px;
+    padding: 1rem 1.1rem; text-align: left; cursor: pointer; color: var(--ink);
+    border: 2px solid var(--line); border-radius: 16px; background: var(--glass);
+    font: 400 clamp(1.05rem, 4.8vw, 1.45rem)/1.2 var(--font-display);
+  }
+  .opt::after { content: "\203A"; font: 400 2rem/1 var(--font-body); color: var(--rust); flex: none; }
+  .opt:hover { border-color: var(--ink); }
+  .locked { display: grid; justify-items: start; gap: 0.7rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 14px; background: var(--glass); }
+  .locked .ico { width: 2rem; height: 2rem; color: var(--rust); }
+
+  /* Formulários */
+  .form { display: grid; gap: 1rem; }
+  label { display: grid; gap: 0.3rem; font-size: 0.9rem; font-weight: 600; color: var(--ink-soft); }
+  input, select {
+    font: inherit; color: var(--ink); width: 100%; min-height: 48px; background: rgb(255 250 235 / 0.7);
+    border: 2px solid var(--line); border-radius: 12px; padding: 0.6rem 0.8rem;
+  }
+  .comment-card { display: grid; gap: .7rem; padding: 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); }
+  .comment-input { width: 100%; min-height: 110px; resize: vertical; padding: .7rem .8rem; border: 2px solid var(--line); border-radius: 12px; background: rgb(255 250 235 / .8); color: var(--ink); font: inherit; }
+  .comment-list { display: grid; gap: .7rem; }
+  .comment-item { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); overflow-wrap: anywhere; }
+  .comment-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .8rem; margin-bottom: .3rem; font-size: .82rem; color: var(--ink-soft); }
+  .comment-meta strong { color: var(--ink); }
+  .comment-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .comment-empty { padding: .8rem; text-align: center; color: var(--ink-soft); border: 1px dashed var(--line); border-radius: 12px; }
+  .card-id { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); }
+  .card-id strong { font: 400 1.2rem var(--font-display); overflow-wrap: anywhere; }
+
+  /* Placar */
+  .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .player { background: var(--glass); border: 2px solid var(--line); border-radius: 14px; padding: 0.7rem 0.8rem; display: grid; gap: 0.5rem; min-width: 0; align-content: start; }
+  .player.active { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .p-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; min-width: 0; }
+  .p-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-sub { margin-top: -0.35rem; font-size: 0.8rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-score { color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .p-score strong { font: 400 1.6rem var(--font-display); color: var(--ink); }
+  .track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .pebble { aspect-ratio: 1.3 / 1; border: 2px dashed var(--line); border-radius: 55% 45% 50% 50% / 55% 50% 50% 45%; transform: rotate(var(--r, 0deg)); }
+  .pebble.on { border: 2px solid transparent; background: radial-gradient(ellipse at 35% 30%, #D9CBB3, #8E7B62 70%); }
+  .pebble.pop { animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  @keyframes pop { from { transform: scale(0.2) rotate(var(--r, 0deg)); opacity: 0; } to { transform: rotate(var(--r, 0deg)); opacity: 1; } }
+
+  /* Jogo */
+  .stage { display: grid; gap: 1.5rem; }
+  .handoff h2 { font-size: 1.7rem; }
+  .bet-call { font-size: 1.1rem; font-weight: 500; }
+  .hand { display: grid; gap: 0.7rem; min-width: 0; }
+  .hand-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.4rem 0.75rem; min-width: 0; }
+  .hand-head h2 { min-width: 0; overflow-wrap: anywhere; }
+  .role { margin-left: 0.5rem; font: 700 0.72rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .sum { color: var(--ink-soft); white-space: nowrap; }
+  .sum strong { font: 400 1.6rem var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .delta { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.6rem; border-radius: 99px; font: 700 1rem var(--font-body); font-variant-numeric: tabular-nums; vertical-align: middle; }
+  .delta.pos { background: var(--good); color: #fff; }
+  .delta.neg { background: var(--bad); color: #fff; }
+  .delta.zero { background: rgb(26 19 12 / 0.14); color: var(--ink-soft); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 440px; }
+  .card {
+    position: relative; aspect-ratio: 201 / 314; min-width: 0; padding: 0; border: 0; background: none; display: block; color: inherit; font: inherit;
+    filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.3));
+    animation: deal 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 80ms);
+  }
+  .card img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .card .badge { position: absolute; top: -0.55rem; right: -0.3rem; background: var(--rust); color: #fff; font: 700 0.7rem var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; padding: 0.1rem 0.5rem; border-radius: 99px; }
+  button.card { cursor: pointer; }
+  .card.sel { outline: 3px solid var(--rust); outline-offset: 3px; transform: translateY(-4px); }
+  .still .card { animation: none; }
+  @keyframes deal { from { opacity: 0; transform: translateY(14px) rotate(-2deg); } to { opacity: 1; transform: none; } }
+
+  .choices { display: grid; gap: 0.75rem; }
+  .choice { font: inherit; color: inherit; text-align: left; display: grid; gap: 0.3rem; background: var(--glass); border: 2px solid var(--line); border-radius: 14px; padding: 1rem; min-width: 0; }
+  button.choice { cursor: pointer; }
+  button.choice:not(:disabled):hover { border-color: var(--ink); }
+  button.choice:disabled { opacity: 0.5; cursor: not-allowed; }
+  .c-title { font-weight: 700; }
+  .c-text { color: var(--ink-soft); font-size: 0.925rem; }
+  .bet-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.6rem; margin-top: 0.4rem; }
+  .btn.bet { display: grid; gap: 0.1rem; justify-items: start; text-align: left; padding: 0.7rem 0.9rem; }
+  .btn.bet .sym { font: 400 1.6rem/1.1 var(--font-display); }
+  .reveal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1.5rem; }
+  .confirm { display: grid; gap: 0.8rem; padding: 1rem; border: 3px solid var(--ink); border-radius: 14px; background: var(--gold-soft); }
+  .confirm p { font-weight: 600; }
+
+  /* Amigos */
+  .friend-list { display:grid; gap:.65rem; }
+  .friend-card { display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.75rem; border:2px solid var(--line); border-radius:12px; background:var(--glass); min-width:0; }
+  .friend-card > div { min-width:0; display:grid; }
+  .friend-card strong { overflow-wrap:anywhere; }
+  .friend-card small { color:var(--ink-soft); }
+  .friend-empty { padding:.8rem; border:1px dashed var(--line); border-radius:12px; color:var(--ink-soft); }
+  /* Chat */
+  .chat { display: grid; gap: 0.6rem; border: 2px solid var(--line); border-radius: 14px; background: var(--glass); padding: 0.8rem; min-width: 0; }
+  .chat-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; font-size: 0.9rem; }
+  .chat-head span { color: var(--ink-soft); overflow-wrap: anywhere; }
+  .chat-log { display: grid; gap: 0.5rem; max-height: 180px; overflow-y: auto; align-content: start; min-height: 3rem; }
+  .msg { padding: 0.4rem 0.7rem; border-radius: 12px; font-size: 0.95rem; max-width: 90%; overflow-wrap: anywhere; }
+  .msg .who { display: block; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); }
+  .msg.them { background: rgb(255 250 235 / 0.85); justify-self: start; }
+  .msg.me { background: var(--gold-soft); justify-self: end; }
+  .chat-form { display: flex; gap: 0.5rem; }
+  .chat-form input { min-width: 0; }
+
+  /* História */
+  .story { gap: 1rem; }
+  .story p { font-size: 1.02rem; }
+  .story p.last { font: 400 1.5rem/1.25 var(--font-display); margin-top: 0.4rem; }
+  .map { border: 2px dashed var(--line); border-radius: 14px; min-height: 180px; display: grid; place-items: center; text-align: center; padding: 1rem; color: var(--ink-soft); background: var(--glass); }
+  .map img { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+  /* História de Adhanom: pergaminho com ornamentos vermelhos e dourados. */
+  .sheet:has(.story-scene) { padding:0 !important; min-height:100svh; background:none; }
+  .sheet:has(.story-scene) > .top { display:none; }
+  .story-scene {
+    position:relative; isolation:isolate; overflow:hidden; box-sizing:border-box;
+    width:100%; min-height:100svh; margin:0;
+    padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));
+    gap:clamp(12px,2vh,20px); color:#542312;
+    background:linear-gradient(180deg,rgb(255 232 190 / .48),rgb(112 24 24 / .20)),url('img/deserto.jpg') center center / cover no-repeat;
+  }
+  .story-scene::before {
+    content:""; position:absolute; inset:9px; z-index:0; pointer-events:none;
+    border:2px solid #E8BD68; outline:1px solid rgb(117 24 25 / .75); outline-offset:4px;
+    box-shadow:inset 0 0 0 5px rgb(255 238 190 / .22);
+  }
+  .story-scene::after {
+    content:"✦  ❧  ✦"; position:absolute; z-index:0; top:max(15px,env(safe-area-inset-top));
+    right:24px; color:#FFF0BC; font:1.5rem Georgia,serif; letter-spacing:.12em;
+    text-shadow:0 1px 4px #8B241E; pointer-events:none;
+  }
+  .story-scene > * { position:relative; z-index:1; }
+  .story-heading { display:grid; justify-items:center; gap:5px; text-align:center; color:#70251F; text-shadow:0 1px 1px #FFE9B4; }
+  .story-heading span { font:700 .68rem var(--font-body); letter-spacing:.3em; color:#8A3825; }
+  .story-heading h2 { margin:0; font:400 clamp(1.8rem,7vw,2.5rem)/1.08 var(--font-display); }
+  .story-heading i { width:min(55%,190px); height:3px; margin-top:5px; background:linear-gradient(90deg,transparent,#A72D27,#F4D27E,#A72D27,transparent); box-shadow:0 0 8px rgb(255 221 139 / .65); }
+  .story-copy { display:grid; gap:.85rem; padding:clamp(12px,3vw,20px); border:1px solid #D6A64F; outline:1px solid rgb(128 34 27 / .55); outline-offset:3px; background:linear-gradient(145deg,rgb(255 246 218 / .94),rgb(244 220 174 / .91)); box-shadow:0 5px 18px rgb(65 24 9 / .25),inset 0 0 0 3px rgb(255 255 255 / .45); }
+  .story-copy p { margin:0; color:#542719; line-height:1.65; }
+  .story-copy p.last { color:#8B2925; text-align:center; }
+  .story-copy .map { border:2px solid #C58A35; border-radius:8px; background:rgb(255 247 222 / .72); color:#713126; }
+  .story-copy .map img { border-radius:4px; }
+  .story-scene .row { justify-content:center; margin-top:auto; }
+  .story-scene .row .btn { min-width:150px; border:2px solid #FFE8A5; border-radius:12px; background:linear-gradient(#C94A35,#8E211F); color:#FFF5D8; box-shadow:0 3px 9px rgb(62 25 5 / .3),inset 0 1px 0 rgb(255 255 255 / .25); font:400 1.25rem var(--font-display); }
+  @media (max-height:700px) { .story-scene { gap:10px; } .story-copy { gap:.6rem; } }
+
+  /* Ranking (prévia) */
+  .rank { gap: 1rem; }
+  .rank-top { display: grid; grid-template-columns: 1fr 1.45fr 1fr; align-items: end; gap: 0.5rem; padding-top: 0.5rem; }
+  .first-wrap { position: relative; display: grid; }
+  .rays { position: absolute; inset: -22%; width: 144%; height: 144%; z-index: 0; }
+  .medal {
+    position: relative; z-index: 1; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; gap: 0.1rem;
+    padding: 0.4rem; min-width: 0; border: 3px solid #D9702A; background: radial-gradient(circle, #E9A15E, #C97834 80%); color: #2B1608;
+  }
+  .medal.first { border: 4px solid #fff3c9; background: radial-gradient(circle, #fffdf3 0, #fff0bb 55%, #F2C25A); box-shadow: 0 0 0 6px rgb(255 214 120 / 0.55); }
+  .medal.third { border-color: #B98A55; background: radial-gradient(circle, #D9AC78, #B47F46 80%); }
+  .medal b { font: 400 1.5rem/1 var(--font-display); }
+  .medal span { font-size: 0.72rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+  .medal em { font-style: normal; font-weight: 700; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .rows { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+  .rows li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 12px; border: 2px solid #fff3c9; background: linear-gradient(#FBE9A8, #EFCB68); color: #3A2410; }
+  .rows .pos { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #F2B233; color: #fff; font-weight: 700; }
+  .rows .avatar { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: rgb(197 138 78 / 0.55); }
+  .rows .who { font-weight: 600; overflow-wrap: anywhere; font-size: 0.9rem; }
+  .rows .pts { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+
+  @media (prefers-reduced-motion: reduce) { .card, .pebble.pop { animation: none; } }
+
+  /* Layout sem moldura: o papel ocupa toda a largura da tela, sem mostrar o fundo marrom nas laterais. */
+  html, body { width: 100%; min-height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
+  body { min-height: 100svh; background: var(--paper-tex), var(--paper); }
+  #app { width: 100%; min-height: 100svh; margin: 0; padding: 0; }
+  .sheet { box-sizing: border-box; display: grid; width: 100%; max-width: none; min-height: 100svh; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border: 0; border-radius: 0; box-shadow: none; background: var(--paper-tex), var(--paper); align-content: start; gap: clamp(1rem, 3vh, 1.5rem); }
+  .logo { height: clamp(36px, 7vw, 54px); }
+  .home { min-height: calc(100svh - 90px); align-content: center; }
+  .opt { min-height: clamp(72px, 11vh, 100px); font-size: clamp(1.15rem, 5vw, 1.65rem); }
+  .btn { min-height: 52px; }
+  .rank { min-height: calc(100svh - 80px); align-content: start; gap: clamp(.8rem, 2vh, 1.2rem); }
+  .rank-top { min-height: clamp(210px, 34vh, 330px); align-items: end; gap: .35rem; }
+  .medal { min-height: 0; }
+  .medal.first { transform: translateY(-12px); }
+  .medal small { font: 700 clamp(.56rem, 2.3vw, .72rem)/1 var(--font-body); letter-spacing: .07em; }
+  .medal small { font: 700 clamp(.56rem, 2.3vw, .72rem)/1 var(--font-body); letter-spacing: .07em; }
+  .medal b { font-size: clamp(1.1rem, 5vw, 1.8rem); }
+  .medal em { font-size: clamp(.68rem, 2.8vw, .85rem); }
+  .medal span { overflow-wrap: anywhere; }
+  .medal em { font-size: clamp(.68rem, 2.8vw, .85rem); }
+  .medal span { overflow-wrap: anywhere; }
+  .medal span { font-size: clamp(.58rem, 2.5vw, .78rem); }
+  .rows { gap: .55rem; }
+  .rows li { min-height: clamp(68px, 9vh, 86px); padding: .55rem .7rem; grid-template-columns: 2rem 2.5rem minmax(0,1fr) auto; }
+  .rows .who { font-size: clamp(.78rem, 3.3vw, .95rem); }
+  .story p { max-width: none; }
+  .map { min-height: 220px; }
+  .map img { max-height: 48svh; object-fit: contain; }
+  /* Também em telas largas, não recria moldura nem limita a folha. */
+  @media (min-width: 700px) { .sheet { width: 100%; max-width: none; margin: 0; } }
+
+
+  .global-online-badge{display:inline-flex;align-items:center;gap:.38rem;padding:.38rem .58rem;border:1px solid rgba(93,112,63,.35);border-radius:999px;background:rgba(255,255,255,.62);color:#42502d;font-size:.76rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .global-online-dot{width:.48rem;height:.48rem;border-radius:50%;background:#36a65b;box-shadow:0 0 0 3px rgba(54,166,91,.14)}
+  .tools{display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex-wrap:wrap}
+  /* Consulta rápida das regras durante a partida */
+  .rules-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(18 10 4 / .72); }
+  .rules-modal { width: min(100%, 620px); max-height: min(88svh, 760px); overflow: auto; padding: 1.2rem; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper-tex), var(--paper); box-shadow: 0 16px 50px rgb(0 0 0 / .45); }
+  .rules-modal .rules-list { padding-left: 1.35rem; display: grid; gap: .75rem; }
+  .rules-modal .rules-list li { padding-left: .2rem; }
+  .meta-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+  .meta-line .meta { margin: 0; }
+  .online-count { display: inline-flex; align-items: center; gap: .35rem; min-height: 27px; padding: .2rem .45rem; border: 1px solid var(--line); border-radius: 5px; background: rgb(26 19 12 / .9); color: var(--gold-soft); font: 700 .65rem/1 var(--font-body); letter-spacing: .04em; white-space: nowrap; }
+  .online-count i { width: 7px; height: 7px; border-radius: 50%; background: #8B9B72; display: inline-block; }
+
+
+  /* Ranking Adhanoq: paisagem desértica e pódio dourado, otimizado para celular. */
+  .sheet:has(.rank-scene) {
+    padding: 0 !important; min-height: 100svh; background: none;
+  }
+  .sheet:has(.rank-scene) > .top { display: none; }
+  .rank-scene {
+    position: relative; isolation: isolate; overflow: hidden;
+    box-sizing: border-box; width: 100%; min-height: 100svh;
+    margin: 0; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    gap: clamp(10px, 1.8vh, 18px);
+    background:
+      linear-gradient(180deg, rgb(255 232 190 / .42), rgb(112 48 18 / .18)),
+      url('img/deserto.jpg') center center / cover no-repeat;
+  }
+  .rank-heading { display:grid; justify-items:center; gap:2px; color:#5A2C12; text-shadow:0 1px 1px #FFE9B4; }
+  .rank-heading span { font:700 .7rem var(--font-body); letter-spacing:.28em; }
+  .rank-heading h1 { font:400 clamp(1.8rem, 7vw, 2.5rem)/1.05 var(--font-display); text-align:center; }
+  .rank-heading i { width: min(42%, 150px); height:2px; background:linear-gradient(90deg,transparent,#B97825,transparent); }
+  .rank-podium {
+    display:grid; grid-template-columns:1fr 1.18fr 1fr; align-items:end;
+    gap:clamp(5px, 2vw, 14px); width:100%; max-width:560px; margin:0 auto;
+    padding: 14px 2px 4px;
+  }
+  .rank-medal { position:relative; min-width:0; display:grid; place-items:center; aspect-ratio:1; }
+  .rank-medal-inner {
+    position:relative; z-index:1; width:100%; height:100%; border-radius:50%;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    text-align:center; padding:7px 4px; overflow:hidden;
+    color:#4A260F; background:radial-gradient(circle at 35% 28%,#F8D58A,#D9953D 75%,#B66A25);
+    border:3px solid #FBE3A5; box-shadow:inset 0 0 0 2px rgb(255 248 211 / .55),0 5px 12px rgb(67 29 8 / .25);
+  }
+  .rank-medal.second .rank-medal-inner {
+    border:5px double #FFF0B9; outline:2px solid #C58A2F; outline-offset:-8px;
+    box-shadow:inset 0 0 0 3px #E8B75B,0 4px 12px rgb(67 29 8 / .3);
+  }
+  .rank-medal.third .rank-medal-inner { background:radial-gradient(circle at 35% 28%,#F6D18B,#C88A3C 78%); }
+  .rank-medal.first { transform:translateY(-12px); }
+  .rank-medal.first .rank-medal-inner {
+    background:radial-gradient(circle,#FFF9E8 0,#FBE4A7 62%,#DDA13E);
+    border:4px solid #FFF2C9; box-shadow:0 0 0 4px rgb(239 178 67 / .55),0 7px 16px rgb(67 29 8 / .3);
+  }
+  .rank-medal .rays { position:absolute; inset:-17%; width:134%; height:134%; z-index:0; }
+  .rank-medal small { font:700 clamp(.48rem, 2vw, .7rem)/1 var(--font-body); letter-spacing:.08em; }
+  .rank-medal b { font:400 clamp(1.1rem, 5vw, 1.8rem)/1.05 var(--font-display); }
+  .rank-medal strong { max-width:100%; font-size:clamp(.55rem, 2.2vw, .78rem); overflow-wrap:anywhere; line-height:1.1; }
+  .rank-medal span { font-size:clamp(.52rem, 2vw, .7rem); line-height:1.15; }
+  .rank-medal em { margin-top:3px; font-style:normal; font-weight:800; font-size:clamp(.53rem, 2vw, .7rem); }
+  .rank-rows { list-style:none; padding:0; margin:0 auto; width:100%; max-width:620px; display:grid; gap:clamp(7px, 1.1vh, 11px); }
+  .rank-rows li {
+    position:relative; isolation:isolate; display:grid;
+    grid-template-columns:2.25rem 2.65rem minmax(0,1fr) auto; align-items:center;
+    gap:clamp(7px, 2vw, 12px); min-height:clamp(62px, 8.8vh, 78px);
+    padding:9px 18px; color:#6B3B19; border:0; border-radius:0;
+    clip-path:polygon(0 20%,3.2% 8%,5.2% 8%,7% 0,93% 0,95% 8%,97% 8%,100% 20%,97.5% 50%,100% 80%,97% 92%,95% 92%,93% 100%,7% 100%,5% 92%,3% 92%,0 80%,2.5% 50%);
+    background:
+      radial-gradient(ellipse at 2% 50%,#FFF6D8 0 2px,transparent 3px),
+      radial-gradient(ellipse at 98% 50%,#FFF6D8 0 2px,transparent 3px),
+      linear-gradient(110deg,#F8E4AE 0%,#EBC477 28%,#DFA957 52%,#F5D995 100%);
+    filter:drop-shadow(0 4px 4px rgb(66 29 8 / .3));
+  }
+  .rank-rows li::before {
+    content:""; position:absolute; z-index:-1; inset:5px 7px;
+    border:1px solid rgb(255 249 220 / .95);
+    clip-path:polygon(0 20%,3.2% 8%,5.2% 8%,7% 0,93% 0,95% 8%,97% 8%,100% 20%,97.5% 50%,100% 80%,97% 92%,95% 92%,93% 100%,7% 100%,5% 92%,3% 92%,0 80%,2.5% 50%);
+    box-shadow:inset 0 0 0 1px rgb(174 112 35 / .3);
+  }
+  .rank-rows li::after {
+    content:"❧"; position:absolute; z-index:0; left:7px; top:50%;
+    transform:translateY(-50%) rotate(-90deg); color:#B77A2B;
+    font:1.35rem Georgia,serif; text-shadow:0 1px #FFF4D0; pointer-events:none;
+  }
+  .rank-position { display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:#F5B914; color:#fff; font-weight:800; font-size:1.15rem; }
+  .rank-avatar { width:2.55rem; height:2.55rem; border-radius:50%; background:linear-gradient(145deg,#F0C57D,#C9873E); border:3px double #FFF0BD; outline:1px solid #B77A2B; outline-offset:2px; box-shadow:inset 0 0 0 2px rgb(155 91 31 / .2),0 1px 4px rgb(80 40 10 / .25); position:relative; z-index:1; }
+  .rank-person { min-width:0; display:grid; gap:1px; }
+  .rank-person strong { overflow-wrap:anywhere; font-size:clamp(.78rem, 3.2vw, .95rem); }
+  .rank-person small { font-size:.72rem; opacity:.85; }
+  .rank-points { white-space:nowrap; font-size:clamp(.72rem, 3vw, .9rem); font-variant-numeric:tabular-nums; }
+  .rank-footnote { max-width:none; text-align:center; color:#FFF0CE; text-shadow:0 1px 3px #4A210B; font-size:.7rem; }
+  .rank-back { justify-content:center; margin-top:auto; }
+  .rank-back .btn { min-width:150px; border:0; border-radius:12px; background:linear-gradient(#E8AC43,#C77B22); color:#FFF8E8; box-shadow:0 3px 8px rgb(62 25 5 / .25); font:400 1.35rem var(--font-display); }
+  @media (max-height: 700px) {
+    .rank-scene { gap:8px; }
+    .rank-podium { max-width:430px; padding-top:5px; }
+    .rank-rows { gap:5px; }
+    .rank-rows li { min-height:54px; }
+    .rank-back { margin-top:0; }
+  }
+
+
+  /* Botão de regras: destaque solar durante a partida. */
+  .top .tools button[data-act="rules"] {
+    background:linear-gradient(145deg,#FFE58A 0%,#F6BD35 55%,#D88A18 100%);
+    color:#59300D; border:2px solid #FFF0B5;
+    box-shadow:0 0 0 2px rgb(181 112 23 / .38),0 3px 10px rgb(80 39 5 / .22),inset 0 1px 0 #FFF9D9;
+    text-shadow:0 1px 0 rgb(255 247 211 / .7);
+  }
+  .top .tools button[data-act="rules"]:active { transform:translateY(1px); filter:brightness(.96); }
+
+  /* Camada celeste do ranking: estrelas, constelações e lua crescente. */
+  .rank-scene { --mystic-gold:#FFE6A0; }
+  .rank-scene::before {
+    content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+    opacity:.55;
+    background-image:
+      radial-gradient(circle at 8% 13%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 87% 9%,#FFF0BE 0 1.5px,transparent 2.5px),
+      radial-gradient(circle at 93% 32%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 5% 58%,#FFF0BE 0 1px,transparent 2px),
+      radial-gradient(circle at 91% 72%,#FFF8D8 0 1px,transparent 2px),
+      radial-gradient(circle at 14% 87%,#FFF0BE 0 1.5px,transparent 2.5px),
+      radial-gradient(ellipse at 50% 0%,rgb(255 232 165 / .36),transparent 48%);
+    background-size:100% 100%;
+  }
+  .rank-scene::after {
+    content:"☾  ✧"; position:absolute; z-index:0; pointer-events:none;
+    top:max(12px,env(safe-area-inset-top)); right:18px;
+    color:#FFF0BC; font:clamp(1.8rem,7vw,2.8rem)/1 Georgia,serif;
+    letter-spacing:.12em; opacity:.9;
+    text-shadow:0 0 8px #E7B64D,0 0 18px rgb(255 229 153 / .8);
+  }
+  .rank-scene > * { position:relative; z-index:1; }
+  .rank-heading { position:relative; }
+  .rank-heading::before, .rank-heading::after {
+    content:"✧"; position:absolute; top:50%; transform:translateY(-50%);
+    color:#FFF0B5; font:1.55rem Georgia,serif;
+    text-shadow:0 0 8px #D99B36,0 1px 2px #6D3A13;
+  }
+  .rank-heading::before { left:5%; }
+  .rank-heading::after { right:5%; }
+  .rank-heading i {
+    position:relative; height:3px; background:linear-gradient(90deg,transparent,#F9D77F,#FFF4C8,#B97825,transparent);
+    box-shadow:0 0 9px rgb(255 221 139 / .8);
+  }
+  .rank-medal-inner { box-shadow:inset 0 0 0 2px rgb(255 248 211 / .7),0 0 15px rgb(255 218 126 / .3),0 5px 12px rgb(67 29 8 / .25); }
+  .rank-rows li { box-shadow:0 0 12px rgb(255 216 128 / .24); }
+  .rank-rows li::before { border-color:#FFF6D8; }
+
+
+  /* Revisão do ornamento: sem estrelas; serpente dourada e arabescos. */
+  .rank-scene::before {
+    opacity:.78;
+    background-image:
+      radial-gradient(ellipse at 0% 0%,rgb(255 226 157 / .42),transparent 28%),
+      radial-gradient(ellipse at 100% 0%,rgb(255 226 157 / .42),transparent 28%),
+      radial-gradient(ellipse at 0% 100%,rgb(255 226 157 / .3),transparent 25%),
+      radial-gradient(ellipse at 100% 100%,rgb(255 226 157 / .3),transparent 25%);
+  }
+  .rank-scene::after { content:none; }
+  .rank-heading::before, .rank-heading::after { content:none; }
+  .rank-heading i {
+    display:block; width:min(62%,210px); height:54px; margin-top:2px;
+    background-color:transparent; box-shadow:none;
+    background-repeat:no-repeat; background-position:center; background-size:contain;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64'%3E%3Cg fill='none' stroke='%23F5D58A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 32 Q28 8 54 30 Q70 45 91 32 Q108 18 120 32 Q132 46 149 32 Q171 10 188 31 Q207 50 235 32'/%3E%3Cpath d='M10 32 Q31 18 50 32 M190 32 Q210 17 230 32' stroke='%23B97825'/%3E%3Cpath d='M120 32 C102 13 116 2 132 9 C148 16 139 36 121 42 C101 49 91 34 101 23 C110 14 122 18 124 27' stroke-width='3'/%3E%3Cpath d='M132 9 Q142 3 148 10 L143 17 Q135 18 132 9Z' fill='%23D99B36'/%3E%3Cpath d='M143 12 l5 1 M140 9 l2 -3' stroke-width='1.5'/%3E%3Cpath d='M15 32 l-8 -7 M15 32 l-8 7 M225 32 l8 -7 M225 32 l8 7 M54 30 l-5 -8 M188 31 l5 -8'/%3E%3C/g%3E%3Ccircle cx='142' cy='11' r='1.4' fill='%235A2C12'/%3E%3C/svg%3E");
+  }
+  .rank-heading { padding-top:8px; }
+  .rank-heading span { letter-spacing:.32em; }
+  .rank-rows li::after { content:"❧"; color:#A96C24; text-shadow:0 1px #FFF4D0; }
+  .rank-rows li::before {
+    border:1px solid rgb(255 249 220 / .98);
+    box-shadow:inset 0 0 0 1px rgb(174 112 35 / .35);
+  }
+  .rank-medal.second .rank-medal-inner,
+  .rank-medal.first .rank-medal-inner,
+  .rank-medal.third .rank-medal-inner {
+    outline:2px solid rgb(255 239 190 / .9); outline-offset:4px;
+  }
+
+
+  /* Serpente guardiã do primeiro lugar: substitui o antigo sol do pódio. */
+  .rank-medal.first .rank-serpent-art {
+    position:absolute; inset:-18%; width:136%; height:136%;
+    z-index:0; overflow:visible; filter:drop-shadow(0 2px 3px rgb(91 45 9 / .5));
+    transform:rotate(-12deg);
+  }
+  .rank-medal.first .rank-medal-inner { z-index:1; }
+
+
+  /* Perfil de jogador: ficha ornamental inspirada em placas e manuscritos de Adhanom. */
+  .sheet:has(.profile-page) { background:transparent; }
+  .profile-page { width:100%; max-width:680px; margin-inline:auto; gap:18px; }
+  .profile-card, .profile-editor {
+    position:relative; overflow:hidden; padding:18px 16px;
+    color:#5A3217; border:3px double #F9E6B2;
+    background:
+      linear-gradient(135deg,rgb(255 246 218 / .95),rgb(224 180 111 / .96)),
+      var(--paper);
+    box-shadow:inset 0 0 0 4px rgb(166 105 37 / .28),0 8px 22px rgb(48 22 8 / .25);
+    clip-path:polygon(0 3%,3% 3%,5% 0,95% 0,97% 3%,100% 3%,100% 97%,97% 97%,95% 100%,5% 100%,3% 97%,0 97%);
+  }
+  .profile-card::before, .profile-editor::before {
+    content:""; position:absolute; inset:8px; pointer-events:none;
+    border:1px solid rgb(174 117 49 / .55);
+    clip-path:polygon(0 3%,3% 3%,5% 0,95% 0,97% 3%,100% 3%,100% 97%,97% 97%,95% 100%,5% 100%,3% 97%,0 97%);
+  }
+  .profile-top { position:relative; display:grid; grid-template-columns:minmax(104px,35%) minmax(0,1fr); gap:15px; align-items:start; }
+  .profile-avatar {
+    aspect-ratio:4/5; display:grid; place-items:center; min-height:142px;
+    color:#FFF0C2; font:2rem Georgia,serif;
+    border:5px double #FCE9B5; outline:2px solid #B77A2B; outline-offset:-11px;
+    background:radial-gradient(ellipse at 50% 35%,#E9C27C,#B97835 80%);
+    box-shadow:inset 0 0 0 2px rgb(255 245 207 / .6),0 4px 10px rgb(85 43 12 / .2);
+  }
+  .profile-identity { min-width:0; display:flex; flex-direction:column; gap:7px; }
+  .profile-identity h1 { margin:0; color:#593015; font:400 clamp(1.25rem,5vw,1.8rem)/1.12 var(--font-display); overflow-wrap:anywhere; min-width:0; }
+  .profile-country { display:flex; align-items:center; gap:7px; font-weight:700; color:#85501F; }
+  .profile-flag { font-size:1.55rem; line-height:1; }
+  .profile-bio { margin:8px 0 0; font:400 clamp(.88rem,3.4vw,1.05rem)/1.4 var(--font-body); color:#70451F; overflow-wrap:anywhere; }
+  .profile-divider { display:flex; align-items:center; gap:8px; margin:16px 0 12px; color:#A96C24; }
+  .profile-divider::before,.profile-divider::after { content:""; height:2px; flex:1; background:linear-gradient(90deg,transparent,#B77A2B,#F9E5B0,#B77A2B,transparent); }
+  .profile-divider span { font:1.5rem Georgia,serif; }
+  .profile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .profile-stat { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:110px; padding:10px 4px; text-align:center; color:#633719; border:3px double #FCE9B5; outline:1px solid #B77A2B; outline-offset:-5px; background:linear-gradient(145deg,#F8E6B8,#D9A65C); box-shadow:0 3px 7px rgb(79 39 12 / .18); }
+  .profile-stat small { font-size:clamp(.52rem,2.2vw,.72rem); font-weight:800; letter-spacing:.05em; }
+  .profile-stat strong { font:400 clamp(1.65rem,7vw,2.35rem)/1 var(--font-display); }
+  .profile-stat i { font-style:normal; font-size:1rem; color:#A76A23; }
+  .profile-note { margin:14px 4px 0; text-align:center; font-size:.72rem; line-height:1.4; color:#80562E; }
+  .profile-actions { justify-content:center; }
+  .profile-editor { padding:20px; }
+  .profile-editor h2 { margin:0 0 12px; text-align:center; color:#603718; font:400 2rem var(--font-display); }
+  .profile-editor .form { position:relative; }
+  .profile-editor label { color:#70451F; font-weight:700; }
+  .profile-editor input, .profile-editor select, .profile-editor textarea {
+    width:100%; box-sizing:border-box; padding:11px 12px; color:#583116;
+    border:2px solid #C18A3D; border-radius:9px;
+    background:rgb(255 248 226 / .92); font:inherit;
+  }
+  .profile-editor textarea { resize:vertical; min-height:82px; }
+  @media(max-width:380px) {
+    .profile-top { grid-template-columns:100px minmax(0,1fr); gap:11px; }
+    .profile-avatar { min-height:125px; }
+    .profile-stat { min-height:96px; }
+  }
+
+
+  .adhanom-music {
+    margin:22px auto 4px; padding:15px 13px 13px; max-width:560px;
+    border:1px solid #D7AE62; border-radius:18px;
+    background:linear-gradient(145deg,rgba(255,245,216,.96),rgba(225,184,112,.94));
+    box-shadow:inset 0 0 0 3px rgba(255,250,226,.65),0 5px 14px rgba(76,39,12,.18);
+    color:#633B1D; text-align:center; position:relative; overflow:hidden;
+  }
+  .adhanom-music-ornament { color:#A66C25; font:1.35rem Georgia,serif; letter-spacing:.28em; }
+  .adhanom-music h2 { margin:4px 0 2px; font:600 1.18rem Georgia,serif; color:#75451E; }
+  .adhanom-music-subtitle { margin:0 0 12px; font:italic .9rem Georgia,serif; color:#91632E; }
+  .adhanom-video { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border:2px solid #F8E5B4; border-radius:12px; background:#3A2415; box-shadow:0 3px 9px rgba(65,35,12,.25); }
+  .adhanom-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .adhanom-music-credit { margin:10px 2px 0; font: .78rem/1.5 Georgia,serif; color:#75451E; }
+  .adhanom-music-credit a { color:#75451E; text-decoration:underline; font-weight:700; }
+
+
+  .adhanom-music-open {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    margin:5px auto 2px; padding:10px 16px; border-radius:999px;
+    border:1px solid #FFF0BC; background:linear-gradient(145deg,#F8D982,#D99B32);
+    color:#633B1D; font:600 .9rem Georgia,serif; box-shadow:0 3px 8px rgba(76,39,12,.2);
+  }
+  .adhanom-mini-player {
+    position:fixed; z-index:99999; right:12px; bottom:calc(14px + env(safe-area-inset-bottom));
+    width: min(280px, calc(100vw - 24px)); padding:8px;
+    border:1px solid #E7C477; border-radius:14px;
+    background:linear-gradient(145deg,#FFF1C9,#DDB36B);
+    box-shadow:0 5px 22px rgba(45,24,9,.35); color:#633B1D;
+    font:12px Georgia,serif;
+  }
+  .adhanom-mini-head { display:flex; align-items:center; gap:7px; }
+  .adhanom-mini-title { flex:1; min-width:0; font-weight:bold; line-height:1.25; }
+  .adhanom-mini-controls { display:flex; gap:5px; }
+  .adhanom-mini-controls button {
+    border:1px solid #B77A2B; border-radius:8px; padding:5px 8px;
+    background:#FFF1C9; color:#633B1D; font-size:15px;
+  }
+  .adhanom-mini-frame { width:100%; aspect-ratio:16/9; margin-top:7px; border-radius:8px; overflow:hidden; background:#2B1B10; }
+  .adhanom-mini-frame iframe { width:100%; height:100%; border:0; display:block; }
+  .adhanom-mini-credit { margin:5px 1px 1px; font-size:10px; line-height:1.35; }
+  .adhanom-mini-player.is-collapsed { width:58px; height:58px; padding:5px; border-radius:16px; }
+  .adhanom-mini-player.is-collapsed { overflow:hidden; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-title,
+  .adhanom-mini-player.is-collapsed .adhanom-mini-credit,
+  .adhanom-mini-player.is-collapsed [data-music-close] { display:none; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-frame {
+    position:absolute; width:200px; height:113px; opacity:0; pointer-events:none;
+    left:-210px; top:-120px; margin:0;
+  }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-head { height:100%; justify-content:center; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls { width:100%; height:100%; }
+  .adhanom-mini-player.is-collapsed [data-music-toggle] { width:100%; height:100%; border:0; border-radius:12px; background:linear-gradient(145deg,#F8D982,#C88A29); font-size:25px; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-min] { display:none; }
+  .adhanom-mini-player.is-collapsed .adhanom-mini-controls [data-music-toggle] { display:block; }
+
+
+  .turn-eyebrow { display:flex; align-items:center; justify-content:center; gap:7px; }
+  .turn-music-trigger {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:25px; height:25px; padding:0; flex:0 0 25px;
+    border:1px solid #E7C477; border-radius:50%;
+    background:linear-gradient(145deg,#FFE9A8,#D99B32);
+    color:#633B1D; font-size:14px; line-height:1;
+    box-shadow:0 1px 5px rgba(76,39,12,.2);
+  }
+  .adhanom-mini-player.is-collapsed { right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .adhanom-mini-player.is-expanded { width:min(205px,calc(100vw - 24px)); padding:6px; }
+  .adhanom-mini-player.is-expanded .adhanom-mini-frame { aspect-ratio:16/9; }
+  .adhanom-mini-player.is-expanded .adhanom-mini-controls button { padding:3px 6px; }
+
+
+  .global-online-indicator {
+    position:fixed; z-index:9000; top:calc(9px + env(safe-area-inset-top));
+    right:10px; display:inline-flex; align-items:center; gap:6px;
+    min-height:25px; padding:4px 8px; border:1px solid #D7AE62;
+    border-radius:999px; background:rgba(43,29,16,.92);
+    color:#FFE8B0; font:700 10px/1 var(--font-body);
+    letter-spacing:.06em; box-shadow:0 2px 8px rgba(0,0,0,.22);
+    pointer-events:none;
+  }
+  .global-online-indicator i {
+    width:7px; height:7px; border-radius:50%; display:inline-block;
+    background:#A8C17C; box-shadow:0 0 6px rgba(168,193,124,.75);
+  }
+  @media(max-width:420px) {
+    .global-online-indicator { top:calc(7px + env(safe-area-inset-top)); right:7px; min-height:22px; padding:3px 6px; font-size:9px; }
+  }
+
+  /* O player fica fora da área de jogo; o controle fica junto de SUA VEZ. */
+  .adhanom-mini-player {
+    position:fixed !important; left:-230px !important; right:auto !important;
+    bottom:0 !important; width:200px !important; height:200px !important;
+    padding:0 !important; opacity:.01 !important; pointer-events:none !important;
+    overflow:hidden !important; z-index:-1 !important;
+  }
+  .adhanom-mini-player .adhanom-mini-head,
+  .adhanom-mini-player .adhanom-mini-credit { display:none !important; }
+  .adhanom-mini-player .adhanom-mini-frame {
+    display:block !important; width:200px !important; height:200px !important;
+    aspect-ratio:auto !important; margin:0 !important;
+  }
+  .turn-music-trigger { font-size:11px; font-weight:700; }
+  .global-music-toggle {
+    position:fixed; z-index:9001;
+    top:calc(7px + env(safe-area-inset-top)); right:104px;
+    width:25px; height:25px; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid #E7C477; border-radius:50%;
+    background:linear-gradient(145deg,#FFE9A8,#D99B32);
+    color:#633B1D; font-size:11px; font-weight:700;
+    box-shadow:0 2px 7px rgba(45,24,9,.2);
+  }
+  @media(max-width:420px) {
+    .global-music-toggle { top:calc(5px + env(safe-area-inset-top)); right:91px; width:23px; height:23px; }
+  }
+  /* Mapa mundial: atlas desértico de expansão do Adhanoq */
+  .sheet:has(.world-map-scene) { padding:0 !important; min-height:100svh; background:none; }
+  .sheet:has(.world-map-scene) > .top { display:none; }
+  .world-map-scene {
+    box-sizing:border-box; width:100%; min-height:100svh; margin:0;
+    padding:max(20px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+    color:#5b321b; overflow:hidden; isolation:isolate;
+    background:linear-gradient(180deg,rgba(255,239,204,.86),rgba(225,181,119,.78)),url('img/deserto.jpg') center/cover fixed;
+  }
+  .world-map-heading { text-align:center; width:min(100%,760px); }
+  .world-map-kicker { display:block; font:700 .68rem var(--font-body); letter-spacing:.28em; color:#8a552b; }
+  .world-map-heading h1 { margin:7px 0 8px; font:400 clamp(1.65rem,6.8vw,2.5rem)/1.12 var(--font-display); color:#633719; text-shadow:0 1px #fff0c9; }
+  .world-map-heading p { margin:0 auto; max-width:34rem; font:500 .91rem/1.5 var(--font-body); color:#704522; }
+  .world-map-ornament { color:#a87538; letter-spacing:.45em; font-size:1.1rem; margin-top:7px; }
+  .world-map-frame {
+    position:relative; width:min(100%,1000px); padding:clamp(8px,2vw,18px);
+    border:2px solid rgba(125,70,39,.72); border-radius:3px;
+    background:
+      radial-gradient(ellipse at 12% 18%,rgba(126,72,36,.12),transparent 25%),
+      radial-gradient(ellipse at 88% 78%,rgba(126,72,36,.13),transparent 28%),
+      repeating-linear-gradient(3deg,rgba(110,70,38,.025) 0,rgba(110,70,38,.025) 1px,transparent 1px,transparent 5px),
+      linear-gradient(135deg,#ead4a8,#f3e2bd 48%,#dfc294);
+    box-shadow:0 9px 26px rgba(45,24,9,.3),inset 0 0 0 5px rgba(133,78,42,.12),inset 0 0 22px rgba(111,65,35,.16);
+  }
+  .world-map-frame:before { content:""; position:absolute; inset:5px; border:1px solid rgba(126,76,42,.42); pointer-events:none; }
+  .world-map-svg { position:relative; z-index:1; display:block; width:100%; height:auto; min-height:180px; filter:sepia(.16) contrast(1.04); }
+  .world-map-country { stroke:#986b50; stroke-width:.62; stroke-linejoin:round; fill:#d9c49d; transition:fill .25s ease; }
+  .world-map-country.has-players { stroke:#7d302c; }
+  .world-map-recent { width:100%; margin:2px 0 10px; text-align:center; }
+  .world-map-recent h2 { margin:0 0 9px; color:#785536; font:600 .68rem/1.3 var(--font-display); letter-spacing:.12em; text-transform:uppercase; }
+  .world-map-recent-list { display:flex; flex-wrap:wrap; justify-content:center; gap:9px 15px; min-height:26px; }
+  .world-map-total-players { margin:9px 0 0; color:#785536; font:500 .76rem/1.4 var(--font-body); letter-spacing:.015em; text-align:center; }
+  .world-map-recent-item { display:inline-flex; align-items:center; gap:5px; color:#5e4029; font:.72rem/1.2 var(--font-body); }
+  .world-map-flag { font-size:1.15rem; line-height:1; }
+  .world-map-recent-empty { color:#987957; font-size:.75rem; }
+  .world-map-note { text-align:center; margin:0; max-width:650px; font:.72rem/1.45 var(--font-body); color:#785536; }
+  .world-map-back { align-self:flex-start; margin-top:auto; margin-left:2px; }
+  .world-map-back .btn { min-width:110px; }
+  .world-map-error { font:.8rem var(--font-body); text-align:center; color:#80502e; padding:12px; }
+  @media(max-width:480px) { .world-map-frame { padding:6px; } .world-map-svg { min-height:145px; } }
+
+
+
+  /* ── Redesign místico / zine de Adhanom ── */
+  :root {
+    --gold: #D7A94B;
+    --gold-soft: #F4D991;
+    --rust: #9F3825;
+    --line: #A88750;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgb(126 73 34 / .36), transparent 48%),
+      radial-gradient(ellipse at 0% 100%, rgb(92 38 23 / .32), transparent 42%),
+      #21150f;
+  }
+  .sheet {
+    box-shadow: inset 0 0 0 1px rgb(184 137 62 / .85), inset 0 0 0 6px rgb(184 137 62 / .12), 0 18px 54px rgb(0 0 0 / .4);
+  }
+  .top {
+    padding-bottom: .8rem;
+    border-bottom: 1px solid rgb(143 100 48 / .55);
+  }
+  .logo { filter: drop-shadow(0 2px 0 rgb(120 68 24 / .22)); }
+  .home {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    gap: clamp(1rem, 3vh, 1.55rem);
+    padding: clamp(1.25rem, 5vw, 2rem) clamp(.5rem, 2vw, 1rem);
+    border: 1px solid rgb(169 126 61 / .75);
+    background:
+      radial-gradient(ellipse at 50% 12%, rgb(255 246 216 / .76), transparent 48%),
+      linear-gradient(155deg, rgb(255 250 231 / .46), rgb(205 169 112 / .18));
+    box-shadow: inset 0 0 0 5px rgb(164 118 53 / .09), 0 8px 24px rgb(77 43 19 / .08);
+  }
+  .home::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 10px;
+    border: 1px solid rgb(158 111 48 / .28);
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 34%, transparent 0 24%, rgb(168 126 63 / .055) 24.2% 24.5%, transparent 24.8%),
+      radial-gradient(circle at 50% 34%, transparent 0 34%, rgb(168 126 63 / .05) 34.2% 34.5%, transparent 34.8%);
+  }
+  .home::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: -15% -25%;
+    pointer-events: none;
+    opacity: 0;
+    background-image:
+      radial-gradient(circle, rgb(176 119 48 / .65) 0 1px, transparent 1.8px),
+      radial-gradient(circle, rgb(222 174 93 / .6) 0 1.4px, transparent 2px),
+      radial-gradient(circle, rgb(128 78 37 / .35) 0 1px, transparent 1.8px),
+      linear-gradient(100deg, transparent 25%, rgb(220 177 105 / .10) 48%, transparent 72%);
+    background-size: 43px 51px, 71px 67px, 89px 73px, 100% 100%;
+    background-position: 0 0, 22px 15px, 41px 9px, 0 0;
+    animation: adhanoq-sand-gust 19s ease-in-out infinite;
+  }
+  @keyframes adhanoq-sand-gust {
+    0%, 68%, 100% { opacity: 0; transform: translate3d(-2%, -2%, 0) rotate(-2deg); }
+    73% { opacity: .22; }
+    78% { opacity: .48; transform: translate3d(2%, 1%, 0) rotate(1deg); }
+    85% { opacity: .16; transform: translate3d(5%, 3%, 0) rotate(3deg); }
+    91% { opacity: 0; transform: translate3d(7%, 4%, 0) rotate(4deg); }
+  }
+  .home-sigil {
+    display: grid;
+    place-items: center;
+    width: clamp(62px, 17vw, 88px);
+    aspect-ratio: 1;
+    margin: 0 auto -.65rem;
+    border: 1px solid #B58A43;
+    border-radius: 50%;
+    color: #A8782F;
+    background: radial-gradient(circle, rgb(255 247 218 / .9), rgb(210 173 111 / .22));
+    box-shadow: 0 0 0 5px rgb(176 132 61 / .09), inset 0 0 18px rgb(160 111 43 / .13);
+    font: 2.5rem/1 Georgia, serif;
+    animation: sigil-breathe 6s ease-in-out infinite;
+  }
+  @keyframes sigil-breathe {
+    0%, 100% { transform: rotate(-4deg) scale(1); }
+    50% { transform: rotate(4deg) scale(1.045); }
+  }
+  .home-kicker, .home-subline {
+    margin: 0 auto;
+    text-align: center;
+    color: #8C602C;
+    font: 700 .68rem/1.4 var(--font-body);
+    letter-spacing: .22em;
+  }
+  .home-kicker { margin-top: -.25rem; }
+  .home-subline { margin-top: -.9rem; letter-spacing: .17em; font-size: .62rem; }
+  .home h1.big {
+    color: #3A2114;
+    text-shadow: 1px 1px 0 rgb(255 255 255 / .65), 2px 3px 0 rgb(177 132 62 / .18);
+    font-size: clamp(1.8rem, 8vw, 2.65rem);
+    letter-spacing: .025em;
+  }
+  .home .opt {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #A77938;
+    border-radius: 3px 13px 3px 13px;
+    background: linear-gradient(115deg, #4B2819, #6B3820 58%, #3A2117);
+    color: #FFF1C9;
+    box-shadow: 0 4px 0 #9C6A32, 0 8px 16px rgb(68 39 20 / .16), inset 0 1px 0 rgb(255 235 179 / .2);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  .home .opt::after {
+    content: "✦";
+    color: #E7BE69;
+    font-size: 1.35rem;
+    opacity: .9;
+  }
+  .home .opt:hover, .home .opt:focus-visible {
+    transform: translateY(-3px);
+    filter: brightness(1.12);
+    box-shadow: 0 7px 0 #9C6A32, 0 12px 20px rgb(68 39 20 / .2), inset 0 1px 0 rgb(255 235 179 / .24);
+  }
+  .home .opt:active { transform: translateY(2px); box-shadow: 0 2px 0 #9C6A32; }
+  .home .btn {
+    border-color: #B48A4C;
+    background: rgb(255 247 224 / .72);
+    color: #56351D;
+    transition: transform .18s ease, background .18s ease;
+  }
+  .home .btn:hover { transform: translateY(-2px); background: #FFF1C8; }
+  .home .adhanom-music {
+    border: 1px dashed rgb(151 105 48 / .75);
+    background: rgb(255 247 222 / .48);
+    box-shadow: inset 0 0 0 4px rgb(168 126 63 / .06);
+  }
+  .home .adhanom-music-ornament { color: #A57939; }
+  .panel:not(.home) {
+    animation: page-arrive .34s cubic-bezier(.2,.75,.25,1) both;
+  }
+  @keyframes page-arrive {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .btn, .opt, .logo-btn { -webkit-tap-highlight-color: transparent; }
+  @media (prefers-reduced-motion: reduce) {
+    .home::after, .home-sigil, .panel:not(.home) { animation: none !important; }
+    .home .opt, .home .btn { transition: none; }
+  }
+
+</style>
+
+<div id="app"></div>
+<button type="button" id="globalMusicToggle" class="global-music-toggle" aria-label="Tocar música" title="Tocar música">▶</button>
+<aside class="adhanom-mini-player is-collapsed" id="adhanomMiniPlayer" aria-label="Mini player de Adhanom">
+  <div class="adhanom-mini-head">
+    <div class="adhanom-mini-title">♫ Música de Adhanom</div>
+    <div class="adhanom-mini-controls">
+      <button type="button" data-music-toggle aria-label="Expandir mini player">♫</button>
+      <button type="button" data-music-min aria-label="Minimizar mini player">▁</button>
+      <button type="button" data-music-close aria-label="Fechar mini player">×</button>
+    </div>
+  </div>
+  <div class="adhanom-mini-frame">
+    <iframe src="https://www.youtube-nocookie.com/embed/Pb6oXRDIMlQ?rel=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fasteredroid.github.io" title="Persia - Ancient Journey Fantasy Music, Fantasy Meditations" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+  </div>
+  <p class="adhanom-mini-credit">“Persia – Ancient Journey Fantasy Music” · Fantasy Meditations</p>
+</aside>
+<script>
+(function(){
+  const player=document.getElementById('adhanomMiniPlayer');
+  const button=document.getElementById('globalMusicToggle');
+  if(!player || !button) return;
+  const frame=player.querySelector('iframe');
+  let playing=false;
+  function send(command){
+    frame.contentWindow.postMessage(JSON.stringify({event:'command',func:command,args:[]}), '*');
+  }
+  button.addEventListener('click',function(){
+    playing=!playing;
+    send(playing?'playVideo':'pauseVideo');
+    button.textContent=playing?'Ⅱ':'▶';
+    button.setAttribute('aria-label',playing?'Pausar música':'Tocar música');
+    button.title=playing?'Pausar música':'Tocar música';
+  });
+})();
+</script>
+<noscript>Este jogo precisa de JavaScript para funcionar. This game needs JavaScript.</noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ======================================================================
+// REGRAS DO JOGO (sem nada de tela). Pode ser copiada para qualquer plataforma.
+// ======================================================================
+// LOGIC-START
+const MAXP = 10;
+let state = null;
+
+function shuffle(a) {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+function newDeck() {
+  const d = [];
+  for (let v = 1; v <= 7; v++) for (let c = 0; c < 3; c++) d.push(v);
+  return shuffle(d);
+}
+function sum(h) { return (Array.isArray(h) ? h : []).reduce((total, card) => total + (Number.isFinite(Number(card)) ? Math.trunc(Number(card)) : 0), 0); }
+function blank(names) {
+  return {
+    names: names.slice(), score: [0, 0], prev: [0, 0], delta: [0, 0], phase: '', round: 0, starter: 0,
+    deck: [], discard: [], hands: [[], []], bet: null, swap: null, winner: null, tieAt10: false, pick: null,
+    bot: null, mode: 'local', opp: null, chat: [], isRanked: false
+  };
+}
+function draw() {
+  if (!state.deck.length) { state.deck = shuffle(state.discard.map(Number).filter(Number.isFinite)); state.discard = []; }
+  return Number(state.deck.pop());
+}
+function beginRound() {
+  if (state.mode === 'online' && onlineSession.player !== 0) return;
+  state.hands = state.hands.map(hand => hand.map(Number));
+  state.deck = state.deck.map(Number);
+  state.discard = state.discard.map(Number);
+  state.discard.push(...state.hands[0], ...state.hands[1]);
+  state.hands = [[], []];
+  state.round += 1;
+  state.starter = (state.round - 1) % 2;
+  state.bet = null; state.swap = null; state.pick = null; state.tieAt10 = false;
+  state.prev = state.score.slice(); state.delta = [0, 0];
+  for (let p = 0; p < 2; p++) for (let k = 0; k < 3; k++) state.hands[p].push(draw());
+  state.phase = state.mode === 'online' ? 'turn' : (state.bot === null ? 'handoffTurn' : (state.starter === state.bot ? 'botTurn' : 'turn'));
+}
+function newGame(names, bot, mode, extra) {
+  if ((mode || 'local') === 'online' && onlineSession.player !== 0) return;
+  state = blank(names);
+  state.bot = bot === undefined ? null : bot;
+  state.mode = mode || 'local';
+  if (extra) Object.assign(state, extra);
+  state.deck = newDeck().map(Number);
+  beginRound();
+}
+function addScore(i, d) { state.score[i] = Math.max(0, state.score[i] + d); }
+function mark() { state.prev = state.score.slice(); }
+function finish() {
+  state.delta = [state.score[0] - state.prev[0], state.score[1] - state.prev[1]];
+  const w = [0, 1].filter(i => state.score[i] >= MAXP);
+  state.winner = null; state.tieAt10 = false;
+  if (w.length === 1) state.winner = w[0];
+  else if (w.length === 2) {
+    if (state.score[0] !== state.score[1]) state.winner = state.score[0] > state.score[1] ? 0 : 1;
+    else state.tieAt10 = true;
+  }
+  state.phase = 'reveal';
+}
+function resolve(kind) {
+  const h = state.hands;
+  // Mão especial: 1+1+1 (3) ou 7+7+7 (21) vale 3 pedrinhas.
+  // A regra tem prioridade sobre confronto direto e aposta.
+  const special = [sum(h[0]), sum(h[1])];
+  const specialPlayer = special.findIndex(v => v === 3 || v === 21);
+  if (specialPlayer !== -1) {
+    addScore(specialPlayer, 3);
+    finish();
+    return;
+  }
+  if (kind === 'duel') {
+    const a = sum(h[0]), b = sum(h[1]);
+    if (a > b) addScore(0, 1); else if (b > a) addScore(1, 1);
+  } else {
+    const by = state.bet.by, tg = 1 - by, s = sum(h[tg]), dir = state.bet.dir;
+    if (s === 12) { addScore(0, 1); addScore(1, 1); }
+    else if ((dir === 'gt' && s > 12) || (dir === 'lt' && s < 12)) addScore(by, 1);
+    else addScore(by, -1);
+  }
+  finish();
+}
+function chooseDuel() { mark(); resolve('duel'); }
+function chooseBet(dir) {
+  state.bet = { by: state.starter, dir };
+  if (state.mode === 'online') state.phase = 'react';
+  else if (state.bot === null) state.phase = 'handoffReact';
+  else state.phase = state.bet.by === state.bot ? 'react' : 'botReact';
+}
+function revealNow() { mark(); resolve('bet'); }
+function startSwap() { state.pick = null; state.phase = 'swapPick'; }
+function confirmSwap(idx) {
+  if (state.mode === 'online' && onlineSession.player !== 0) return;
+  const t = 1 - state.bet.by;
+  if (state.score[t] < 1) return;
+  mark();
+  state.score[t] -= 1;
+  const old = state.hands[t][idx];
+  state.discard.push(old);
+  const nw = draw();
+  state.hands[t][idx] = nw;
+  state.swap = { who: t, idx, old, nw };
+  resolve('bet');
+}
+function afterReveal() {
+  if (state.mode === 'online' && onlineSession.player !== 0) return;
+  if (state.winner !== null) state.phase = 'end';
+  else beginRound();
+}
+
+/* ---- O bot ----
+   Só usa o que um jogador de verdade sabe: as próprias cartas e o descarte (que é público).
+   As cartas que ele não viu são as do oponente e as do monte; é com isso que calcula as chances. */
+function unseenCounts(hand) {
+  const c = [0, 3, 3, 3, 3, 3, 3, 3];
+  hand.forEach(v => { c[v]--; });
+  state.discard.forEach(v => { c[v]--; });
+  return c.map(x => Math.max(0, x));
+}
+function sumDist(c) {
+  const dist = {}; let total = 0;
+  const C2 = n => n * (n - 1) / 2, C3 = n => n * (n - 1) * (n - 2) / 6;
+  for (let a = 1; a <= 7; a++) for (let b = a; b <= 7; b++) for (let d = b; d <= 7; d++) {
+    let w;
+    if (a === b && b === d) w = C3(c[a]);
+    else if (a === b) w = C2(c[a]) * c[d];
+    else if (b === d) w = C2(c[b]) * c[a];
+    else w = c[a] * c[b] * c[d];
+    if (w > 0) { dist[a + b + d] = (dist[a + b + d] || 0) + w; total += w; }
+  }
+  return { dist, total };
+}
+function chance(dd, f) {
+  let p = 0;
+  for (const k in dd.dist) if (f(Number(k))) p += dd.dist[k];
+  return dd.total ? p / dd.total : 0;
+}
+const BOT_MISTAKE_CHANCE = 0.45;
+
+function botDecideAction() {
+  const b = state.bot, mine = state.hands[b], sb = state.score[b], ms = sum(mine);
+  const dd = sumDist(unseenCounts(mine));
+  const pg = chance(dd, s => s > 12), pl = chance(dd, s => s < 12);
+  const loss = sb > 0 ? 1 : 0;
+  const opts = [
+    { kind: 'duel', ev: chance(dd, s => s < ms) - chance(dd, s => s > ms) },
+    { kind: 'bet', dir: 'gt', ev: pg - pl * loss },
+    { kind: 'bet', dir: 'lt', ev: pl - pg * loss }
+  ];
+
+  // Em parte das decisões, o bot escolhe entre as ações válidas sem calcular a melhor.
+  if (Math.random() < BOT_MISTAKE_CHANCE) {
+    return opts[Math.floor(Math.random() * opts.length)];
+  }
+
+  opts.forEach(o => { o.ev += Math.random() * 0.04; });
+  opts.sort((x, y) => y.ev - x.ev);
+  return opts[0];
+}
+function botDecideReaction() {
+  const b = state.bot, h = state.hands[b], other = 1 - b, bet = state.bet;
+  const loss = state.score[other] > 0 ? 1 : 0;
+  const U = s => {
+    if (s === 12) return 0;
+    const hit = bet.dir === 'gt' ? s > 12 : s < 12;
+    return hit ? -1 : loss;
+  };
+
+  // A decisão aleatória também respeita as jogadas possíveis: revelar ou trocar uma carta
+  // (a troca só é permitida quando o bot tem uma pedrinha e há cartas desconhecidas).
+  if (Math.random() < BOT_MISTAKE_CHANCE) {
+    const choices = [{ swap: false }];
+    if (state.score[b] >= 1) {
+      const c = unseenCounts(h), n = c.reduce((a, x) => a + x, 0);
+      if (n > 0) for (let i = 0; i < 3; i++) choices.push({ swap: true, idx: i });
+    }
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
+  let best = { swap: false, ev: U(sum(h)) };
+  if (state.score[b] >= 1) {
+    const c = unseenCounts(h), n = c.reduce((a, x) => a + x, 0);
+    if (n > 0) for (let i = 0; i < 3; i++) {
+      const base = sum(h) - h[i];
+      let ev = -1;
+      for (let x = 1; x <= 7; x++) ev += (c[x] / n) * U(base + x);
+      if (ev > best.ev + 1e-9) best = { swap: true, idx: i, ev };
+    }
+  }
+  return best;
+}
+function botAct() {
+  const d = botDecideAction();
+  if (d.kind === 'duel') chooseDuel(); else chooseBet(d.dir);
+}
+function botReactNow() {
+  const d = botDecideReaction();
+  if (d.swap) { startSwap(); confirmSwap(d.idx); } else revealNow();
+}
+// LOGIC-END
+
+// ======================================================================
+// ONLINE: salas de dois jogadores sincronizadas pelo Supabase Realtime.
+// O estado inicial e as jogadas são transmitidos por Broadcast; Presence define os papéis.
+// ======================================================================
+const Online = { connected: true };
+
+// ======================================================================
+// TEXTOS (português, inglês, espanhol)
+// ======================================================================
+const STORY_PT = [
+  'Ahdanom é um país na Região da Areia que foi assolado por guerras territoriais, as quais transformaram as poucas terras em ainda menos produtivas.',
+  'Com os recursos escassos, o solo seco e o calor intenso, grupos que possuíam o controle dos poucos recursos começaram a vendê-los por preços altos. Por conta disso, Adhanoq surgiu.',
+  'Tal jogo, traduzido como “O Jogo de Adhanom”, é um jogo de apostas. As pedrinhas simbolizam as 10 virtudes culturais do país e o ganhador é aquele que consegue as 10 pedrinhas primeiro. O perdedor precisava pagar um alto preço.',
+  'Pessoas começaram a apostar bens preciosos, anos de trabalho, suas propriedades e até mesmo a própria vida para pagar dívidas ou conseguir recompensas.',
+  'Com o tempo, Adhanoq se ressignificou.',
+  'Diferente da proposta inicial do Jogo de Adhanom, onde uma pessoa apostava tudo o que tinha em troca de pagar uma dívida ou conseguir água e comida, pessoas começaram a jogar para se divertir.',
+  'Um jogo que era símbolo de apreensão se tornou algo leve. Ele começou a ser jogado em tavernas e se tornou uma brincadeira e uma forma de passar o tempo que unia amigos e família. Aos poucos, foi se popularizando fora do país e até fora da Região. As pessoas passaram a recorrer ao Adhanoq para resolver discussões rotineiras nas quais o ganhador do jogo também ganhava a discussão em questão.',
+  'No entanto, em alguns lugares do país, ainda utilizam esse jogo para decidir situações extremas de formas extremas, como por exemplo, apostando a vida.',
+  'E você acabou de apostar a sua vida.'
+];
+const STORY_EN = [
+  'Ahdanom is a country in the Sand Region that was devastated by territorial wars, which left its already scarce farmland even less productive.',
+  'With resources scarce, the soil dry, and the heat intense, groups that controlled the few remaining resources began selling them at high prices. This is how Adhanoq came to be.',
+  'The game, translated as “The Game of Adhanom”, is a betting game. The pebbles symbolize the country’s 10 cultural virtues, and the winner is the one who collects all 10 pebbles first. The loser had to pay a high price.',
+  'People began betting precious possessions, years of labor, their properties, and even their own lives to pay debts or obtain rewards.',
+  'Over time, Adhanoq took on a new meaning.',
+  'Unlike the original purpose of the Game of Adhanom, in which a person wagered everything they had in exchange for paying a debt or obtaining water and food, people began playing for fun.',
+  'A game that had symbolized apprehension became something lighthearted. It began to be played in taverns and became a pastime that brought friends and family together. Little by little, it grew popular beyond the country and even beyond the Region. People began turning to Adhanoq to settle everyday disagreements, with the winner of the game also winning the argument itself.',
+  'However, in some parts of the country, this game is still used to decide extreme matters in extreme ways, such as by wagering one’s life.',
+  'And you have just wagered your life.'
+];
+const STORY_ES = [
+  'Ahdanom es un país de la Región de la Arena que fue asolado por guerras territoriales, las cuales hicieron que sus ya escasas tierras fueran todavía menos productivas.',
+  'Con los recursos escasos, el suelo seco y el calor intenso, los grupos que controlaban los pocos recursos restantes comenzaron a venderlos a precios elevados. Así surgió Adhanoq.',
+  'El juego, traducido como “El Juego de Adhanom”, es un juego de apuestas. Las piedritas simbolizan las 10 virtudes culturales del país y gana quien consigue primero las 10 piedritas. El perdedor debía pagar un precio muy alto.',
+  'La gente empezó a apostar bienes preciados, años de trabajo, sus propiedades e incluso su propia vida para pagar deudas u obtener recompensas.',
+  'Con el tiempo, Adhanoq adquirió un nuevo significado.',
+  'A diferencia del propósito original del Juego de Adhanom, en el que una persona apostaba todo lo que tenía a cambio de saldar una deuda u obtener agua y comida, la gente empezó a jugar por diversión.',
+  'Un juego que era símbolo de aprensión se volvió algo ligero. Empezó a jugarse en tabernas y se convirtió en un pasatiempo que unía a amigos y familiares. Poco a poco, se popularizó fuera del país e incluso fuera de la Región. La gente empezó a recurrir a Adhanoq para resolver discusiones cotidianas, en las que quien ganaba el juego también ganaba la discusión en cuestión.',
+  'Sin embargo, en algunos lugares del país todavía se utiliza este juego para decidir situaciones extremas de maneras extremas, por ejemplo, apostando la propia vida.',
+  'Y acabas de apostar tu vida.'
+];
+
+const T = {
+  pt: {
+    recentCountries: 'Países mais recentes', totalPlayers: '{n} jogadores já entraram em Adhanom', profileNoBio: 'Ainda sem biografia.', winsLabel: 'VITÓRIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PEDRINHAS', profileRankNote: 'As estatísticas ranqueadas serão contabilizadas quando as partidas online reais estiverem ativadas.', editProfile: 'Editar perfil', biography: 'Biografia', bioPlaceholder: 'Conte um pouco sobre você...', avatarLabel: 'Avatar',
+    profile: 'Seu perfil', rules: 'Regras', quit: 'Sair', back: 'Voltar', language: 'Idioma',
+    homeTitle: 'Seja o primeiro a conseguir 10 pedrinhas',
+    vsBot: 'Jogar contra um bot (não ranqueado)', vsPlayer: 'Jogar contra outro jogador',
+    ranking: 'Ranking', story: 'Conheça a história de Adhanom',
+    challenge: 'Jogar contra outro jogador', playOnline: 'Jogar online', playOffline: 'Jogar off-line não ranqueado', playFriends: 'Jogar com amigos não ranqueado', friendTitle: 'Jogar com amigos', friendNote: 'Procure pessoas pelo nome de usuário e envie pedidos de amizade. Os dois precisam ter uma conta e um perfil no Adhanoq.', friendUser: 'Nome de usuário do amigo', friendFollow: 'Enviar pedido', friendRequestsTitle: 'Pedidos recebidos', friendSentTitle: 'Pedidos enviados', friendListTitle: 'Seus amigos', friendAccept: 'Aceitar', friendReject: 'Recusar', friendLoading: 'Carregando amigos...', friendNoFriends: 'Você ainda não adicionou amigos.', friendNoRequests: 'Nenhum pedido recebido.', friendNoSent: 'Nenhum pedido enviado.', friendNeedAccount: 'Entre na sua conta e crie seu perfil para adicionar amigos.', friendFindSelf: 'Você não pode adicionar a si mesmo.', friendNotFound: 'Não encontrei esse nome de usuário.', friendAlready: 'Vocês já são amigos.', friendPending: 'Já existe um pedido de amizade entre vocês.', friendSent: 'Pedido de amizade enviado!', friendFailed: 'Não foi possível enviar o pedido. Tente novamente.', friendAccepted: 'Pedido aceito!', friendRejected: 'Pedido recusado.', friendActionFailed: 'Não foi possível atualizar o pedido.' ,
+    localTitle: 'No mesmo celular', p1: 'Jogador 1', p2: 'Jogador 2', start: 'Começar',
+    you: 'Você', botName: 'Bot',
+    profTitle: 'Criar perfil', profEditTitle: 'Seu perfil', profWhy: 'Crie um perfil para jogar contra outras pessoas.',
+    userLabel: 'Nome de usuário', userHint: '3 a 16 letras, números ou _', countryLabel: 'País', countryPick: 'Escolha seu país',
+    save: 'Salvar perfil', profNote: 'Seu perfil fica vinculado à sua conta e poderá ser acessado em outros aparelhos.',
+    errUser: 'Use de 3 a 16 letras, números ou _.', errCountry: 'Escolha o seu país.', saved: 'Perfil salvo.', edit: 'Editar',
+    onlineTitle: 'Jogar online', onlineNote: 'Prévia do modo online. Ainda não há conexão com outras pessoas: o adversário é um bot de demonstração.',
+    findMatch: 'Procurar partida',
+    previewBanner: 'Prévia do online: adversário de demonstração, nada é enviado pela internet.',
+    chat: 'Chat', chatPlaceholder: 'Escreva uma mensagem', send: 'Enviar', demoHello: 'Boa sorte! (mensagem de exemplo)',
+    rankTitle: 'Ranking', rankLocked: 'O ranking só abre depois que você jogar online contra outras pessoas.',
+    rankSee: 'Ver prévia do design', rankExample: 'Prévia com dados de exemplo.', score: 'Pontuação', userCountry: 'nome de usuário | país',
+    storyTitle: 'A história de Adhanom', mapSlot: 'O mapa de Adhanom aparece aqui.',
+    quitAsk: 'Sair da partida? A vitória vai para {name}.', quitAskLocal: 'Sair da partida? O jogo atual será encerrado.',
+    quitYes: 'Sair', quitNo: 'Continuar jogando',
+    quitToast: 'Você saiu da partida. A vitória foi para {name}.', quitToastLocal: 'Partida encerrada.',
+    round: 'Rodada {n}', pile: 'Monte', discard: 'Descarte', sum: 'Soma', yourCards: 'Suas cartas',
+    yourTurn: 'Sua vez, {name}', yourTurnSolo: 'Sua vez',
+    duel: 'Confronto direto', duelText: 'Os dois revelam as 3 cartas. Quem tiver a maior soma ganha 1 pedrinha. Em caso de empate, ninguém ganha.',
+    betOn: 'Apostar na mão de {name}', betQ: 'A soma das 3 cartas de {name} será maior ou menor que 12?',
+    more: 'Maior que 12', less: 'Menor que 12',
+    betAgainst: 'Aposta contra você, {name}', betAgainstSolo: 'Aposta contra você',
+    betCall: '{name} acha que a soma é {dir} que 12.', dirMore: 'maior', dirLess: 'menor',
+    revealBtn: 'Revelar', revealText: 'Mostrar as cartas agora.',
+    swapBtn: 'Trocar 1 carta (custa 1 pedrinha)', swapText: 'Você descarta 1 carta, compra outra do monte e revela. A aposta continua valendo.',
+    swapNeed: 'Precisa de pelo menos 1 pedrinha.', swapTitle: 'Troca de carta, {name}', swapTitleSolo: 'Troca de carta',
+    swapPick: 'Toque na carta que vai para o descarte.', swapChoose: 'Escolha uma carta', swapPay: 'Pagar 1 pedrinha e trocar',
+    revealed: 'Cartas reveladas', bettor: 'apostador', contested: 'contestado', newCard: 'nova',
+    nextRound: 'Próxima rodada', seeResult: 'Ver resultado', tieAt10: 'Os dois chegaram a 10 empatados. O jogo continua.',
+    passTo: 'Passe o aparelho para {name}', onlyLooks: 'Só {name} deve olhar a tela.', imName: 'Sou {name}',
+    betMade: 'Aposta feita', thinking: '{name} está pensando', deciding: '{name} está decidindo',
+    gameOver: 'Fim de jogo', wins: '{name} venceu', playAgain: 'Jogar de novo', backHome: 'Voltar ao início',
+    onlineEnd: 'Na versão online, o resultado entraria no ranking.',
+    rulesTitle: 'Regras',
+    rulesList: [
+      '<strong>Baralho.</strong> 21 cartas: de 1 a 7, com 3 cópias de cada. Quando o monte acaba, o descarte é embaralhado.',
+      '<strong>Objetivo.</strong> O primeiro a juntar 10 pedrinhas vence. Os dois começam com 0 e o placar nunca fica abaixo de 0.',
+      '<strong>Início da rodada.</strong> Cada jogador compra 3 cartas (soma de 3 a 21) e vê apenas as próprias.',
+      '<strong>Turno.</strong> Quem começa a rodada alterna. O jogador da vez escolhe entre <em>Confronto direto</em> (os dois revelam, a maior soma ganha 1 pedrinha, empate não pontua) e <em>Apostar na mão do oponente</em> (a soma dele é maior que 12 ou menor que 12).',
+      '<strong>Especial.</strong> Se um jogador tiver exatamente 3 (1+1+1) ou 21 (7+7+7), possui uma mão especial que garante 3 pedrinhas, independentemente da mão do oponente.',
+      '<strong>Reação à aposta.</strong> O oponente pode <em>revelar</em> as cartas na hora, ou <em>trocar 1 carta</em> pagando 1 pedrinha (precisa ter pelo menos 1): descarta uma carta, compra outra e revela. A aposta original continua valendo.',
+      '<strong>Resolução.</strong> Se o apostador acertar, ganha 1 pedrinha. Se errar, perde 1 (mínimo 0). Se a soma for exatamente 12, os dois ganham 1 pedrinha.',
+      '<strong>Fim da rodada.</strong> As 3 cartas de cada jogador vão para o descarte e começa uma nova rodada.'
+    ],
+    story_paras: STORY_PT
+  },
+  en: {
+    recentCountries: 'Most recent countries', totalPlayers: '{n} players have joined Adhanom', profileNoBio: 'No biography yet.', winsLabel: 'WINS', lossesLabel: 'LOSSES', pebblesLabel: 'PEBBLES', profileRankNote: 'Ranked statistics will be recorded when real online matches are enabled.', editProfile: 'Edit profile', biography: 'Biography', bioPlaceholder: 'Tell a little about yourself...', avatarLabel: 'Avatar',
+    profile: 'Your profile', rules: 'Rules', quit: 'Quit', back: 'Back', language: 'Language',
+    homeTitle: 'Be the first to collect 10 pebbles',
+    vsBot: 'Play against a bot (not ranked)', vsPlayer: 'Play against a player',
+    ranking: 'Ranking', story: 'Discover the story of Adhanom',
+    challenge: 'Play against another player', playOnline: 'Play online', playOffline: 'Play offline — unranked', playFriends: 'Play with friends — unranked', friendTitle: 'Play with friends', friendNote: 'Find people by username and send friend requests. Both players need an Adhanoq account and profile.', friendUser: 'Friend’s username', friendFollow: 'Send request', friendRequestsTitle: 'Received requests', friendSentTitle: 'Sent requests', friendListTitle: 'Your friends', friendAccept: 'Accept', friendReject: 'Decline', friendLoading: 'Loading friends...', friendNoFriends: 'You have not added any friends yet.', friendNoRequests: 'No received requests.', friendNoSent: 'No sent requests.', friendNeedAccount: 'Sign in and create your profile to add friends.', friendFindSelf: 'You cannot add yourself.', friendNotFound: 'That username was not found.', friendAlready: 'You are already friends.', friendPending: 'A friend request already exists between you.', friendSent: 'Friend request sent!', friendFailed: 'Could not send the request. Please try again.', friendAccepted: 'Request accepted!', friendRejected: 'Request declined.', friendActionFailed: 'Could not update the request.',
+    localTitle: 'On the same phone', p1: 'Player 1', p2: 'Player 2', start: 'Start',
+    you: 'You', botName: 'Bot',
+    profTitle: 'Create profile', profEditTitle: 'Your profile', profWhy: 'Create a profile to play against other people.',
+    userLabel: 'Username', userHint: '3 to 16 letters, numbers or _', countryLabel: 'Country', countryPick: 'Choose your country',
+    save: 'Save profile', profNote: 'Your profile is linked to your account and can be accessed on other devices.',
+    errUser: 'Use 3 to 16 letters, numbers or _.', errCountry: 'Choose your country.', saved: 'Profile saved.', edit: 'Edit',
+    onlineTitle: 'Play online', onlineNote: 'Online mode preview. There is no connection to other people yet: the opponent is a demo bot.',
+    findMatch: 'Find a match',
+    previewBanner: 'Online preview: demo opponent, nothing is sent over the internet.',
+    chat: 'Chat', chatPlaceholder: 'Write a message', send: 'Send', demoHello: 'Good luck! (sample message)',
+    rankTitle: 'Ranking', rankLocked: 'The ranking only opens after you play online against other people.',
+    rankSee: 'See design preview', rankExample: 'Preview with sample data.', score: 'Score', userCountry: 'username | country',
+    storyTitle: 'The story of Adhanom', mapSlot: 'The map of Adhanom appears here.',
+    quitAsk: 'Quit the match? The win goes to {name}.', quitAskLocal: 'Quit the match? The current game will end.',
+    quitYes: 'Quit', quitNo: 'Keep playing',
+    quitToast: 'You left the match. The win went to {name}.', quitToastLocal: 'Match ended.',
+    round: 'Round {n}', pile: 'Draw pile', discard: 'Discard', sum: 'Sum', yourCards: 'Your cards',
+    yourTurn: 'Your turn, {name}', yourTurnSolo: 'Your turn',
+    duel: 'Direct showdown', duelText: 'Both reveal their 3 cards. The higher sum wins 1 pebble. On a tie, nobody scores.',
+    betOn: 'Bet on {name}’s hand', betQ: 'Will the sum of {name}’s 3 cards be higher or lower than 12?',
+    more: 'Higher than 12', less: 'Lower than 12',
+    betAgainst: 'A bet against you, {name}', betAgainstSolo: 'A bet against you',
+    betCall: '{name} thinks the sum is {dir} than 12.', dirMore: 'higher', dirLess: 'lower',
+    revealBtn: 'Reveal', revealText: 'Show the cards now.',
+    swapBtn: 'Swap 1 card (costs 1 pebble)', swapText: 'You discard 1 card, draw another from the pile and reveal. The bet still stands.',
+    swapNeed: 'You need at least 1 pebble.', swapTitle: 'Card swap, {name}', swapTitleSolo: 'Card swap',
+    swapPick: 'Tap the card that goes to the discard pile.', swapChoose: 'Choose a card', swapPay: 'Pay 1 pebble and swap',
+    revealed: 'Cards revealed', bettor: 'bettor', contested: 'challenged', newCard: 'new',
+    nextRound: 'Next round', seeResult: 'See result', tieAt10: 'Both reached 10 tied. The game goes on.',
+    passTo: 'Pass the device to {name}', onlyLooks: 'Only {name} should look at the screen.', imName: 'I’m {name}',
+    betMade: 'Bet placed', thinking: '{name} is thinking', deciding: '{name} is deciding',
+    gameOver: 'Game over', wins: '{name} wins', playAgain: 'Play again', backHome: 'Back to start',
+    onlineEnd: 'In the online version, the result would count toward the ranking.',
+    rulesTitle: 'Rules',
+    rulesList: [
+      '<strong>Deck.</strong> 21 cards: 1 to 7, with 3 copies of each. When the draw pile runs out, the discard pile is shuffled.',
+      '<strong>Goal.</strong> The first to collect 10 pebbles wins. Both start with 0 and the score never goes below 0.',
+      '<strong>Start of the round.</strong> Each player draws 3 cards (sum from 3 to 21) and sees only their own.',
+      '<strong>Turn.</strong> Who starts the round alternates. The player whose turn it is chooses between <em>Direct showdown</em> (both reveal, the higher sum wins 1 pebble, a tie scores nothing) and <em>Bet on the opponent’s hand</em> (their sum is higher than 12 or lower than 12).',
+      '<strong>Special hand.</strong> If a player has exactly 3 (1+1+1) or 21 (7+7+7), that hand guarantees 3 pebbles, regardless of the opponent’s hand.',
+      '<strong>Reacting to a bet.</strong> The opponent can <em>reveal</em> the cards right away, or <em>swap 1 card</em> by paying 1 pebble (needs at least 1): discard one card, draw another and reveal. The original bet still stands.',
+      '<strong>Resolution.</strong> If the bettor is right, they win 1 pebble. If wrong, they lose 1 (minimum 0). If the sum is exactly 12, both win 1 pebble.',
+      '<strong>End of the round.</strong> All 3 cards of each player go to the discard pile and a new round begins.'
+    ],
+    story_paras: STORY_EN
+  },
+  es: {
+    recentCountries: 'Países más recientes', totalPlayers: '{n} jugadores ya se unieron a Adhanom', profileNoBio: 'Sin biografía todavía.', winsLabel: 'VICTORIAS', lossesLabel: 'DERROTAS', pebblesLabel: 'PIEDRITAS', profileRankNote: 'Las estadísticas clasificatorias se registrarán cuando estén activas las partidas en línea reales.', editProfile: 'Editar perfil', biography: 'Biografía', bioPlaceholder: 'Cuéntanos un poco sobre ti...', avatarLabel: 'Avatar',
+    profile: 'Tu perfil', rules: 'Reglas', quit: 'Salir', back: 'Volver', language: 'Idioma',
+    homeTitle: 'Sé el primero en reunir 10 piedritas',
+    vsBot: 'Jugar contra un bot (sin ranking)', vsPlayer: 'Jugar contra un jugador',
+    ranking: 'Ranking', story: 'Conoce la historia de Adhanom',
+    challenge: 'Jugar contra otro jugador', playOnline: 'Jugar en línea', playOffline: 'Jugar sin conexión — sin ranking', playFriends: 'Jugar con amigos — sin ranking', friendTitle: 'Jugar con amigos', friendNote: 'Busca personas por nombre de usuario y envía solicitudes de amistad. Ambos necesitan una cuenta y un perfil de Adhanoq.', friendUser: 'Nombre de usuario del amigo', friendFollow: 'Enviar solicitud', friendRequestsTitle: 'Solicitudes recibidas', friendSentTitle: 'Solicitudes enviadas', friendListTitle: 'Tus amigos', friendAccept: 'Aceptar', friendReject: 'Rechazar', friendLoading: 'Cargando amigos...', friendNoFriends: 'Todavía no has añadido amigos.', friendNoRequests: 'No hay solicitudes recibidas.', friendNoSent: 'No hay solicitudes enviadas.', friendNeedAccount: 'Inicia sesión y crea tu perfil para añadir amigos.', friendFindSelf: 'No puedes agregarte a ti mismo.', friendNotFound: 'No se encontró ese nombre de usuario.', friendAlready: 'Ya son amigos.', friendPending: 'Ya existe una solicitud entre ustedes.', friendSent: '¡Solicitud de amistad enviada!', friendFailed: 'No se pudo enviar la solicitud.', friendAccepted: '¡Solicitud aceptada!', friendRejected: 'Solicitud rechazada.', friendActionFailed: 'No se pudo actualizar la solicitud.',
+    localTitle: 'En el mismo celular', p1: 'Jugador 1', p2: 'Jugador 2', start: 'Empezar',
+    you: 'Tú', botName: 'Bot',
+    profTitle: 'Crear perfil', profEditTitle: 'Tu perfil', profWhy: 'Crea un perfil para jugar contra otras personas.',
+    userLabel: 'Nombre de usuario', userHint: 'De 3 a 16 letras, números o _', countryLabel: 'País', countryPick: 'Elige tu país',
+    save: 'Guardar perfil', profNote: 'Tu perfil está vinculado a tu cuenta y podrás acceder a él desde otros dispositivos.',
+    errUser: 'Usa de 3 a 16 letras, números o _.', errCountry: 'Elige tu país.', saved: 'Perfil guardado.', edit: 'Editar',
+    onlineTitle: 'Jugar en línea', onlineNote: 'Vista previa del modo en línea. Todavía no hay conexión con otras personas: el rival es un bot de demostración.',
+    findMatch: 'Buscar partida',
+    previewBanner: 'Vista previa en línea: rival de demostración, no se envía nada por internet.',
+    chat: 'Chat', chatPlaceholder: 'Escribe un mensaje', send: 'Enviar', demoHello: '¡Buena suerte! (mensaje de ejemplo)',
+    rankTitle: 'Ranking', rankLocked: 'El ranking solo se abre después de jugar en línea contra otras personas.',
+    rankSee: 'Ver vista previa del diseño', rankExample: 'Vista previa con datos de ejemplo.', score: 'Puntuación', userCountry: 'usuario | país',
+    storyTitle: 'La historia de Adhanom', mapSlot: 'El mapa de Adhanom aparece aquí.',
+    quitAsk: '¿Salir de la partida? La victoria es para {name}.', quitAskLocal: '¿Salir de la partida? El juego actual terminará.',
+    quitYes: 'Salir', quitNo: 'Seguir jugando',
+    quitToast: 'Saliste de la partida. La victoria fue para {name}.', quitToastLocal: 'Partida terminada.',
+    round: 'Ronda {n}', pile: 'Mazo', discard: 'Descarte', sum: 'Suma', yourCards: 'Tus cartas',
+    yourTurn: 'Tu turno, {name}', yourTurnSolo: 'Tu turno',
+    duel: 'Enfrentamiento directo', duelText: 'Los dos revelan las 3 cartas. Quien tenga la suma mayor gana 1 piedrita. Si empatan, nadie gana.',
+    betOn: 'Apostar por la mano de {name}', betQ: '¿La suma de las 3 cartas de {name} será mayor o menor que 12?',
+    more: 'Mayor que 12', less: 'Menor que 12',
+    betAgainst: 'Apuesta en tu contra, {name}', betAgainstSolo: 'Apuesta en tu contra',
+    betCall: '{name} cree que la suma es {dir} que 12.', dirMore: 'mayor', dirLess: 'menor',
+    revealBtn: 'Revelar', revealText: 'Mostrar las cartas ahora.',
+    swapBtn: 'Cambiar 1 carta (cuesta 1 piedrita)', swapText: 'Descartas 1 carta, robas otra del mazo y revelas. La apuesta sigue en pie.',
+    swapNeed: 'Necesitas al menos 1 piedrita.', swapTitle: 'Cambio de carta, {name}', swapTitleSolo: 'Cambio de carta',
+    swapPick: 'Toca la carta que va al descarte.', swapChoose: 'Elige una carta', swapPay: 'Pagar 1 piedrita y cambiar',
+    revealed: 'Cartas reveladas', bettor: 'apostador', contested: 'desafiado', newCard: 'nueva',
+    nextRound: 'Siguiente ronda', seeResult: 'Ver resultado', tieAt10: 'Los dos llegaron a 10 empatados. El juego continúa.',
+    passTo: 'Pasa el dispositivo a {name}', onlyLooks: 'Solo {name} debe mirar la pantalla.', imName: 'Soy {name}',
+    betMade: 'Apuesta hecha', thinking: '{name} está pensando', deciding: '{name} está decidiendo',
+    gameOver: 'Fin del juego', wins: '{name} ganó', playAgain: 'Jugar de nuevo', backHome: 'Volver al inicio',
+    onlineEnd: 'En la versión en línea, el resultado contaría para el ranking.',
+    rulesTitle: 'Reglas',
+    rulesList: [
+      '<strong>Mazo.</strong> 21 cartas: del 1 al 7, con 3 copias de cada una. Cuando se acaba el mazo, se baraja el descarte.',
+      '<strong>Objetivo.</strong> El primero en reunir 10 piedritas gana. Los dos empiezan con 0 y el marcador nunca baja de 0.',
+      '<strong>Inicio de la ronda.</strong> Cada jugador roba 3 cartas (suma de 3 a 21) y solo ve las suyas.',
+      '<strong>Turno.</strong> Quien empieza la ronda se alterna. El jugador de turno elige entre <em>Enfrentamiento directo</em> (los dos revelan, la suma mayor gana 1 piedrita, el empate no puntúa) y <em>Apostar por la mano del oponente</em> (su suma es mayor que 12 o menor que 12).',
+      '<strong>Mano especial.</strong> Si un jugador tiene exactamente 3 (1+1+1) o 21 (7+7+7), esa mano garantiza 3 piedritas, independientemente de la mano del oponente.',
+      '<strong>Reacción a la apuesta.</strong> El oponente puede <em>revelar</em> las cartas al instante, o <em>cambiar 1 carta</em> pagando 1 piedrita (necesita al menos 1): descarta una carta, roba otra y revela. La apuesta original sigue en pie.',
+      '<strong>Resolución.</strong> Si el apostador acierta, gana 1 piedrita. Si falla, pierde 1 (mínimo 0). Si la suma es exactamente 12, los dos ganan 1 piedrita.',
+      '<strong>Fin de la ronda.</strong> Las 3 cartas de cada jugador van al descarte y empieza una nueva ronda.'
+    ],
+    story_paras: STORY_ES
+  }
+};
+
+// Italiano e japonês: textos principais da interface e regras.
+T.it = {
+  ...T.en,
+  profileNoBio:'Nessuna biografia per ora.', winsLabel:'VITTORIE', lossesLabel:'SCONFITTE', pebblesLabel:'PIETRUZZE', profileRankNote:'Le statistiche della classifica verranno registrate quando saranno attive le vere partite online.', editProfile:'Modifica profilo', biography:'Biografia', bioPlaceholder:'Raccontaci qualcosa di te...', avatarLabel:'Avatar',
+  profile:'Il tuo profilo', rules:'Regole', quit:'Esci', back:'Indietro', language:'Lingua',
+  homeTitle:'Sii il primo a raccogliere 10 pietruzze', vsBot:'Gioca contro un bot (non in classifica)', vsPlayer:'Gioca contro un giocatore',
+  ranking:'Classifica', story:'Scopri la storia di Adhanom', challenge:'Gioca contro un altro giocatore', playOnline:'Gioca online', playOffline:'Gioca offline — non classificato', playFriends:'Gioca con amici — non classificato', friendTitle:'Gioca con amici', friendNote:'Aggiungi amici tramite il loro nome utente univoco e invitali in una stanza privata. Questa funzione richiede ancora un server e non è attiva.', friendUser:'Nome utente dell’amico', friendFollow:'Aggiungi amico',
+  localTitle:'Sul stesso telefono', p1:'Giocatore 1', p2:'Giocatore 2', start:'Inizia', you:'Tu',
+  profTitle:'Crea profilo', profEditTitle:'Il tuo profilo', profWhy:'Crea un profilo per giocare contro altre persone.',
+  userLabel:'Nome utente', userHint:'Da 3 a 16 lettere, numeri o _', countryLabel:'Paese', countryPick:'Scegli il tuo paese',
+  save:'Salva profilo', profNote:'Il tuo profilo è collegato al tuo account e sarà accessibile da altri dispositivi.',
+  onlineTitle:'Gioca online', onlineNote:'Anteprima online: non c’è ancora una connessione con altre persone; l’avversario è un bot dimostrativo.',
+  findMatch:'Cerca una partita', previewBanner:'Anteprima online: avversario dimostrativo, nessun dato viene inviato su internet.',
+  chat:'Chat', chatPlaceholder:'Scrivi un messaggio', send:'Invia', demoHello:'Buona fortuna! (messaggio di esempio)',
+  rankTitle:'Classifica', rankLocked:'La classifica sarà disponibile dopo aver giocato online contro altre persone.',
+  rankSee:'Vedi anteprima del design', rankExample:'Anteprima con dati di esempio.', score:'Punteggio', userCountry:'nome utente | paese',
+  storyTitle:'La storia di Adhanom', mapSlot:'La mappa di Adhanom appare qui.',
+  quitAsk:'Uscire dalla partita? La vittoria andrà a {name}.', quitAskLocal:'Uscire dalla partita? La partita attuale terminerà.',
+  quitYes:'Esci', quitNo:'Continua a giocare', quitToast:'Hai lasciato la partita. La vittoria è andata a {name}.', quitToastLocal:'Partita terminata.',
+  round:'Round {n}', pile:'Mazzo', discard:'Scarti', sum:'Somma', yourCards:'Le tue carte',
+  yourTurn:'Tocca a te, {name}', yourTurnSolo:'Tocca a te', duel:'Confronto diretto',
+  duelText:'Entrambi rivelano le 3 carte. Chi ha la somma più alta vince 1 pietruzza. In caso di parità, nessuno segna.',
+  betOn:'Scommetti sulla mano di {name}', betQ:'La somma delle 3 carte di {name} sarà maggiore o minore di 12?',
+  more:'Maggiore di 12', less:'Minore di 12', betAgainst:'Scommessa contro di te, {name}', betAgainstSolo:'Scommessa contro di te',
+  betCall:'{name} pensa che la somma sia {dir} di 12.', dirMore:'maggiore', dirLess:'minore',
+  revealBtn:'Rivela', revealText:'Mostra subito le carte.', swapBtn:'Cambia 1 carta (costa 1 pietruzza)',
+  swapText:'Scarti 1 carta, ne peschi un’altra dal mazzo e riveli. La scommessa resta valida.',
+  swapNeed:'Devi avere almeno 1 pietruzza.', swapTitle:'Cambio carta, {name}', swapTitleSolo:'Cambio carta',
+  swapPick:'Tocca la carta da scartare.', swapChoose:'Scegli una carta', swapPay:'Paga 1 pietruzza e cambia',
+  revealed:'Carte rivelate', bettor:'scommettitore', contested:'sfidato', newCard:'nuova',
+  nextRound:'Round successivo', seeResult:'Vedi il risultato', tieAt10:'Entrambi hanno raggiunto 10 in parità. La partita continua.',
+  passTo:'Passa il dispositivo a {name}', onlyLooks:'Solo {name} deve guardare lo schermo.', imName:'Sono {name}',
+  betMade:'Scommessa fatta', thinking:'{name} sta pensando', deciding:'{name} sta decidendo',
+  gameOver:'Fine della partita', wins:'{name} ha vinto', playAgain:'Gioca ancora', backHome:'Torna all’inizio',
+  rulesTitle:'Regole',
+  rulesList:[
+    '<strong>Mazzo.</strong> 21 carte: valori da 1 a 7, con 3 copie ciascuno. Quando il mazzo finisce, gli scarti vengono mescolati.',
+    '<strong>Obiettivo.</strong> Vince chi raccoglie per primo 10 pietruzze. Entrambi iniziano da 0 e il punteggio non scende sotto 0.',
+    '<strong>Inizio del round.</strong> Ogni giocatore pesca 3 carte (somma da 3 a 21) e vede solo le proprie.',
+    '<strong>Turno.</strong> Il primo giocatore cambia a ogni round. Si sceglie tra <em>Confronto diretto</em> (entrambi rivelano; la somma più alta vince 1 pietruzza, parità senza punti) e <em>Scommessa sulla mano dell’avversario</em> (somma maggiore o minore di 12).',
+    '<strong>Mano speciale.</strong> Una mano di esattamente 3 (1+1+1) o 21 (7+7+7) garantisce 3 pietruzze, indipendentemente dall’avversario.',
+    '<strong>Risposta alla scommessa.</strong> L’avversario può rivelare subito o cambiare 1 carta pagando 1 pietruzza (deve averne almeno 1). La scommessa originale resta valida.',
+    '<strong>Esito.</strong> Se chi scommette indovina, guadagna 1 pietruzza; se sbaglia, ne perde 1 (minimo 0). Con somma esattamente 12, entrambi guadagnano 1.',
+    '<strong>Fine del round.</strong> Le 3 carte di ciascun giocatore vanno negli scarti e inizia un nuovo round.'
+  ]
+};
+T.ja = {
+  ...T.en,
+  profileNoBio:'自己紹介はまだありません。', winsLabel:'勝利', lossesLabel:'敗北', pebblesLabel:'小石', profileRankNote:'実際のオンライン対戦が利用可能になると、ランキングの統計が記録されます。', editProfile:'プロフィールを編集', biography:'自己紹介', bioPlaceholder:'あなたについて少し教えてください…', avatarLabel:'アバター',
+  profile:'プロフィール', rules:'ルール', quit:'終了', back:'戻る', language:'言語',
+  homeTitle:'最初に小石を10個集めよう', vsBot:'ボットと対戦（ランキング対象外）', vsPlayer:'プレイヤーと対戦',
+  ranking:'ランキング', story:'アダノムの物語', challenge:'ほかのプレイヤーと対戦', playOnline:'オンラインで遊ぶ', playOffline:'オフラインで遊ぶ — ランク対象外', playFriends:'友達と遊ぶ — ランク対象外', friendTitle:'友達と遊ぶ', friendNote:'固有のユーザー名で友達を追加し、プライベートルームに招待できます。この機能にはサーバー接続が必要で、現在はまだ利用できません。', friendUser:'友達のユーザー名', friendFollow:'友達を追加',
+  localTitle:'同じ端末で遊ぶ', p1:'プレイヤー1', p2:'プレイヤー2', start:'開始', you:'あなた',
+  profTitle:'プロフィール作成', profEditTitle:'プロフィール', profWhy:'ほかのプレイヤーと遊ぶにはプロフィールを作成してください。',
+  userLabel:'ユーザー名', userHint:'3〜16文字。英字、数字、_ が使えます', countryLabel:'国', countryPick:'国を選択',
+  save:'プロフィールを保存', profNote:'プロフィールはアカウントに紐付けられ、ほかの端末からも利用できます。',
+  onlineTitle:'オンライン対戦', onlineNote:'オンライン版のプレビューです。現在、ほかの人とは接続されず、対戦相手はデモ用ボットです。',
+  findMatch:'対戦相手を探す', previewBanner:'オンライン版のプレビューです。デモ用の対戦相手で、情報は送信されません。',
+  chat:'チャット', chatPlaceholder:'メッセージを入力', send:'送信', demoHello:'幸運を！ (サンプルメッセージ)',
+  rankTitle:'ランキング', rankLocked:'ほかの人とオンライン対戦するとランキングが利用できます。',
+  rankSee:'デザインのプレビューを見る', rankExample:'サンプルデータのプレビュー', score:'スコア', userCountry:'ユーザー名 | 国',
+  storyTitle:'アダノムの物語', mapSlot:'ここにアダノムの地図が表示されます。',
+  quitAsk:'対戦を終了しますか？{name} の勝利になります。', quitAskLocal:'対戦を終了しますか？現在のゲームは終了します。',
+  quitYes:'終了', quitNo:'続ける', quitToast:'対戦を退出しました。{name} の勝利です。', quitToastLocal:'ゲームを終了しました。',
+  round:'ラウンド {n}', pile:'山札', discard:'捨て札', sum:'合計', yourCards:'あなたのカード',
+  yourTurn:'{name} の番です', yourTurnSolo:'あなたの番です', duel:'直接対決',
+  duelText:'両者が3枚のカードを公開します。合計が大きい方が小石を1個獲得します。同点の場合、得点はありません。',
+  betOn:'{name} の手札に賭ける', betQ:'{name} の3枚の合計は12より大きいですか、小さいですか？',
+  more:'12より大きい', less:'12より小さい', betAgainst:'{name} からあなたへの賭け', betAgainstSolo:'あなたへの賭け',
+  betCall:'{name} は合計が12より{dir}と予想しています。', dirMore:'大きい', dirLess:'小さい',
+  revealBtn:'公開する', revealText:'今すぐカードを公開します。', swapBtn:'カードを1枚交換（小石1個）',
+  swapText:'カードを1枚捨て、山札から1枚引いて公開します。賭けの内容は変わりません。',
+  swapNeed:'小石が1個以上必要です。', swapTitle:'カード交換：{name}', swapTitleSolo:'カード交換',
+  swapPick:'捨てるカードをタップしてください。', swapChoose:'カードを選ぶ', swapPay:'小石を1個払って交換',
+  revealed:'公開されたカード', bettor:'賭けた人', contested:'挑戦された人', newCard:'新しいカード',
+  nextRound:'次のラウンド', seeResult:'結果を見る', tieAt10:'両者が同点で10に到達しました。ゲームを続けます。',
+  passTo:'端末を {name} に渡してください', onlyLooks:'画面を見るのは {name} だけにしてください。', imName:'私は{name}です',
+  betMade:'賭けが成立しました', thinking:'{name} が考えています', deciding:'{name} が判断しています',
+  gameOver:'ゲーム終了', wins:'{name} の勝利', playAgain:'もう一度遊ぶ', backHome:'最初に戻る',
+  rulesTitle:'ルール',
+  rulesList:[
+    '<strong>カード。</strong> 全21枚。1〜7のカードが各3枚あります。山札がなくなると捨て札を混ぜます。',
+    '<strong>目的。</strong> 最初に小石を10個集めたプレイヤーが勝ちです。両者0個から始まり、スコアは0未満になりません。',
+    '<strong>ラウンド開始。</strong> 各プレイヤーは3枚引き（合計3〜21）、自分のカードだけを見ます。',
+    '<strong>手番。</strong> ラウンドの先手は交互に変わります。<em>直接対決</em>（両者が公開し、合計の大きい方が小石を1個獲得。同点なら得点なし）か、<em>相手の手札への賭け</em>（合計が12より大きいか小さいか）を選びます。',
+    '<strong>特別な手札。</strong> 合計がちょうど3（1+1+1）または21（7+7+7）なら、相手に関係なく小石を3個獲得します。',
+    '<strong>賭けへの対応。</strong> 相手はすぐに公開するか、小石を1個払ってカードを1枚交換できます（小石が1個以上必要）。元の賭けは有効です。',
+    '<strong>判定。</strong> 賭けが当たれば1個獲得、外れれば1個失います（最低0個）。合計がちょうど12なら両者が1個獲得します。',
+    '<strong>ラウンド終了。</strong> 両者の3枚を捨て札にして、新しいラウンドを始めます。'
+  ]
+};
+
+// Русский перевод интерфейса.
+T.ru = {
+  ...T.en,
+  profileNoBio:'Биография пока отсутствует.', winsLabel:'ПОБЕДЫ', lossesLabel:'ПОРАЖЕНИЯ', pebblesLabel:'КАМЕШКИ', profileRankNote:'Статистика рейтинга будет записываться, когда станут доступны настоящие онлайн-матчи.', editProfile:'Изменить профиль', biography:'Биография', bioPlaceholder:'Расскажите немного о себе...', avatarLabel:'Аватар',
+  profile:'Ваш профиль', rules:'Правила', quit:'Выйти', back:'Назад', language:'Язык',
+  homeTitle:'Первым соберите 10 камешков', vsBot:'Играть против бота (без рейтинга)', vsPlayer:'Играть против игрока',
+  ranking:'Рейтинг', story:'История Адханома', challenge:'Играть против другого игрока',
+  playOnline:'Играть онлайн', playOffline:'Играть офлайн — без рейтинга', playFriends:'Играть с друзьями — без рейтинга',
+  friendTitle:'Играть с друзьями', friendNote:'Добавляйте друзей по уникальному имени пользователя и приглашайте их в приватную комнату. Для этой функции требуется сервер; сейчас она ещё не работает.',
+  friendUser:'Имя пользователя друга', friendFollow:'Добавить друга',
+  localTitle:'На одном устройстве', p1:'Игрок 1', p2:'Игрок 2', start:'Начать', you:'Вы', botName:'Бот',
+  profTitle:'Создать профиль', profEditTitle:'Ваш профиль', profWhy:'Создайте профиль, чтобы играть с другими людьми.',
+  userLabel:'Имя пользователя', userHint:'От 3 до 16 букв, цифр или символов _', countryLabel:'Страна', countryPick:'Выберите страну',
+  save:'Сохранить профиль', profNote:'Профиль привязан к вашей учётной записи и будет доступен на других устройствах.',
+  errUser:'Используйте от 3 до 16 букв, цифр или символов _.', errCountry:'Выберите страну.', saved:'Профиль сохранён.', edit:'Изменить',
+  onlineTitle:'Играть онлайн', onlineNote:'Предпросмотр онлайн-режима. Подключения к другим игрокам пока нет: соперник — демонстрационный бот.',
+  findMatch:'Найти игру', previewBanner:'Демонстрация онлайн-режима: соперник — бот, данные не отправляются в интернет.',
+  chat:'Чат', chatPlaceholder:'Введите сообщение', send:'Отправить', demoHello:'Удачи! (пример сообщения)',
+  rankTitle:'Рейтинг', rankLocked:'Рейтинг станет доступен после онлайн-игры с другими игроками.',
+  rankSee:'Посмотреть пример оформления', rankExample:'Пример с демонстрационными данными.', score:'Очки', userCountry:'имя пользователя | страна',
+  storyTitle:'История Адханома', mapSlot:'Здесь будет карта Адханома.',
+  quitAsk:'Выйти из игры? Победа достанется {name}.', quitAskLocal:'Выйти из игры? Текущая партия будет завершена.',
+  quitYes:'Выйти', quitNo:'Продолжить игру', quitToast:'Вы покинули игру. Победа досталась {name}.', quitToastLocal:'Игра завершена.',
+  round:'Раунд {n}', pile:'Колода', discard:'Сброс', sum:'Сумма', yourCards:'Ваши карты',
+  yourTurn:'Ваш ход, {name}', yourTurnSolo:'Ваш ход', duel:'Прямое столкновение',
+  duelText:'Оба игрока открывают 3 карты. Игрок с большей суммой получает 1 камешек. При равенстве очков нет.',
+  betOn:'Сделать ставку на карты {name}', betQ:'Сумма трёх карт {name} будет больше или меньше 12?',
+  more:'Больше 12', less:'Меньше 12', betAgainst:'Ставка против вас, {name}', betAgainstSolo:'Ставка против вас',
+  betCall:'{name} считает, что сумма {dir} 12.', dirMore:'больше', dirLess:'меньше',
+  revealBtn:'Открыть карты', revealText:'Показать карты сейчас.', swapBtn:'Заменить 1 карту (за 1 камешек)',
+  swapText:'Сбросьте 1 карту, возьмите новую из колоды и откройте карты. Первоначальная ставка остаётся в силе.',
+  swapNeed:'Нужен хотя бы 1 камешек.', swapTitle:'Замена карты, {name}', swapTitleSolo:'Замена карты',
+  swapPick:'Нажмите на карту, которую хотите сбросить.', swapChoose:'Выберите карту', swapPay:'Заплатить 1 камешек и заменить',
+  revealed:'Карты открыты', bettor:'делает ставку', contested:'оспаривает', newCard:'новая',
+  nextRound:'Следующий раунд', seeResult:'Посмотреть результат', tieAt10:'Оба набрали 10. Игра продолжается.',
+  passTo:'Передайте устройство игроку {name}', onlyLooks:'На экран должен смотреть только игрок {name}.', imName:'Я — {name}',
+  betMade:'Ставка сделана', thinking:'{name} думает', deciding:'{name} принимает решение',
+  gameOver:'Игра окончена', wins:'Победитель: {name}', playAgain:'Играть снова', backHome:'На главную',
+  onlineEnd:'В настоящей онлайн-версии результат учитывался бы в рейтинге.',
+  rulesTitle:'Правила',
+  rulesList:[
+    '<strong>Колода.</strong> 21 карта: значения от 1 до 7, по 3 копии каждой. Когда колода заканчивается, сброс перемешивается.',
+    '<strong>Цель.</strong> Побеждает тот, кто первым наберёт 10 камешков. Оба начинают с 0; счёт не может быть отрицательным.',
+    '<strong>Начало раунда.</strong> Каждый игрок берёт 3 карты (сумма от 3 до 21) и видит только свои карты.',
+    '<strong>Ход.</strong> Игроки ходят первыми по очереди в каждом раунде. Игрок выбирает <em>прямое столкновение</em> (оба открывают карты; большая сумма приносит 1 камешек, ничья — без очков) или <em>ставку на карты соперника</em> (сумма больше или меньше 12).',
+    '<strong>Особая комбинация.</strong> Если сумма равна ровно 3 (1+1+1) или 21 (7+7+7), игрок получает 3 камешка независимо от карт соперника.',
+    '<strong>Ответ на ставку.</strong> Соперник может сразу открыть карты или заменить 1 карту, заплатив 1 камешек (нужен хотя бы один): сбросить карту, взять новую и открыть карты. Первоначальная ставка остаётся в силе.',
+    '<strong>Подсчёт.</strong> Если ставка верна, игрок получает 1 камешек. Если неверна, теряет 1 (минимум 0). Если сумма ровно 12, оба получают по 1 камешку.',
+    '<strong>Конец раунда.</strong> Все 3 карты каждого игрока отправляются в сброс, затем начинается новый раунд.'
+  ]
+};
+
+// ======================================================================
+// TELAS
+// ======================================================================
+const LANGS = ['pt', 'en', 'es', 'it', 'ja', 'ru'];
+const CARD_IMG = {
+  // As duas primeiras artes estavam invertidas: a arte 1 era associada ao valor 2 e vice-versa.
+  1: 'https://i.ibb.co/F4x4WQSz/402-Sem-T-tulo-20261213171745.png',
+  2: 'https://i.ibb.co/wFKNsxbb/401-Sem-T-tulo-20261213171759.png',
+  3: 'https://i.ibb.co/MknQNWRh/403-Sem-T-tulo-20261213171727.png',
+  4: 'https://i.ibb.co/bMVdn5NM/404-Sem-T-tulo-20261213171710.png',
+  5: 'https://i.ibb.co/3m0Kz1hR/405-Sem-T-tulo-20261213171656.png',
+  6: 'https://i.ibb.co/svTY9447/406-Sem-T-tulo-20261213171637.png',
+  7: 'https://i.ibb.co/8gVVNpFY/407-Sem-T-tulo-20261213171440.png'
+};
+const MAP_SRC = 'https://i.ibb.co/fVqd9YNh/431-Sem-T-tulo-20261210185021.jpg';
+const RANK_DEMO = [14210377, 13520411, 13204582, 13091239, 13045944, 12566371, 10954067];
+const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V8a5 5 0 0 1 10 0v2h1.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z"/></svg>';
+const CC = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+
+const $app = document.getElementById('app');
+const supabaseUrl = 'https://cmdmnhuugvztyfrzmkxk.supabase.co';
+const supabaseKey = 'sb_publishable_hJtPl_SnLU5rt1i_djff-w_7KXrrkTd';
+const sbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+const supabaseClient = sbClient;
+let commentsChannel = null;
+let commentsData = [];
+let commentsLoading = false;
+let commentsError = '';
+let commentSending = false;
+const ui = { lang: 'pt', screen: 'home', toast: '', quitAsk: false, profile: null, rankPreview: false, afterProfile: '', profileFrom: 'home', rulesFrom: 'home', rulesOpen: false, err: '', authUser: null, authBusy: false, authError: '', searching: false, friendRequests: [], friendLoading: false, friendBusy: false, friendError: '', friendFetchBusy: false };
+const onlineSession = { channel: null, room: null, player: null, sessionId: null, seq: 0, lastSeq: [0, 0], players: [], starting: false, isHost: false, ranked: false };
+let globalPresenceChannel = null;
+let onlineDisconnectTimer = null;
+const GLOBAL_PRESENCE_KEY = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+let worldRanking = [];
+let worldRankingLoading = false;
+let worldRankingError = '';
+function updateGlobalOnlineIndicator(count) {
+  let indicator = document.getElementById('global-online-indicator');
+  if (!indicator) {
+    indicator = document.createElement('div');
+    indicator.id = 'global-online-indicator';
+    indicator.className = 'global-online-indicator';
+    indicator.setAttribute('role', 'status');
+    indicator.setAttribute('aria-live', 'polite');
+    indicator.innerHTML = '<i aria-hidden="true"></i><span id="global-online-count">0 online</span>';
+    document.body.appendChild(indicator);
+  }
+  const label = indicator.querySelector('#global-online-count');
+  if (label) label.textContent = count + ' online';
+}
+function startGlobalPresence() {
+  if (globalPresenceChannel) return;
+  const channel = supabaseClient.channel('adhanoq-global-presence', { config: { presence: { key: GLOBAL_PRESENCE_KEY } } });
+  globalPresenceChannel = channel;
+  channel
+    .on('presence', { event: 'sync' }, () => {
+      const presence = channel.presenceState();
+      const activeSessions = Object.values(presence).reduce((total, entries) => total + (Array.isArray(entries) ? entries.length : 0), 0);
+      updateGlobalOnlineIndicator(activeSessions);
+    })
+    .subscribe(async status => {
+      if (status === 'SUBSCRIBED') {
+        const { error } = await channel.track({ online_at: new Date().toISOString() });
+        if (error) console.error('Não foi possível registrar presença global:', error);
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.error('Falha na conexão de presença global:', status);
+      }
+    });
+}
+let matchmakingTimer = null;
+let matchmakingChannel = null;
+let matchmakingBusy = false;
+let matchmakingResolving = false;
+
+async function stopMatchmakingWatchers() {
+  if (matchmakingTimer) { clearInterval(matchmakingTimer); matchmakingTimer = null; }
+  const channel = matchmakingChannel;
+  matchmakingChannel = null;
+  if (channel) await supabaseClient.removeChannel(channel);
+}
+function onlinePlayersFromPresence() {
+  if(!onlineSession.channel) return [];
+  return Object.entries(onlineSession.channel.presenceState()).flatMap(([key,es])=>(es||[]).map(e=>({...e,presenceKey:key})))
+    .sort((a,b)=>Number(!!b.is_host)-Number(!!a.is_host)||(a.joined_at||0)-(b.joined_at||0)||String(a.session_id||a.presenceKey).localeCompare(String(b.session_id||b.presenceKey)));
+}
+async function sendOnlineEvent(event,payload) {
+  if(!onlineSession.channel) return false;
+  const status=await onlineSession.channel.send({type:'broadcast',event,payload});
+  if(status!=='ok'){ui.toast='A conexão caiu ou a mensagem não foi enviada. Tente novamente.';render();return false;}
+  return true;
+}
+function onlineExpectedPlayer() {
+  if(!state||state.mode!=='online') return -1;
+  if(state.phase==='turn') return state.starter;
+  if(state.phase==='react'||state.phase==='swapPick') return state.bet?1-state.bet.by:-1;
+  if(state.phase==='reveal'||state.phase==='end') return 0;
+  return -1;
+}
+async function submitRankedResultIfNeeded() {
+  if (!state || state.mode !== 'online' || state.isRanked !== true || state.phase !== 'end' || state._rankResultSubmitted || state.winner === null || !onlineSession.room || !ui.authUser) return;
+  state._rankResultSubmitted = true;
+  const { error } = await supabaseClient.rpc('registrar_resultado_ranqueado', {
+    p_match_id: onlineSession.room,
+    p_winner: Number(state.winner),
+    p_score0: Number(state.score[0] || 0),
+    p_score1: Number(state.score[1] || 0),
+    p_forfeit: !!state._rankForfeit
+  });
+  if (error) {
+    state._rankResultSubmitted = false;
+    console.error('Não foi possível registrar o resultado ranqueado:', error);
+    ui.toast = 'A partida terminou, mas não foi possível salvar o resultado. Avise o suporte.';
+    render(false);
+    return;
+  }
+  await loadCloudProfile();
+  if (ui.screen === 'game') render(false);
+}
+function declareOnlineForfeit() {
+  if (!state || state.mode !== 'online' || state.phase === 'end' || onlineSession.player === null || !onlineSession.room) return false;
+  clearTimeout(onlineDisconnectTimer);
+  state.winner = Number(onlineSession.player);
+  state.phase = 'end';
+  state._rankForfeit = true;
+  state._rankResultSubmitted = false;
+  state._forfeitMessage = 'O oponente abandonou a partida. Você venceu!';
+  render();
+  submitRankedResultIfNeeded();
+  broadcastOnlineState();
+  return true;
+}
+function normalizeOnlineState(incoming) {
+  const snapshot = JSON.parse(JSON.stringify(incoming || {}));
+  snapshot.mode = 'online';
+  snapshot.hands = [0, 1].map(i => (Array.isArray(snapshot.hands?.[i]) ? snapshot.hands[i] : []).map(Number));
+  snapshot.deck = (Array.isArray(snapshot.deck) ? snapshot.deck : []).map(Number);
+  snapshot.discard = (Array.isArray(snapshot.discard) ? snapshot.discard : []).map(Number);
+  snapshot.score = (Array.isArray(snapshot.score) ? snapshot.score : [0, 0]).map(Number);
+  snapshot.prev = (Array.isArray(snapshot.prev) ? snapshot.prev : [0, 0]).map(Number);
+  snapshot.delta = (Array.isArray(snapshot.delta) ? snapshot.delta : [0, 0]).map(Number);
+  if (snapshot.bet && snapshot.bet.by !== undefined) snapshot.bet.by = Number(snapshot.bet.by);
+  if (snapshot.swap && snapshot.swap.who !== undefined) snapshot.swap.who = Number(snapshot.swap.who);
+  if (snapshot.winner !== null && snapshot.winner !== undefined) snapshot.winner = Number(snapshot.winner);
+  snapshot.round = Number(snapshot.round || 0);
+  snapshot.starter = Number(snapshot.starter || 0);
+  snapshot.tieAt10 = !!snapshot.tieAt10;
+  return snapshot;
+}
+async function broadcastOnlineState() {
+  if (onlineSession.player !== 0 || !state || state.mode !== 'online') return false;
+  const snapshot = normalizeOnlineState(state);
+  return sendOnlineEvent('sync_state', { room: onlineSession.room, state: snapshot, seq: onlineSession.seq });
+}
+function applyOnlineAction(a) {
+  if (onlineSession.player !== 0 || !state || state.mode !== 'online' || !a) return false;
+  if(a.kind==='duel'&&state.phase==='turn'&&a.actor===state.starter) chooseDuel();
+  else if(a.kind==='bet'&&state.phase==='turn'&&a.actor===state.starter&&['gt','lt'].includes(a.dir)) chooseBet(a.dir);
+  else if(a.kind==='swap'&&state.phase==='react'&&a.actor===1-state.bet.by&&a.swap===false) revealNow();
+  else if(a.kind==='swap'&&['react','swapPick'].includes(state.phase)&&a.actor===1-state.bet.by&&a.swap===true&&Number.isInteger(a.index)&&a.index>=0&&a.index<3&&state.score[a.actor]>=1) confirmSwap(a.index);
+  else if(a.kind==='reveal'&&state.phase==='react'&&a.actor===1-state.bet.by) revealNow();
+  else if(a.kind==='next'&&state.phase==='reveal'&&a.actor===0) afterReveal();
+  else if(a.kind==='restart'&&state.phase==='end'&&a.actor===0){const old=state;newGame(old.names,null,'online',{opp:old.opp,profiles:old.profiles,chat:[],isRanked:old.isRanked});}
+  else if(a.kind==='forfeit'&&a.actor>=0&&a.actor<=1){state.winner=1-a.actor;state._rankForfeit=true;state._forfeitMessage='O oponente abandonou a partida. Você venceu!';state.phase='end';}
+  else return false;
+  if (state.phase === 'end') submitRankedResultIfNeeded();
+  render();toTop();
+  broadcastOnlineState();
+  return true;
+}
+async function sendOnlineAction(kind,extra) {
+  if(!onlineSession.channel||onlineSession.player===null||!state||state.mode!=='online') return;
+  if(kind!=='forfeit'&&onlineExpectedPlayer()!==onlineSession.player){ui.toast='Aguarde sua vez.';render();return;}
+  const a={...(extra||{}),kind,actor:onlineSession.player,seq:onlineSession.seq+1,round:state.round};
+  if(!(await sendOnlineEvent('jogada',a))) return;
+  onlineSession.seq=a.seq;
+  if (onlineSession.player === 0) {
+    onlineSession.lastSeq[0] = a.seq;
+    applyOnlineAction(a);
+  }
+}
+async function startHostGame(players) {
+  if(onlineSession.starting||onlineSession.player!==0||players.length!==2) return;
+  onlineSession.starting=true;
+  const guest=players.find(p=>p.session_id!==onlineSession.sessionId);
+  if(!guest){onlineSession.starting=false;return;}
+  if(!state||state.mode!=='online'){
+    const hp={name:ui.profile.name,country:ui.profile.country},gp={name:guest.name||'Convidado',country:guest.country||''};
+    newGame([hp.name,gp.name],null,'online',{opp:gp,profiles:[hp,gp],chat:[],isRanked:!!onlineSession.ranked});state.phase='turn';onlineSession.seq=0;go('game');
+  }
+  await broadcastOnlineState();
+  onlineSession.starting=false;render();
+}
+async function connectOnlineRoom(roomId,isHost,ranked,playerNumber) {
+  if(!ui.authUser||!ui.profile){ui.toast='Entre na sua conta e salve seu perfil antes de jogar online.';render();return;}
+  if(onlineSession.channel) await leaveOnlineRoom();
+  const secretRoom=String(roomId||'');
+  if(!/^comp_[0-9a-f-]{36}$/i.test(secretRoom)){ui.toast='A sala competitiva recebida pelo servidor é inválida.';render();return;}
+  const assignedPlayer=Number(playerNumber);
+  if(assignedPlayer!==0&&assignedPlayer!==1){ui.toast='O servidor não informou corretamente sua posição na partida.';render();return;}
+  state=null;onlineSession.room=secretRoom;onlineSession.player=assignedPlayer;onlineSession.seq=0;onlineSession.lastSeq=[0,0];onlineSession.starting=false;onlineSession.isHost=assignedPlayer===0;onlineSession.ranked=!!ranked;
+  onlineSession.sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
+  const ch=supabaseClient.channel('adhanoq-'+secretRoom,{config:{broadcast:{self:false},presence:{key:onlineSession.sessionId}}});
+  onlineSession.channel=ch;
+  ch.on('broadcast',{event:'sync_state'},({payload})=>{
+      if(!payload||!payload.state||onlineSession.player===null)return;
+      if(payload.room && payload.room!==onlineSession.room)return;
+      if(onlineSession.player===0)return;
+      const wasSubmitted = !!(state && state._rankResultSubmitted);
+      state=normalizeOnlineState(payload.state);
+      state._rankResultSubmitted = wasSubmitted;
+      if(state.phase==='end') submitRankedResultIfNeeded();
+      ui.screen='game';ui.toast='';render();toTop();
+    })
+    .on('broadcast',{event:'inicio'},({payload})=>{
+      if(!payload||!payload.state||onlineSession.player!==1)return;
+      state=normalizeOnlineState(payload.state);onlineSession.seq=0;ui.screen='game';ui.toast='';render();toTop();
+    })
+    .on('broadcast',{event:'pedido_inicio'},async()=>{
+      if(onlineSession.player===0&&state&&state.mode==='online')await broadcastOnlineState();
+    })
+    .on('broadcast',{event:'jogada'},({payload})=>{
+      if(!payload||onlineSession.player!==0||!Number.isInteger(payload.seq)||!Number.isInteger(payload.actor)||payload.actor<0||payload.actor>1)return;
+      if(payload.seq<=onlineSession.lastSeq[payload.actor])return;
+      onlineSession.lastSeq[payload.actor]=payload.seq;
+      applyOnlineAction(payload);
+    })
+    .on('broadcast',{event:'chat'},({payload})=>{
+      if(!state||state.mode!=='online'||!payload||typeof payload.text!=='string')return;
+      state.chat.push({who:payload.who,text:payload.text.slice(0,140)});render(false);
+    })
+    .on('presence',{event:'sync'},async()=>{
+      const players=onlinePlayersFromPresence();onlineSession.players=players;
+      // A posição vem do RPC transacional do banco (0 ou 1), nunca da ordem
+      // em que o Presence sincroniza os navegadores.
+      const slots=players.map(p=>Number(p.player_number));
+      if(players.length===2 && (!slots.includes(0)||!slots.includes(1))){
+        ui.toast='Os dois jogadores entraram, mas o servidor não confirmou posições diferentes. Cancele e tente novamente.';render();return;
+      }
+      if(players.length>2){ui.toast='Esta sala já está cheia. Cada partida aceita apenas 2 jogadores.';render();await leaveOnlineRoom();return;}
+      if (players.length === 2) clearTimeout(onlineDisconnectTimer);
+      if(players.length===2&&onlineSession.player===0)await startHostGame(players);
+      else if(players.length===2&&onlineSession.player===1&&!state){await sendOnlineEvent('pedido_inicio',{room:onlineSession.room});ui.toast='Conectado! Aguardando o Jogador 1 distribuir as cartas...';render();}
+      else if(players.length===1){
+        if (state && state.mode === 'online' && state.phase !== 'end' && onlineSession.player !== null) {
+          clearTimeout(onlineDisconnectTimer);
+          onlineDisconnectTimer = setTimeout(() => {
+            const current = onlineSession.players || [];
+            if (onlineSession.channel && current.length === 1 && current.some(p => p.session_id === onlineSession.sessionId)) declareOnlineForfeit();
+          }, 4000);
+        } else { ui.toast='Adversário encontrado. Preparando a partida…';render(); }
+      }
+    })
+    .subscribe(async status=>{
+      if(status==='SUBSCRIBED'){
+        ui.screen='onlineIntro';ui.toast='Pareamento confirmado. Conectando ao adversário…';render();
+        const trackStatus=await ch.track({session_id:onlineSession.sessionId,user_id:ui.authUser.id,player_number:assignedPlayer,name:ui.profile.name,country:ui.profile.country,joined_at:Date.now(),is_host:onlineSession.isHost});
+        if(trackStatus!=='ok'){console.error('Falha ao registrar jogador no Presence:',trackStatus);ui.toast='A sala foi aberta, mas não foi possível registrar sua presença. Verifique a conexão e tente novamente.';render();}
+      }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ui.toast='As Canções voltarão, tente entrar na partida novamente.';render();}
+    });
+}
+async function leaveOnlineRoom() {
+  clearTimeout(onlineDisconnectTimer);
+  onlineDisconnectTimer = null;
+  const ch=onlineSession.channel;onlineSession.channel=null;onlineSession.room=null;onlineSession.player=null;
+  onlineSession.players=[];onlineSession.sessionId=null;onlineSession.seq=0;onlineSession.starting=false;onlineSession.isHost=false;onlineSession.ranked=false;
+  if(ch)await supabaseClient.removeChannel(ch);
+}
+async function checkGlobalMatchmakingResult(userId) {
+  if (!ui.searching || !ui.authUser || ui.authUser.id !== userId || matchmakingResolving) return;
+  const { data: row, error } = await supabaseClient
+    .from('matchmaking_queue')
+    .select('status,sala_id,player_number')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) {
+    console.error('Falha ao consultar resultado do pareamento:', error);
+    ui.toast = 'Ainda estou aguardando a confirmação do servidor. Tentando novamente…';
+    render();
+    return;
+  }
+  if (!row || row.status !== 'matched') return;
+  if (!row.sala_id || ![0, 1].includes(Number(row.player_number))) {
+    console.error('Registro de pareamento incompleto:', row);
+    ui.toast = 'O servidor encontrou um adversário, mas retornou dados incompletos. Tente cancelar e buscar novamente.';
+    render();
+    return;
+  }
+  matchmakingResolving = true;
+  ui.searching = false;
+  await stopMatchmakingWatchers();
+  render();
+  try {
+    await connectOnlineRoom(row.sala_id, Number(row.player_number) === 0, true, Number(row.player_number));
+  } finally {
+    matchmakingResolving = false;
+  }
+}
+
+async function startGlobalMatchmaking() {
+  if (matchmakingBusy || ui.searching || matchmakingResolving) return;
+  if (!ui.authUser || !ui.profile) {
+    ui.toast = 'Entre na sua conta e salve seu perfil antes de procurar uma partida.';
+    render();
+    return;
+  }
+
+  matchmakingBusy = true;
+  ui.searching = true;
+  ui.toast = 'Procurando adversário…';
+  await stopMatchmakingWatchers();
+  matchmakingResolving = false;
+  render();
+
+  const userId = ui.authUser.id;
+  try {
+    const { data, error } = await supabaseClient.rpc('entrar_fila_mundial');
+    if (error) throw error;
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result || !result.status || !result.sala_id) {
+      throw new Error('O Supabase não retornou o estado da fila.');
+    }
+
+    if (result.status === 'matched') {
+      if (![0, 1].includes(Number(result.player_number))) {
+        throw new Error('O servidor retornou uma posição de jogador inválida.');
+      }
+      ui.searching = false;
+      await connectOnlineRoom(result.sala_id, Number(result.player_number) === 0, true, Number(result.player_number));
+      return;
+    }
+    if (result.status !== 'esperando') throw new Error('Estado inesperado da fila.');
+
+    ui.toast = 'Você entrou na fila mundial. Procurando outro jogador…';
+    render();
+
+    // Realtime acelera a notificação; o polling permanece como alternativa confiável.
+    matchmakingChannel = supabaseClient
+      .channel('matchmaking-' + userId + '-' + Date.now())
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'matchmaking_queue',
+        filter: 'user_id=eq.' + userId
+      }, () => checkGlobalMatchmakingResult(userId))
+      .subscribe(status => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('Realtime da fila indisponível; o polling continuará ativo.', status);
+        }
+      });
+
+    await checkGlobalMatchmakingResult(userId);
+    if (ui.searching) {
+      matchmakingTimer = setInterval(() => checkGlobalMatchmakingResult(userId), 1500);
+    }
+  } catch (err) {
+    console.error('Erro no matchmaking:', err);
+    ui.searching = false;
+    await stopMatchmakingWatchers();
+    ui.toast = 'Não foi possível entrar na fila: ' + (err.message || 'verifique a configuração do Supabase.');
+    render();
+  } finally {
+    matchmakingBusy = false;
+  }
+}
+async function cancelGlobalMatchmaking() {
+  await stopMatchmakingWatchers();ui.searching=false;matchmakingResolving=false;
+  try {
+    if(ui.authUser) {
+      const {error}=await supabaseClient.rpc('cancelar_fila_mundial');
+      if(error) throw error;
+    }
+    await leaveOnlineRoom();ui.toast='Busca cancelada.';render();
+  } catch(err) { ui.toast='Não consegui cancelar a busca: '+(err.message||'tente novamente.');render(); }
+}
+
+function t(k, p) {
+  const d = T[ui.lang] || T.pt;
+  let s = d[k];
+  if (s === undefined) s = T.pt[k];
+  if (s === undefined) return k;
+  if (p && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (m, x) => (x in p ? p[x] : m));
+  return s;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function nm(i) { return esc(state.names[i]); }
+const dnCache = {};
+function countryName(code) {
+  try {
+    const loc = ui.lang === 'pt' ? 'pt-BR' : ui.lang;
+    const dn = dnCache[loc] || (dnCache[loc] = new Intl.DisplayNames([loc], { type: 'region' }));
+    return dn.of(code) || code;
+  } catch (e) { return code; }
+}
+function countryList() {
+  return CC.map(c => ({ code: c, name: countryName(c) })).sort((a, b) => a.name.localeCompare(b.name, ui.lang));
+}
+function loadLang() {
+  try { const l = localStorage.getItem('adhanoq.lang'); if (LANGS.includes(l)) return l; } catch (e) {}
+  const n = ((navigator.language || 'pt') + '').slice(0, 2).toLowerCase();
+  return LANGS.includes(n) ? n : 'pt';
+}
+function saveLang() { try { localStorage.setItem('adhanoq.lang', ui.lang); } catch (e) {} }
+function loadProfile() {
+  try {
+    const j = localStorage.getItem('adhanoq.profile');
+    if (j) { const p = JSON.parse(j); if (p && p.name && p.country) return p; }
+  } catch (e) {}
+  return null;
+}
+function saveProfile(p) { try { localStorage.setItem('adhanoq.profile', JSON.stringify(p)); } catch (e) {} }
+
+/* ---------- cabeçalho ---------- */
+function headerView() {
+  const inGame = ui.screen === 'game';
+  const langNames = { pt:'Português', en:'English', es:'Español', it:'Italiano', ja:'日本語', ru:'Русский' };
+  const lang = '<label class="lang-picker"><span class="sr">' + esc(t('language')) + '</span><select data-lang-select aria-label="' + esc(t('language')) + '">' +
+    LANGS.map(l => '<option value="' + l + '"' + (ui.lang === l ? ' selected' : '') + '>' + langNames[l] + '</option>').join('') + '</select></label>';
+  let right = '';
+  if (inGame) right = '<button class="btn ghost small" data-act="rules">' + esc(t('rules')) + '</button><button class="btn ghost small" data-act="askQuit">' + esc(t('quit')) + '</button>';
+  else if (ui.screen === 'home' || ui.screen === 'versus') right = '<button class="btn ghost small" data-act="profile">' + esc(t('profile')) + '</button>';
+  const img = '<img class="logo" src="img/logo.png" alt="Adhanoq">';
+  const logo = inGame ? img : '<button class="logo-btn" type="button" data-act="home" aria-label="Adhanoq">' + img + '</button>';
+  return '<header class="top">' + logo + '<div class="tools">' + lang + right + '</div></header>';
+}
+function toastView() { return ui.toast ? '<p class="toast" role="status">' + esc(ui.toast) + '</p>' : ''; }
+function backBtn() { return '<button class="btn ghost" type="button" data-act="back">' + esc(t('back')) + '</button>'; }
+
+/* ---------- telas fora do jogo ---------- */
+function homeView() {
+  return '<main class="panel home"><div class="home-sigil" aria-hidden="true">۞</div><p class="home-kicker">✦ O JOGO DE ADHANOM ✦</p><h1 class="big">' + esc(t('homeTitle')) + '</h1><p class="home-subline">PEDRAS · DESTINO · ESTRATÉGIA</p>' +
+    '<div class="opts"><button class="opt" data-act="goBot">' + esc(t('vsBot')) + '</button>' +
+    '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
+    '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
+    '<button class="btn ghost" data-act="ranking">' + esc(t('ranking')) + '</button>' +
+    '<button class="btn ghost" data-act="comments">Comentários</button>' +
+    '<button class="btn ghost" data-act="worldMap">Mapa mundial</button></div>' +
+    '<button class="btn ghost wide" data-act="story">' + esc(t('story')) + '</button>' +
+    '<section class="adhanom-music" aria-label="Música recomendada">' +
+      '<div class="adhanom-music-ornament">❧ ۞ ❧</div>' +
+      '<h2>Música recomendada</h2>' +
+      '<p class="adhanom-music-subtitle">Imagino assim as músicas de Adhanom</p>' +
+      '<button class="adhanom-music-open" type="button" data-music-open>♫ Ouvir no mini player</button>' +
+      '<p class="adhanom-music-credit">“Persia - Ancient Journey Fantasy Music”<br>Criação musical: <strong>Fantasy Meditations</strong><br><a href="https://youtu.be/Pb6oXRDIMlQ" target="_blank" rel="noopener">Assistir no YouTube</a></p>' +
+    '</section></main>';
+}
+function commentsView() {
+  const rows = commentsData.map(row => {
+    const date = row.criado_em ? new Date(row.criado_em).toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang) : '';
+    return '<article class="comment-item"><div class="comment-meta"><strong>' + esc(row.autor || 'Jogador') + '</strong><time>' + esc(date) + '</time></div><p class="comment-text">' + esc(row.mensagem || '') + '</p></article>';
+  }).join('');
+  const composer = ui.authUser
+    ? '<form class="comment-card" data-form="comment"><textarea id="comment-input" class="comment-input" rows="4" maxlength="500" placeholder="Escreva seu comentário..." required></textarea>' +
+      '<button class="btn wide" type="submit"' + (commentSending ? ' disabled' : '') + '>' + (commentSending ? 'Enviando…' : 'Enviar comentário') + '</button></form>'
+    : '<div class="comment-card"><p>Para publicar um comentário, entre na sua conta ou crie uma gratuitamente.</p><button class="btn wide" type="button" data-act="profile">Entrar ou criar conta</button></div>';
+  return '<section class="panel"><h2>Comentários</h2>' +
+    '<p>Deixe uma sugestão, um elogio ou uma ideia para o Adhanoq.</p>' +
+    composer +
+    (commentsError ? '<p class="err" role="alert">' + esc(commentsError) + '</p>' : '') +
+    '<div class="panel"><h3>Mensagens</h3>' + (commentsLoading && !commentsData.length ? '<p class="note">Carregando comentários…</p>' : '') +
+    (rows || (!commentsLoading ? '<div class="comment-empty">Ainda não há comentários. Seja o primeiro a escrever!</div>' : '')) + '</div>' +
+    '<div class="row">' + backBtn() + '</div></section>';
+}
+function mergeComment(row) {
+  if (!row || row.id == null) return;
+  if (!commentsData.some(item => String(item.id) === String(row.id))) commentsData.push(row);
+  commentsData.sort((a,b) => new Date(a.criado_em || 0) - new Date(b.criado_em || 0));
+  commentsData = commentsData.slice(-50);
+}
+async function loadComments() {
+  commentsLoading = true;
+  commentsError = '';
+  if (ui.screen === 'comments') render(false);
+  if (!commentsChannel) {
+    commentsChannel = supabaseClient.channel('adhanoq-comentarios-publicos')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comentarios' }, payload => {
+        mergeComment(payload.new);
+        if (ui.screen === 'comments') render(false);
+      })
+      .subscribe(status => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          console.error('Falha no Realtime dos comentários:', status);
+          commentsError = 'Não foi possível conectar as atualizações em tempo real.';
+          if (ui.screen === 'comments') render(false);
+        }
+      });
+  }
+  const { data, error } = await supabaseClient.from('comentarios')
+    .select('id,autor,mensagem,criado_em')
+    .order('criado_em', { ascending: false })
+    .limit(50);
+  commentsLoading = false;
+  if (error) {
+    console.error('Erro ao carregar comentários:', error);
+    commentsError = 'Não foi possível carregar os comentários. Verifique as permissões da tabela no Supabase.';
+  } else {
+    const realtimeRows = commentsData.slice();
+    commentsData = [];
+    (data || []).slice().reverse().forEach(mergeComment);
+    realtimeRows.forEach(mergeComment);
+  }
+  if (ui.screen === 'comments') render(false);
+}
+function versusView() {
+  return '<main class="panel home"><h1 class="big">' + esc(t('challenge')) + '</h1>' +
+    '<div class="opts"><button class="opt" data-act="goOnline">' + esc(t('playOnline')) + '</button>' +
+    '<button class="opt" data-act="goLocal">' + esc(t('playOffline')) + '</button>' +
+    '<button class="opt" data-act="goFriends">' + esc(t('playFriends')) + '</button></div>' +
+    '<div class="row">' + backBtn() + '</div></main>';
+}
+async function loadFriends(quiet = false) {
+  if (!ui.authUser || ui.friendFetchBusy) return;
+  ui.friendFetchBusy = true;
+  if (!quiet) {
+    ui.friendLoading = true;
+    ui.friendError = '';
+    if (ui.screen === 'friends') render(false);
+  }
+
+  const me = ui.authUser.id;
+  try {
+    // Pedidos recebidos: o usuário logado é explicitamente o destinatário.
+    const [incomingResult, outgoingResult, acceptedResult] = await Promise.all([
+      supabaseClient.from('friend_requests')
+        .select('id,requester_id,addressee_id,status,created_at')
+        .eq('addressee_id', me)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false }),
+      supabaseClient.from('friend_requests')
+        .select('id,requester_id,addressee_id,status,created_at')
+        .eq('requester_id', me)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false }),
+      supabaseClient.from('friend_requests')
+        .select('id,requester_id,addressee_id,status,created_at')
+        .eq('status', 'accepted')
+        .or('requester_id.eq.' + me + ',addressee_id.eq.' + me)
+        .order('created_at', { ascending: false })
+    ]);
+
+    const failed = [incomingResult, outgoingResult, acceptedResult].find(result => result.error);
+    if (failed) throw failed.error;
+
+    const rows = [
+      ...(incomingResult.data || []),
+      ...(outgoingResult.data || []),
+      ...(acceptedResult.data || [])
+    ];
+    const otherIds = [...new Set(rows.map(row =>
+      row.requester_id === me ? row.addressee_id : row.requester_id
+    ))];
+
+    let people = [];
+    if (otherIds.length) {
+      const profilesResult = await supabaseClient.from('profiles')
+        .select('id,username,country')
+        .in('id', otherIds);
+      if (profilesResult.error) throw profilesResult.error;
+      people = profilesResult.data || [];
+    }
+
+    const byId = Object.fromEntries(people.map(person => [person.id, person]));
+    ui.friendRequests = rows.map(row => {
+      const otherId = row.requester_id === me ? row.addressee_id : row.requester_id;
+      return {
+        ...row,
+        other: byId[otherId] || { username: 'Jogador', country: '' }
+      };
+    });
+    ui.friendError = '';
+  } catch (error) {
+    ui.friendError = 'Não foi possível carregar os pedidos de amizade: ' + (error.message || 'erro desconhecido');
+    ui.friendRequests = [];
+  } finally {
+    ui.friendLoading = false;
+    ui.friendFetchBusy = false;
+    if (ui.screen === 'friends') render(false);
+  }
+}
+let friendRefreshTimer = null;
+function startFriendAutoRefresh() {
+  if (friendRefreshTimer) clearInterval(friendRefreshTimer);
+  friendRefreshTimer = setInterval(() => {
+    if (ui.screen === 'friends' && ui.authUser && !document.hidden) loadFriends(true);
+  }, 5000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && ui.screen === 'friends' && ui.authUser) loadFriends(true);
+});
+window.addEventListener('focus', () => {
+  if (ui.screen === 'friends' && ui.authUser) loadFriends(true);
+});
+async function addFriendByUsername(username) {
+  if (!ui.authUser || !ui.profile) {
+    ui.friendError = t('friendNeedAccount');
+    render(false);
+    return;
+  }
+  const name = String(username || '').trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+    ui.friendError = 'Use um nome de usuário válido (3 a 16 letras, números ou _).';
+    render(false);
+    return;
+  }
+  if (name.toLowerCase() === String(ui.profile.name || '').toLowerCase()) {
+    ui.friendError = t('friendFindSelf');
+    render(false);
+    return;
+  }
+  ui.friendBusy = true;
+  ui.friendError = '';
+  render(false);
+  const { data: target, error: findError } = await supabaseClient.from('profiles')
+    .select('id,username')
+    .ilike('username', name.replace(/[\\%_]/g, '\\$&'))
+    .maybeSingle();
+  if (findError || !target) {
+    ui.friendError = findError ? t('friendFailed') : t('friendNotFound');
+    ui.friendBusy = false;
+    render(false);
+    return;
+  }
+  const me = ui.authUser.id;
+  const { data: existing, error: checkError } = await supabaseClient.from('friend_requests')
+    .select('id,requester_id,addressee_id,status')
+    .or('requester_id.eq.' + me + ',addressee_id.eq.' + me);
+  if (checkError) {
+    ui.friendError = t('friendFailed');
+    ui.friendBusy = false;
+    render(false);
+    return;
+  }
+  const pair = (existing || []).find(row =>
+    (row.requester_id === me && row.addressee_id === target.id) ||
+    (row.requester_id === target.id && row.addressee_id === me)
+  );
+  if (pair) {
+    ui.friendError = pair.status === 'accepted' ? t('friendAlready') : t('friendPending');
+    ui.friendBusy = false;
+    await loadFriends();
+    return;
+  }
+  const { error: insertError } = await supabaseClient.from('friend_requests')
+    .insert({ requester_id: me, addressee_id: target.id, status: 'pending' });
+  ui.friendBusy = false;
+  if (insertError) ui.friendError = insertError.code === '23505' ? t('friendPending') : t('friendFailed');
+  else ui.toast = t('friendSent');
+  await loadFriends();
+  if (ui.screen === 'friends') render(false);
+}
+async function respondFriendRequest(id, status) {
+  if (!ui.authUser) return;
+  const { error } = await supabaseClient.from('friend_requests')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', id).eq('addressee_id', ui.authUser.id).eq('status', 'pending');
+  if (error) {
+    ui.friendError = t('friendActionFailed');
+  } else {
+    ui.toast = status === 'accepted' ? t('friendAccepted') : t('friendRejected');
+    ui.friendError = '';
+  }
+  await loadFriends();
+  if (ui.screen === 'friends') render(false);
+}
+function friendsView() {
+  if (!ui.authUser || !ui.profile) {
+    return '<section class="panel"><h2>' + esc(t('friendTitle')) + '</h2><p class="banner">' + esc(t('friendNeedAccount')) + '</p><button class="btn wide" type="button" data-act="profile">Entrar / criar conta</button><div class="row">' + backBtn() + '</div></section>';
+  }
+  const rows = ui.friendRequests || [];
+  const accepted = rows.filter(row => row.status === 'accepted');
+  const received = rows.filter(row => row.status === 'pending' && row.addressee_id === ui.authUser.id);
+  const sent = rows.filter(row => row.status === 'pending' && row.requester_id === ui.authUser.id);
+  const personCard = row => '<article class="friend-card"><div><strong>' + esc(row.other.username) + '</strong><small>' + esc(countryName((row.other.country || '').trim())) + '</small></div></article>';
+  const requestCard = row => '<article class="friend-card"><div><strong>' + esc(row.other.username) + '</strong><small>' + esc(countryName((row.other.country || '').trim())) + '</small></div><div class="row"><button class="btn small" type="button" data-act="acceptFriend" data-id="' + esc(row.id) + '">' + esc(t('friendAccept')) + '</button><button class="btn ghost small" type="button" data-act="rejectFriend" data-id="' + esc(row.id) + '">' + esc(t('friendReject')) + '</button></div></article>';
+  return '<section class="panel"><h2>' + esc(t('friendTitle')) + '</h2>' +
+    '<p class="banner">' + esc(t('friendNote')) + '</p>' +
+    '<form class="form" data-form="friend"><label for="friendname">' + esc(t('friendUser')) +
+    '<input id="friendname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: sahara_queen"></label>' +
+    '<button class="btn" type="submit"' + (ui.friendBusy ? ' disabled' : '') + '>' + esc(t('friendFollow')) + '</button></form>' +
+    (ui.friendError ? '<p class="err" role="alert">' + esc(ui.friendError) + '</p>' : '') +
+    (ui.friendLoading ? '<p class="note">' + esc(t('friendLoading')) + '</p>' : '') +
+    '<section class="panel"><h3>' + esc(t('friendRequestsTitle')) + '</h3><div class="friend-list">' + (received.length ? received.map(requestCard).join('') : '<p class="friend-empty">' + esc(t('friendNoRequests')) + '</p>') + '</div></section>' +
+    '<section class="panel"><h3>' + esc(t('friendListTitle')) + '</h3><div class="friend-list">' + (accepted.length ? accepted.map(personCard).join('') : '<p class="friend-empty">' + esc(t('friendNoFriends')) + '</p>') + '</div></section>' +
+    '<section class="panel"><h3>' + esc(t('friendSentTitle')) + '</h3><div class="friend-list">' + (sent.length ? sent.map(personCard).join('') : '<p class="friend-empty">' + esc(t('friendNoSent')) + '</p>') + '</div></section>' +
+    '<div class="row">' + backBtn() + '</div></section>';
+}
+function localView() {
+  return '<section class="panel"><h2>' + esc(t('localTitle')) + '</h2><form class="form" data-form="local">' +
+    '<label for="n0">' + esc(t('p1')) + '<input id="n0" maxlength="18" autocomplete="off" placeholder="' + esc(t('p1')) + '"></label>' +
+    '<label for="n1">' + esc(t('p2')) + '<input id="n1" maxlength="18" autocomplete="off" placeholder="' + esc(t('p2')) + '"></label>' +
+    '<div class="row"><button class="btn" type="submit">' + esc(t('start')) + '</button>' + backBtn() + '</div></form></section>';
+}
+function flagEmoji(code) {
+  return String(code || '').toUpperCase().replace(/[A-Z]/g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+}
+function authView() {
+  return '<section class="panel profile-page"><div class="profile-editor">' +
+    '<h2>Conta Adhanoq</h2><p>Crie sua conta ou entre para salvar seu perfil.</p>' +
+    '<form class="form" data-form="auth-signup">' +
+      '<label for="auth-email-new">E-mail<input id="auth-email-new" type="email" autocomplete="email" required maxlength="254"></label>' +
+      '<label for="auth-password-new">Senha<input id="auth-password-new" type="password" autocomplete="new-password" minlength="8" required></label>' +
+      '<button class="btn wide" type="submit"' + (ui.authBusy ? ' disabled' : '') + '>Criar conta</button></form>' +
+    '<div class="profile-divider"><span>ou</span></div>' +
+    '<form class="form" data-form="auth-signin">' +
+      '<label for="auth-email">E-mail<input id="auth-email" type="email" autocomplete="email" required maxlength="254"></label>' +
+      '<label for="auth-password">Senha<input id="auth-password" type="password" autocomplete="current-password" required></label>' +
+      '<button class="btn wide" type="submit"' + (ui.authBusy ? ' disabled' : '') + '>Entrar</button></form>' +
+    '<button class="btn ghost wide" type="button" data-act="forgotPassword">Esqueci minha senha</button>' +
+    (ui.authError ? '<p class="err" role="alert">' + esc(ui.authError) + '</p>' : '') +
+    '<div class="row">' + backBtn() + '</div></div></section>';
+}
+async function loadCloudProfile() {
+  if (!ui.authUser) { ui.profile = null; return; }
+  const { data, error } = await supabaseClient.from('profiles').select('username,country,bio,wins,losses,pebbles,ranking_points').eq('id', ui.authUser.id).maybeSingle();
+  if (error) { console.error('Erro ao carregar perfil:', error); ui.authError = 'Não consegui carregar seu perfil. Tente novamente.'; return; }
+  if (data) {
+    ui.profile = { name: data.username, country: (data.country || '').trim(), bio: data.bio || '', stats: { wins: data.wins || 0, losses: data.losses || 0, pebbles: data.pebbles || 0, rankingPoints: data.ranking_points || 0 } };
+    saveProfile(ui.profile);
+    ui.profileEditing = false;
+  } else {
+    ui.profile = null;
+    ui.profileEditing = true;
+  }
+}
+function profileView() {
+  if (!ui.authUser) return authView();
+  const p = ui.profile || { name: '', country: '', bio: '' };
+  if (ui.profile && !ui.profileEditing) {
+    const stats = p.stats || { wins: 0, losses: 0, pebbles: 0 };
+    return '<section class="panel profile-page">' +
+      '<div class="profile-card">' +
+        '<div class="profile-top">' +
+          '<div class="profile-avatar" aria-label="' + esc(t('avatarLabel')) + '">' + '<span>✧</span>' + '</div>' +
+          '<div class="profile-identity"><h1>' + esc(p.name) + '</h1>' +
+            '<div class="profile-country"><span class="profile-flag">' + flagEmoji(p.country) + '</span><span>' + esc(countryName(p.country)) + '</span></div>' +
+            '<p class="profile-bio">' + esc(p.bio || t('profileNoBio')) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="profile-divider"><span>❧</span></div>' +
+        '<div class="profile-stats">' +
+          '<div class="profile-stat"><small>' + t('winsLabel') + '</small><strong>' + Number(stats.wins || 0) + '</strong><i>♛</i></div>' +
+          '<div class="profile-stat"><small>' + t('lossesLabel') + '</small><strong>' + Number(stats.losses || 0) + '</strong><i>⚔</i></div>' +
+          '<div class="profile-stat"><small>' + t('pebblesLabel') + '</small><strong>' + Number(stats.pebbles || 0) + '</strong><i>◆</i></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="row profile-actions"><button class="btn" type="button" data-act="editProfile">' + t('editProfile') + '</button><button class="btn ghost" type="button" data-act="signOut">Sair da conta</button>' + backBtn() + '</div>' +
+      '<div class="row profile-actions"><button class="btn ghost" type="button" data-act="deleteAccount">Excluir minha conta</button></div>' +
+      '</section>';
+  }
+  const opts = countryList().map(c => '<option value="' + c.code + '"' + (c.code === p.country ? ' selected' : '') + '>' + esc(flagEmoji(c.code) + ' ' + c.name) + '</option>').join('');
+  return '<section class="panel profile-page"><div class="profile-editor">' +
+    '<h2>' + esc(ui.profile ? t('profEditTitle') : t('profTitle')) + '</h2>' +
+    (ui.afterProfile === 'online' ? '<p>' + esc(t('profWhy')) + '</p>' : '') +
+    '<form class="form" data-form="profile" novalidate>' +
+    '<label for="pname">' + esc(t('userLabel')) + '<input id="pname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(p.name) + '"><span class="hint">' + esc(t('userHint')) + '</span></label>' +
+    '<label for="pcountry">' + esc(t('countryLabel')) + '<select id="pcountry"><option value="">' + esc(t('countryPick')) + '</option>' + opts + '</select></label>' +
+    '<label for="pbio">' + t('biography') + '<textarea id="pbio" maxlength="120" rows="3" placeholder="' + t('bioPlaceholder') + '">' + esc(p.bio || '') + '</textarea></label>' +
+    (ui.err ? '<p class="err" role="alert">' + esc(ui.err) + '</p>' : '') +
+    '<p class="note">' + esc(t('profNote')) + '</p>' +
+    '<div class="row"><button class="btn" type="submit">' + esc(t('save')) + '</button>' + backBtn() + '</div></form></div></section>';
+}
+function onlineIntroView() {
+  const p=ui.profile;
+  const searching=!!ui.searching;
+  return '<section class="panel"><h2>'+esc(t('onlineTitle'))+'</h2><p class="banner">Competitivo mundial: você será pareado automaticamente com a próxima pessoa disponível. Não é possível escolher adversários ou criar salas.</p>'+
+    '<div class="card-id"><strong>'+esc(p.name)+' | '+esc(countryName(p.country))+'</strong><button class="btn ghost small" type="button" data-act="editProfile">'+esc(t('edit'))+'</button></div>'+
+    (searching ? '<p class="toast" role="status">Procurando um adversário no mundo todo…</p><button class="btn ghost wide" type="button" data-act="cancelMatch">Cancelar busca</button>' : '<button class="btn wide" type="button" data-act="findMatch">Procurar partida</button>')+
+    '<div class="row">'+backBtn()+'</div></section>';
+}
+function sunSvg() {
+  return '<svg class="rays rank-serpent-art" viewBox="0 0 200 200" aria-hidden="true">' +
+    '<defs><linearGradient id="serpentGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF2B9"/><stop offset=".48" stop-color="#D99A32"/><stop offset="1" stop-color="#A85E1C"/></linearGradient></defs>' +
+    '<g fill="none" stroke="url(#serpentGold)" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M36 119 C16 88 33 43 73 29 C112 15 157 36 165 76 C174 119 139 155 101 151 C69 148 53 121 67 96 C78 76 108 73 122 91 C135 108 121 128 103 127" stroke-width="9"/>' +
+    '<path d="M36 119 C16 88 33 43 73 29 C112 15 157 36 165 76" stroke="#FFF1BE" stroke-width="2.2" opacity=".9"/>' +
+    '<path d="M101 127 C89 128 81 118 85 107 C88 98 99 94 108 100" stroke-width="4"/>' +
+    '<path d="M157 55 Q169 43 181 52 L174 69 Q161 73 153 64Z" fill="url(#serpentGold)" stroke-width="3"/>' +
+    '<path d="M178 61 L190 57 M178 64 L190 68" stroke="#A85E1C" stroke-width="2"/>' +
+    '<path d="M163 53 L168 57" stroke="#5A2C12" stroke-width="2"/>' +
+    '<path d="M45 145 Q58 158 73 160 M132 157 Q146 149 153 137" stroke-width="2"/>' +
+    '</g><g fill="#F8D98B" stroke="#B97825" stroke-width="1.5"><path d="M100 12 l5 8 -5 8 -5 -8Z"/><path d="M22 83 l5 7 -5 7 -5 -7Z"/><path d="M158 119 l5 7 -5 7 -5 -7Z"/></g>' +
+    '</svg>';
+}
+async function loadWorldRanking() {
+  worldRankingLoading = true; worldRankingError = ''; render(false);
+  const { data, error } = await supabaseClient.from('profiles')
+    .select('username,country,wins,pebbles,ranking_points')
+    .order('ranking_points', { ascending: false })
+    .order('wins', { ascending: false })
+    .order('pebbles', { ascending: false })
+    .order('username', { ascending: true });
+  worldRankingLoading = false;
+  if (error) { worldRankingError = 'Não foi possível carregar o ranking agora.'; console.error('Erro no ranking mundial:', error); }
+  else worldRanking = data || [];
+  if (ui.screen === 'ranking') render(false);
+}
+function rankingView() {
+  const f = n => Number(n || 0).toLocaleString(ui.lang === 'pt' ? 'pt-BR' : ui.lang);
+  const players = worldRanking || [];
+  const ord = ui.lang === 'en' ? ['FIRST', 'SECOND', 'THIRD'] : ui.lang === 'es' ? ['PRIMERO', 'SEGUNDO', 'TERCERO'] : ['PRIMEIRO', 'SEGUNDO', 'TERCEIRO'];
+  const medal = (player, i, cls) => '<article class="rank-medal ' + cls + '">' +
+    (i === 0 ? sunSvg() : '') +
+    '<div class="rank-medal-inner"><small>' + ord[i] + '</small><b>' + (i + 1) + '</b>' +
+    '<strong>' + esc(player.username) + '</strong><span>' + esc(countryName((player.country || '').trim())) + '</span>' +
+    '<em>' + f(player.ranking_points) + ' ' + (ui.lang === 'en' || ui.lang === 'es' ? 'pts' : 'pontos') + '</em></div></article>';
+  const podium = players.slice(0, 3);
+  const podiumHtml = podium.length
+    ? '<div class="rank-podium">' +
+      (podium[1] ? medal(podium[1], 1, 'second') : '<div></div>') +
+      (podium[0] ? medal(podium[0], 0, 'first') : '<div></div>') +
+      (podium[2] ? medal(podium[2], 2, 'third') : '<div></div>') + '</div>'
+    : '<p class="rank-footnote">Ainda não há jogadores com pontuação ranqueada.</p>';
+  const rows = players.slice(3).map((player, i) =>
+    '<li><span class="rank-position">' + (i + 4) + '</span>' +
+    '<span class="rank-avatar" aria-hidden="true"></span>' +
+    '<span class="rank-person"><strong>' + esc(player.username) + '</strong><small>' + esc(countryName((player.country || '').trim())) + '</small></span>' +
+    '<strong class="rank-points">' + f(player.ranking_points) + '</strong></li>').join('');
+  return '<section class="panel rank rank-scene">' +
+    '<div class="rank-heading"><span>ADHANOQ</span><h1>' + esc(t('rankTitle')) + '</h1><i></i></div>' +
+    (worldRankingLoading ? '<p class="rank-footnote">Carregando ranking mundial...</p>' : '') +
+    (worldRankingError ? '<p class="rank-footnote" role="alert">' + esc(worldRankingError) + '</p>' : '') +
+    podiumHtml + '<ol class="rank-rows">' + rows + '</ol>' +
+    '<div class="row rank-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
+    '</section>';
+}
+let worldMapData = { contagem: {}, recentes: [], total_jogadores: 0 };
+let worldGeoJSONPromise = null;
+function worldMapView() {
+  return '<section class="panel world-map-scene">' +
+    '<header class="world-map-heading"><span class="world-map-kicker">ADHANOQ · EXPANSÃO</span>' +
+    '<h1>Adhanoq se espalhou além da Região da Areia e chegou até...</h1>' +
+    '<p>Cada país ganha sua cor conforme mais pessoas descobrem o jogo.</p>' +
+    '<div class="world-map-ornament">❧ ۞ ❧</div></header>' +
+    '<div class="world-map-frame"><svg id="worldMapSvg" class="world-map-svg" viewBox="0 0 1000 520" role="img" aria-label="Mapa-múndi com países dos jogadores"><text x="500" y="260" text-anchor="middle" fill="#805b39" font-size="18">Carregando o mapa...</text></svg></div>' +
+    '<section class="world-map-recent"><h2>' + esc(t('recentCountries')) + '</h2><div id="worldMapRecentList" class="world-map-recent-list"><span>—</span></div><p id="worldMapTotalPlayers" class="world-map-total-players" aria-live="polite"></p></section>' +
+    '<div class="row world-map-back"><button class="btn" type="button" data-act="back">' + esc(t('back')) + '</button></div>' +
+    '</section>';
+}
+function worldCountryCode(feature) {
+  const p = feature.properties || {};
+  return p['ISO3166-1-Alpha-3'] || p.ISO_A3 || p.ADM0_A3 || p.ADM0_A3_US || p.SOV_A3 || p.iso_a3 || '';
+}
+function worldMapColor(count) {
+  if (!count || count < 1) return '#d9c49d';
+  // Escala contínua: poucos jogadores = vermelho suave; muitos = vermelho profundo.
+  const strength = Math.min(1, Math.log1p(count) / Math.log1p(500));
+  const start = [247, 218, 199];
+  const end = [119, 20, 28];
+  const rgb = start.map((v, i) => Math.round(v + (end[i] - v) * strength));
+  return 'rgb(' + rgb.join(',') + ')';
+}
+function worldMapPath(geometry) {
+  const project = point => {
+    const lon = point[0], lat = Math.max(-85, Math.min(85, point[1]));
+    return [(lon + 180) / 360 * 1000, (85 - lat) / 170 * 520];
+  };
+  const ringPath = ring => ring.map((pt, i) => {
+    const q = project(pt); return (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1);
+  }).join(' ') + 'Z';
+  const polygonPath = poly => poly.map(ringPath).join(' ');
+  if (geometry.type === 'Polygon') return polygonPath(geometry.coordinates);
+  if (geometry.type === 'MultiPolygon') return geometry.coordinates.map(polygonPath).join(' ');
+  return '';
+}
+function worldMapIslandDots(geometry, code, name, count) {
+  if (!geometry) return '';
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] :
+    geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+  const dots = [];
+  polygons.forEach(poly => {
+    const ring = poly && poly[0];
+    if (!ring || ring.length < 4) return;
+    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    // Pontos extras para ilhas muito pequenas que desaparecem na escala mundial.
+    if ((maxX - minX) <= 0.85 && (maxY - minY) <= 0.85) {
+      const lon = (minX + maxX) / 2, lat = (minY + maxY) / 2;
+      const x = (lon + 180) / 360 * 1000;
+      const y = (85 - Math.max(-85, Math.min(85, lat))) / 170 * 520;
+      dots.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+        '" r="2.1" fill="' + worldMapColor(count) +
+        '" stroke="#986b50" stroke-width=".7"><title>' + esc(name) +
+        ': ' + count + ' jogadores</title></circle>');
+    }
+  });
+  return dots.join('');
+}
+function countryFlag(code) {
+  return /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...code.split('').map(c => 127397 + c.charCodeAt(0))) : '🏳️';
+}
+function renderRecentWorldCountries(recentes) {
+  const el = document.getElementById('worldMapRecentList');
+  if (!el) return;
+  const items = (Array.isArray(recentes) ? recentes : []).slice(0, 5)
+    .filter(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code));
+  el.innerHTML = items.length ? items.map(code =>
+    '<span class="world-map-recent-item" title="' + esc(countryName(code)) + '">' +
+    '<span class="world-map-flag" aria-hidden="true">' + countryFlag(code) + '</span>' +
+    '<span>' + esc(countryName(code)) + '</span></span>'
+  ).join('') : '<span class="world-map-recent-empty">—</span>';
+}
+function renderWorldMapTotalPlayers(total) {
+  const el = document.getElementById('worldMapTotalPlayers');
+  if (!el) return;
+  const count = Math.max(0, Number(total) || 0);
+  const formatted = count.toLocaleString(ui.lang || 'pt-BR');
+  const template = t('totalPlayers');
+  el.textContent = template.replace('{n}', formatted);
+}
+function drawWorldMap() {
+  if (!document.getElementById('worldMapSvg')) return;
+  Promise.all([
+    supabaseClient.rpc('obter_mapa_paises'),
+    (worldGeoJSONPromise || (worldGeoJSONPromise = fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson')
+      .then(r => { if (!r.ok) throw new Error('map'); return r.json(); })))
+  ]).then(([rpcResult, geoData]) => {
+    if (rpcResult.error) throw rpcResult.error;
+    const payload = rpcResult.data || {};
+    worldMapData = {
+      contagem: payload.contagem && typeof payload.contagem === 'object' ? payload.contagem : {},
+      recentes: Array.isArray(payload.recentes) ? payload.recentes : [],
+      total_jogadores: Math.max(0, Number(payload.total_jogadores) || 0)
+    };
+    renderRecentWorldCountries(worldMapData.recentes);
+    renderWorldMapTotalPlayers(worldMapData.total_jogadores);
+    const target = document.getElementById('worldMapSvg');
+    if (!target) return;
+    const paths = (geoData.features || []).map(feature => {
+      const p = feature.properties || {};
+      const alpha2 = String(p.ISO_A2 || p.iso_a2 || '').toUpperCase();
+      const count = Number(worldMapData.contagem[alpha2] || 0);
+      const name = p.ADMIN || p.NAME || p.name || alpha2;
+      return '<path class="world-map-country' + (count > 0 ? ' has-players' : '') + '" d="' + worldMapPath(feature.geometry) +
+        '" fill="' + worldMapColor(count) + '" data-country="' + esc(alpha2) + '" data-count="' + count +
+        '" aria-label="' + esc(name) + ': ' + count + ' jogadores"><title>' + esc(name) + ': ' + count + ' jogadores</title></path>' +
+        worldMapIslandDots(feature.geometry, alpha2, name, count);
+    }).join('');
+    target.innerHTML = paths || '<text x="500" y="260" text-anchor="middle">Mapa indisponível</text>';
+  }).catch(error => {
+    console.error('Erro ao carregar mapa mundial:', error);
+    const target = document.getElementById('worldMapSvg');
+    if (target) target.innerHTML = '<text x="500" y="245" text-anchor="middle" fill="#805b39" font-size="18">Não foi possível carregar o mapa.</text>';
+    renderRecentWorldCountries([]);
+  });
+}
+function storyView() {
+  const ps = T[ui.lang].story_paras;
+  const map = MAP_SRC ? '<img src="' + esc(MAP_SRC) + '" alt="">' : '<span>' + esc(t('mapSlot')) + '</span>';
+  return '<section class="panel story story-scene">' +
+    '<header class="story-heading"><span>ADHANOQ · CONTOS</span><h2>' + esc(t('storyTitle')) + '</h2><i></i></header>' +
+    '<div class="story-copy">' + ps.map((p, i) => '<p' + (i === ps.length - 1 ? ' class="last"' : '') + '>' + esc(p) + '</p>').join('') +
+    '<figure class="map">' + map + '</figure></div><div class="row">' + backBtn() + '</div></section>';
+}
+function rulesView() {
+  return '<section class="panel rules"><h2>' + esc(t('rulesTitle')) + '</h2><ol class="rules-list">' +
+    t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol><div class="row">' + backBtn() + '</div></section>';
+}
+function rulesModalView() {
+  return '<div class="rules-overlay" data-act="closeRules" role="presentation"><section class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="quickRulesTitle" onclick="event.stopPropagation()">' +
+    '<div class="hand-head"><h2 id="quickRulesTitle">' + esc(t('rulesTitle')) + '</h2><button class="btn ghost small" type="button" data-act="closeRules">' + esc(t('back')) + '</button></div>' +
+    '<ol class="rules-list">' + t('rulesList').map(x => '<li>' + x + '</li>').join('') + '</ol></section></div>';
+}
+
+
+/* ---------- jogo ---------- */
+function track(n, prev) {
+  let h = '';
+  for (let i = 0; i < MAXP; i++) {
+    const pop = state.phase === 'reveal' && i >= prev && i < n;
+    h += '<i class="pebble' + (i < n ? ' on' : '') + (pop ? ' pop' : '') + '" style="--r:' + (((i * 37) % 9) - 4) + 'deg"></i>';
+  }
+  return h;
+}
+function activeIdx() {
+  const s = state;
+  switch (s.phase) {
+    case 'handoffTurn': case 'turn': case 'botTurn': return s.starter;
+    case 'handoffReact': case 'react': case 'swapPick': case 'botReact': return 1 - s.bet.by;
+    default: return -1;
+  }
+}
+function metaLine() {
+  return '<div class="meta-line"><p class="meta">' + esc(t('round', { n: state.round })) + ' · ' + esc(t('pile')) + ' ' + state.deck.length + ' · ' + esc(t('discard')) + ' ' + state.discard.length + '</p></div>';
+}
+function boardView() {
+  const a = activeIdx();
+  return '<section class="board" aria-label="' + esc(t('score')) + '">' + [0, 1].map(i => {
+    let sub = '';
+    if (state.mode === 'online') {
+      const c = state.profiles && state.profiles[i] ? state.profiles[i].country : (i === 1 ? (state.opp && state.opp.country) : (ui.profile && ui.profile.country));
+      if (c) sub = '<span class="p-sub">' + esc(countryName(c)) + '</span>';
+    }
+    return '<div class="player' + (a === i ? ' active' : '') + '"><div class="p-head"><span class="p-name">' + nm(i) + '</span>' +
+      '<span class="p-score"><strong>' + state.score[i] + '</strong>/' + MAXP + '</span></div>' + sub +
+      '<div class="track" role="img" aria-label="' + state.score[i] + ' / ' + MAXP + '">' + track(state.score[i], state.prev[i]) + '</div></div>';
+  }).join('') + '</section>';
+}
+function cardView(v, i, o) {
+  const value = Number(v);
+  const pickable = !!o.pick, sel = pickable && state.pick === i, fresh = o.fresh === i;
+  const tag = pickable ? 'button' : 'div';
+  const extra = pickable ? ' type="button" data-act="pick" data-i="' + i + '" aria-pressed="' + sel + '"' : '';
+  return '<' + tag + ' class="card' + (sel ? ' sel' : '') + '" style="--i:' + i + '"' + extra + ' aria-label="Carta ' + value + '" data-card-value="' + value + '">' +
+    '<img src="' + CARD_IMG[value] + '?v=21" alt="Carta ' + value + '" draggable="false" referrerpolicy="no-referrer">' + (fresh ? '<span class="badge">' + esc(t('newCard')) + '</span>' : '') + '</' + tag + '>';
+}
+function handBlock(p, o) {
+  o = o || {};
+  const h = state.hands[p];
+  return '<div class="hand"><div class="hand-head"><h2>' + esc(o.title || t('yourCards')) + '</h2><p class="sum">' + esc(t('sum')) + ' <strong>' + sum(h) + '</strong></p></div>' +
+    '<div class="cards">' + h.map((v, i) => cardView(v, i, o)).join('') + '</div></div>';
+}
+function betText(by) {
+  return t('betCall', { name: esc(state.names[by]), dir: esc(state.bet.dir === 'gt' ? t('dirMore') : t('dirLess')) });
+}
+function handoff(eyebrow, title, text, label, act) {
+  return '<section class="panel handoff"><p class="eyebrow">' + eyebrow + '</p><h2>' + title + '</h2><p>' + text + '</p><button class="btn" data-act="' + act + '" style="justify-self:start">' + label + '</button></section>';
+}
+function turnView() {
+  const p=state.starter,o=1-p,solo=state.mode!=='local';
+  if(state.mode==='online'&&onlineSession.player!==state.starter)return '<section class="panel"><p class="eyebrow">Vez do outro jogador</p><h2>'+esc(state.names[state.starter])+' está escolhendo a jogada...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
+  return '<section class="panel"><p class="eyebrow turn-eyebrow">'+(solo?esc(t('yourTurnSolo')):t('yourTurn',{name:nm(p)}))+'</p>'+handBlock(p)+
+    '<div class="choices"><button class="choice" data-act="duel"><span class="c-title">'+esc(t('duel'))+'</span><span class="c-text">'+esc(t('duelText'))+'</span></button>'+
+    '<div class="choice"><span class="c-title">'+t('betOn',{name:nm(o)})+'</span><span class="c-text">'+t('betQ',{name:nm(o)})+'</span>'+
+    '<div class="bet-row"><button class="btn bet" data-act="bet" data-dir="gt"><span class="sym">&gt; 12</span><span>'+esc(t('more'))+'</span></button>'+
+    '<button class="btn bet" data-act="bet" data-dir="lt"><span class="sym">&lt; 12</span><span>'+esc(t('less'))+'</span></button></div></div></div></section>';
+}
+function reactView() {
+  const b=state.bet,tg=1-b.by,can=state.score[tg]>=1,solo=state.mode!=='local';
+  if(state.mode==='online'&&onlineSession.player!==(1-state.bet.by))return '<section class="panel"><p class="eyebrow">Aguardando resposta</p><h2>'+esc(state.names[1-state.bet.by])+' está decidindo se revela ou troca uma carta...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
+  return '<section class="panel"><p class="eyebrow">'+(solo?esc(t('betAgainstSolo')):t('betAgainst',{name:nm(tg)}))+'</p>'+
+    '<p class="bet-call">'+betText(b.by)+'</p>'+handBlock(tg)+
+    '<div class="choices"><button class="choice" data-act="reveal"><span class="c-title">'+esc(t('revealBtn'))+'</span><span class="c-text">'+esc(t('revealText'))+'</span></button>'+
+    '<button class="choice" data-act="swap"'+(can?'':' disabled')+'><span class="c-title">'+esc(t('swapBtn'))+'</span><span class="c-text">'+esc(t('swapText'))+(can?'':' '+esc(t('swapNeed')))+'</span></button></div></section>';
+}
+function swapView() {
+  const tg = 1 - state.bet.by, picked = state.pick !== null, solo = state.mode !== 'local';
+  if(state.mode==='online'&&onlineSession.player!==1-state.bet.by)return '<section class="panel"><p class="eyebrow">Aguardando resposta</p><h2>'+esc(state.names[1-state.bet.by])+' está escolhendo uma carta...</h2>'+handBlock(onlineSession.player,{title:'Suas cartas'})+'</section>';
+  return '<section class="panel"><p class="eyebrow">' + (solo ? esc(t('swapTitleSolo')) : t('swapTitle', { name: nm(tg) })) + '</p><p class="bet-call">' + esc(t('swapPick')) + '</p>' +
+    handBlock(tg, { pick: true, title: t('swapChoose') }) +
+    '<div class="row"><button class="btn" data-act="confirmSwap"' + (picked ? '' : ' disabled') + '>' + esc(t('swapPay')) + '</button><button class="btn ghost" data-act="backSwap">' + esc(t('back')) + '</button></div></section>';
+}
+function botView() {
+  const s = state, h = 1 - s.bot;
+  if (s.phase === 'botTurn') return '<section class="panel" aria-live="polite"><h2>' + t('thinking', { name: nm(s.bot) }) + '</h2>' + handBlock(h) + '</section>';
+  return '<section class="panel" aria-live="polite"><p class="bet-call">' + betText(h) + '</p><h2>' + t('deciding', { name: nm(s.bot) }) + '</h2>' + handBlock(h) + '</section>';
+}
+function deltaChip(d) {
+  const txt = d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : '0';
+  return '<span class="delta ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : 'zero') + '" aria-label="' + txt + '">' + txt + '</span>';
+}
+function revealView() {
+  const s = state, bet = s.bet;
+  const hands = [0, 1].map(i => {
+    const role = bet ? '<span class="role">' + esc(bet.by === i ? t('bettor') : t('contested')) + '</span>' : '';
+    const fresh = s.swap && s.swap.who === i ? s.swap.idx : -1;
+    return '<div class="hand"><div class="hand-head"><h2>' + nm(i) + role + '</h2><p class="sum">' + esc(t('sum')) + ' <strong>' + sum(s.hands[i]) + '</strong></p></div>' +
+      '<div class="cards">' + s.hands[i].map((v, k) => cardView(v, k, { fresh })).join('') + '</div></div>';
+  }).join('');
+  return '<section class="panel"><p class="eyebrow">' + esc(t('revealed')) + '</p><div class="reveal-grid">' + hands + '</div>' +
+    (s.tieAt10 ? '<p class="banner" role="status">' + esc(t('tieAt10')) + '</p>' : '') +
+    '<button class="btn" data-act="next"' + (s.mode==='online'&&onlineSession.player!==0?' disabled':'') + ' style="justify-self:start">' + esc(s.winner !== null ? t('seeResult') : t('nextRound')) + '</button></section>';
+}
+function endView() {
+  const s = state, w = s.winner;
+  return '<section class="panel handoff"><p class="eyebrow">' + esc(t('gameOver')) + '</p><h2>' + t('wins', { name: nm(w) }) + '</h2>' +
+    (s._forfeitMessage ? '<p class="banner" role="status">' + esc(s._forfeitMessage) + '</p>' : '') +
+    '<p>' + nm(0) + ' ' + s.score[0] + ' x ' + s.score[1] + ' ' + nm(1) + '</p>' +
+    '<div class="row"><button class="btn" data-act="again"' + (s.mode==='online'&&onlineSession.player!==0?' disabled':'') + '>' + esc(t('playAgain')) + '</button><button class="btn ghost" data-act="home">' + esc(t('backHome')) + '</button></div></section>';
+}
+function stageView() {
+  const s = state;
+  switch (s.phase) {
+    case 'handoffTurn':
+      return handoff(esc(t('round', { n: s.round })), t('passTo', { name: nm(s.starter) }), t('onlyLooks', { name: nm(s.starter) }), t('imName', { name: nm(s.starter) }), 'ready');
+    case 'handoffReact': {
+      const tg = 1 - s.bet.by;
+      return handoff(esc(t('betMade')), t('passTo', { name: nm(tg) }), t('onlyLooks', { name: nm(tg) }), t('imName', { name: nm(tg) }), 'ready');
+    }
+    case 'botTurn': case 'botReact': return botView();
+    case 'turn': return turnView();
+    case 'react': return reactView();
+    case 'swapPick': return swapView();
+    case 'reveal': return revealView();
+    case 'end': return endView();
+  }
+  return '';
+}
+function quitView() {
+  const s=state,solo=s.mode!=='local';
+  const winner=solo?esc(s.names[s.mode==='online'&&onlineSession.player===1?0:1]):'';
+  return '<section class="confirm" role="alertdialog" aria-label="' + esc(t('quit')) + '"><p>' + (solo ? t('quitAsk', { name: winner }) : esc(t('quitAskLocal'))) + '</p>' +
+    '<div class="row"><button class="btn" data-act="quitYes">' + esc(t('quitYes')) + '</button><button class="btn ghost" data-act="quitNo">' + esc(t('quitNo')) + '</button></div></section>';
+}
+function chatView() {
+  const o=state.opp,me=ui.profile,meIndex=state.mode==='online'?onlineSession.player:0;
+  const opponent=state.profiles&&state.profiles[1-meIndex]?state.profiles[1-meIndex]:o;
+  const label=i=>{const p=state.profiles&&state.profiles[i];if(p)return esc(p.name)+' | '+esc(countryName(p.country));return i===meIndex?(me?esc(me.name)+' | '+esc(countryName(me.country)):esc(t('you'))):esc(opponent.name)+' | '+esc(countryName(opponent.country));};
+  return '<section class="chat" aria-label="' + esc(t('chat')) + '"><div class="chat-head"><strong>' + esc(t('chat')) + '</strong><span>' + esc(opponent.name) + ' | ' + esc(countryName(opponent.country)) + '</span></div>' +
+    '<div class="chat-log" id="chatlog" role="log" aria-live="polite">' +
+    state.chat.map(m => '<p class="msg ' + (m.who === meIndex ? 'me' : 'them') + '"><span class="who">' + label(m.who) + '</span>' + esc(m.text) + '</p>').join('') + '</div>' +
+    '<form class="chat-form" data-form="chat"><label class="sr" for="chatin">' + esc(t('chatPlaceholder')) + '</label>' +
+    '<input id="chatin" maxlength="140" autocomplete="off" placeholder="' + esc(t('chatPlaceholder')) + '"><button class="btn small" type="submit">' + esc(t('send')) + '</button></form></section>';
+}
+function gameView(animate) {
+  let h = '';
+  if (state.mode === 'online') h += '<p class="banner">Partida competitiva mundial · Jogador ' + (onlineSession.player + 1) + '</p>';
+  if (ui.quitAsk) h += quitView();
+  h += metaLine() + boardView() + '<main class="stage' + (animate === false ? ' still' : '') + '">' + stageView() + '</main>';
+  if (state.mode === 'online') h += chatView();
+  return h;
+}
+
+/* ---------- desenho da tela ---------- */
+function render(animate) {
+  const vals = {};
+  $app.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => { vals[el.id] = { v: el.value, f: document.activeElement === el }; });
+  let body = '';
+  switch (ui.screen) {
+    case 'home': body = homeView(); break;
+    case 'comments': body = commentsView(); break;
+    case 'versus': body = versusView(); break;
+    case 'friends': body = friendsView(); break;
+    case 'local': body = localView(); break;
+    case 'profile': body = profileView(); break;
+    case 'onlineIntro': body = onlineIntroView(); break;
+    case 'ranking': body = rankingView(); break;
+    case 'worldMap': body = worldMapView(); break;
+    case 'story': body = storyView(); break;
+    case 'rules': body = rulesView(); break;
+    case 'game': body = gameView(animate); break;
+  }
+  $app.innerHTML = '<div class="sheet">' + headerView() + toastView() + body + '</div>';
+  /* Regras durante a partida usam uma tela normal; Voltar retorna ao mesmo jogo. */
+  if (ui.rulesOpen && ui.screen === 'game') $app.insertAdjacentHTML('beforeend', rulesModalView());
+  Object.keys(vals).forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.tagName !== 'BUTTON') { el.value = vals[id].v; if (vals[id].f) el.focus(); }
+  });
+  const lg = document.getElementById('chatlog');
+  if (lg) lg.scrollTop = lg.scrollHeight;
+  document.documentElement.lang = ui.lang === 'pt' ? 'pt-BR' : ui.lang;
+  if (ui.screen === 'worldMap') drawWorldMap();
+  scheduleBot();
+}
+function toTop() { try { window.scrollTo(0, 0); } catch (e) {} }
+function go(screen) { ui.screen = screen; ui.toast = ''; ui.err = ''; ui.quitAsk = false; render(); toTop(); }
+
+/* O bot espera um instante antes de jogar, para dar tempo de ver o que está acontecendo. */
+let botTimer = null;
+const BOT_DELAY = 1300;
+function scheduleBot() {
+  clearTimeout(botTimer);
+  if (ui.screen !== 'game' || !state || state.mode === 'online') return;
+  const phase = state.phase;
+  if (phase !== 'botTurn' && phase !== 'botReact') return;
+  botTimer = setTimeout(() => {
+    if (ui.screen !== 'game' || !state || state.phase !== phase) return;
+    if (phase === 'botTurn') botAct(); else botReactNow();
+    render(); toTop();
+  }, BOT_DELAY);
+}
+
+async function startBotGame() {
+  // Confere a sessão atual no Supabase e usa o mesmo requisito do modo online.
+  const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError) {
+    ui.toast = 'Não foi possível verificar sua conta. Tente novamente.';
+    render();
+    return;
+  }
+
+  ui.authUser = sessionData.session?.user || null;
+  if (!ui.authUser) {
+    ui.profile = null;
+    ui.profileFrom = 'home';
+    ui.afterProfile = '';
+    go('profile'); // Abre login/cadastro e impede o início sem autenticação.
+    return;
+  }
+
+  ui.profile = null; // Não confia em perfil antigo salvo localmente para liberar a partida.
+  await loadCloudProfile();
+  if (!ui.profile) {
+    ui.profileFrom = 'home';
+    ui.afterProfile = '';
+    ui.profileEditing = true;
+    go('profile'); // Conta autenticada, mas ainda sem perfil salvo.
+    return;
+  }
+
+  newGame([t('you'), t('botName')], 1, 'bot');
+  go('game');
+}
+function startOnlinePreview() { startGlobalMatchmaking(); }
+
+$app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const s = state;
+  switch (el.dataset.act) {
+    case 'home': if(state&&state.mode==='online'){leaveOnlineRoom();state=null;} go('home'); break;
+    case 'goBot': startBotGame(); break;
+    case 'goVersus': go('versus'); break;
+    case 'goLocal': go('local'); break;
+    case 'goFriends': go('friends'); loadFriends(); startFriendAutoRefresh(); break;
+    case 'goOnline':
+      if (ui.profile) go('onlineIntro');
+      else { ui.afterProfile = 'online'; ui.profileFrom = 'versus'; go('profile'); }
+      break;
+    case 'profile': ui.profileFrom = ui.screen; ui.afterProfile = ''; ui.profileEditing = false; ui.authError = ''; go('profile'); break;
+    case 'acceptFriend': respondFriendRequest(el.dataset.id, 'accepted'); break;
+    case 'rejectFriend': respondFriendRequest(el.dataset.id, 'rejected'); break;
+    case 'forgotPassword': {
+      const email = (document.getElementById('auth-email')?.value || document.getElementById('auth-email-new')?.value || '').trim();
+      if (!email) { ui.authError = 'Digite seu e-mail primeiro.'; render(); break; }
+      supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: 'https://asteredroid.github.io/Adhanoq-/' })
+        .then(({ error }) => { ui.authError = error ? error.message : 'Se o endereço estiver cadastrado, enviaremos as instruções de recuperação.'; render(); });
+      break;
+    }
+    case 'signOut':
+      supabaseClient.auth.signOut().then(() => { ui.authUser = null; ui.profile = null; try { localStorage.removeItem('adhanoq.profile'); } catch(e) {} go('home'); });
+      break;
+    case 'deleteAccount':
+      if (confirm('Tem certeza de que deseja excluir sua conta? Seu perfil, comentários e dados associados serão apagados. Esta ação não pode ser desfeita.')) {
+        el.disabled = true;
+        supabaseClient.functions.invoke('delete-account').then(async ({ error }) => {
+          if (error) { ui.authError = 'Não foi possível excluir a conta. Tente novamente.'; render(); return; }
+          await supabaseClient.auth.signOut();
+          ui.authUser = null; ui.profile = null;
+          try { localStorage.removeItem('adhanoq.profile'); } catch(e) {}
+          go('home'); ui.toast = 'Sua conta foi excluída.'; render();
+        });
+      }
+      break;
+    case 'editProfile': ui.profileFrom = ui.screen === 'onlineIntro' ? 'onlineIntro' : (ui.profileFrom || 'home'); ui.afterProfile = ''; ui.profileEditing = true; go('profile'); break;
+    case 'findMatch': startOnlinePreview(); break;
+    case 'cancelMatch': cancelGlobalMatchmaking(); break;
+    case 'ranking': ui.rankPreview = false; worldRanking = []; go('ranking'); loadWorldRanking(); break;
+    case 'worldMap': go('worldMap'); break;
+    case 'rankPreview': ui.rankPreview = true; render(); toTop(); break;
+    case 'story': go('story'); break;
+    case 'comments': go('comments'); loadComments(); break;
+    case 'rules':
+      if (ui.screen === 'game') { ui.rulesFrom = 'game'; ui.rulesOpen = false; go('rules'); }
+      else { ui.rulesFrom = ui.screen; go('rules'); }
+      break;
+    case 'resumeGame':
+      ui.rulesOpen = false;
+      render(false);
+      break;
+    case 'closeRules':
+      if (el.classList.contains('rules-overlay') && e.target !== el) break;
+      ui.rulesOpen = false; render(false); break;
+    case 'back':
+      if (ui.screen === 'ranking' && ui.rankPreview) { ui.rankPreview = false; render(); }
+      else if (ui.screen === 'rules') { const destination = ui.rulesFrom || 'home'; ui.rulesFrom = 'home'; go(destination); }
+      else if (ui.screen === 'profile') { go(ui.profileFrom || 'home'); }
+      else if (ui.screen === 'onlineIntro') { if(ui.searching) cancelGlobalMatchmaking(); else {leaveOnlineRoom();go('versus');} }
+      else if (ui.screen === 'local' || ui.screen === 'friends') { go('versus'); }
+      else { go('home'); }
+      break;
+    case 'askQuit': ui.quitAsk = true; render(); toTop(); break;
+    case 'quitNo': ui.quitAsk = false; render(); break;
+    case 'quitYes': {
+      const solo=s&&s.mode!=='local',msg=solo?t('quitToast',{name:s.names[onlineSession.player===0?1:0]}):t('quitToastLocal');
+      if(s&&s.mode==='online'){sendOnlineAction('forfeit').finally(()=>leaveOnlineRoom());}
+      clearTimeout(botTimer);state=null;go('home');ui.toast=msg;render();break;
+    }
+    case 'ready': if(s.mode==='online')break; s.phase=(s.phase==='handoffTurn')?'turn':'react';render();toTop();break;
+    case 'duel': if(s.mode==='online'){sendOnlineAction('duel');break;} chooseDuel();render();toTop();break;
+    case 'bet': if(s.mode==='online'){sendOnlineAction('bet',{dir:el.dataset.dir});break;} chooseBet(el.dataset.dir);render();toTop();break;
+    case 'reveal': if(s.mode==='online'){sendOnlineAction('swap',{swap:false});break;} revealNow();render();toTop();break;
+    case 'swap': if(s.mode==='online'&&onlineSession.player!==1-s.bet.by)break; startSwap();render();toTop();break;
+    case 'pick': {
+      s.pick = Number(el.dataset.i); render(false);
+      const again = $app.querySelector('[data-act="pick"][data-i="' + s.pick + '"]');
+      if (again) again.focus();
+      break;
+    }
+    case 'confirmSwap': if(s.pick!==null){if(s.mode==='online')sendOnlineAction('swap',{swap:true,index:s.pick});else{confirmSwap(s.pick);render();toTop();}} break;
+    case 'backSwap': s.phase = 'react'; s.pick = null; render(); break;
+    case 'next': if(s.mode==='online'){sendOnlineAction('next');break;} afterReveal();render();toTop();break;
+    case 'again': if(s.mode==='online'){sendOnlineAction('restart');break;} newGame(s.names,s.bot,s.mode);render();toTop();break;
+  }
+});
+
+$app.addEventListener('change', e => {
+  if (e.target && e.target.matches('[data-lang-select]')) {
+    ui.lang = e.target.value;
+    saveLang();
+    render(false);
+  }
+});
+
+$app.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'comment-input' && e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    e.target.form?.requestSubmit();
+  }
+});
+
+$app.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f=e.target.dataset.form;
+  if (f === 'auth-signup' || f === 'auth-signin') {
+    const signup = f === 'auth-signup';
+    const email = (document.getElementById(signup ? 'auth-email-new' : 'auth-email')?.value || '').trim();
+    const password = document.getElementById(signup ? 'auth-password-new' : 'auth-password')?.value || '';
+    ui.authBusy = true; ui.authError = ''; render();
+    const result = signup
+      ? await supabaseClient.auth.signUp({ email, password })
+      : await supabaseClient.auth.signInWithPassword({ email, password });
+    ui.authBusy = false;
+    if (result.error) {
+      ui.authError = result.error.message || 'Não foi possível autenticar.';
+      render(); return;
+    }
+    if (!result.data.session) {
+      ui.authError = 'Conta criada. Verifique seu e-mail para confirmar o cadastro antes de entrar.';
+      render(); return;
+    }
+    ui.authUser = result.data.user;
+    await loadCloudProfile();
+    ui.profileFrom = 'home'; ui.afterProfile = ''; go('profile');
+    if (!ui.profile) { ui.toast = 'Conta conectada! Agora escolha seu nome e país.'; render(); }
+    return;
+  } else if (f === 'friend') {
+    const username = document.getElementById('friendname')?.value || '';
+    await addFriendByUsername(username);
+  } else if (f === 'comment') {
+    if (!ui.authUser) {
+      commentsError = 'Entre na sua conta para publicar um comentário.';
+      render(false);
+      return;
+    }
+    const inp = document.getElementById('comment-input');
+    const message = ((inp && inp.value) || '').trim().slice(0, 500);
+    if (!message || commentSending) return;
+    const author = (ui.profile && ui.profile.name) || (ui.authUser && (ui.authUser.user_metadata?.username || ui.authUser.email?.split('@')[0])) || 'Jogador';
+    commentSending = true;
+    commentsError = '';
+    if (inp) inp.value = '';
+    render(false);
+    const { data, error } = await supabaseClient.from('comentarios')
+      .insert({ user_id: ui.authUser.id, autor: author, mensagem: message })
+      .select('id,autor,mensagem,criado_em')
+      .single();
+    commentSending = false;
+    if (error) {
+      console.error('Erro ao enviar comentário:', error);
+      commentsError = 'Não foi possível enviar. Verifique sua conexão e tente novamente.';
+      if (ui.screen === 'comments') {
+        const field = document.getElementById('comment-input');
+        if (field) field.value = message;
+      }
+    } else {
+      mergeComment(data);
+    }
+    if (ui.screen === 'comments') render(false);
+  } else if (f === 'chat') {
+    const inp = document.getElementById('chatin');
+    const text = ((inp && inp.value) || '').trim().slice(0, 140);
+    if (!text || !state) return;
+    const who=state.mode==='online'?onlineSession.player:0;
+    state.chat.push({who,text});
+    if(state.mode==='online')sendOnlineEvent('chat',{who,text});
+    inp.value='';render(false);
+    const again = document.getElementById('chatin'); if (again) again.focus();
+  } else if (f === 'local') {
+    const a = (document.getElementById('n0').value || '').trim().slice(0, 18) || t('p1');
+    let b = (document.getElementById('n1').value || '').trim().slice(0, 18) || t('p2');
+    if (a === b) b += ' 2';
+    newGame([a, b], null, 'local'); go('game');
+  } else if (f === 'profile') {
+    const name = (document.getElementById('pname').value || '').trim();
+    const country = document.getElementById('pcountry').value;
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { ui.err = t('errUser'); render(); const el = document.getElementById('pname'); if (el) el.focus(); return; }
+    if (!country) { ui.err = t('errCountry'); render(); return; }
+    const bio = (document.getElementById('pbio')?.value || '').trim().slice(0, 120);
+    const previous = ui.profile || {};
+    const payload = { id: ui.authUser.id, username: name, country, bio };
+    const { error: saveError } = await supabaseClient.from('profiles').upsert(payload, { onConflict: 'id' });
+    if (saveError) { ui.err = saveError.message || 'Não foi possível salvar o perfil.'; render(); return; }
+    ui.profile = { ...previous, name, country, bio, stats: previous.stats || { wins: 0, losses: 0, pebbles: 0 } }; saveProfile(ui.profile); ui.err = ''; ui.profileEditing = false;
+    if (ui.afterProfile === 'online') { ui.afterProfile = ''; go('onlineIntro'); }
+    else { const back = ui.profileFrom || 'home'; go(back); ui.toast = t('saved'); render(); if (back === 'friends') loadFriends(); }
+  }
+});
+
+(function () {
+  async function start(data) {
+    startGlobalPresence();
+    ui.lang = loadLang();
+    ui.profile = loadProfile();
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    ui.authUser = sessionData.session?.user || null;
+    if (ui.authUser) await loadCloudProfile();
+    supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+      ui.authUser = session?.user || null;
+      if (ui.authUser) await loadCloudProfile();
+      else { ui.profile = null; }
+      if (ui.screen === 'profile' || ui.screen === 'comments') render();
+    });
+    try { if (data && data.state && data.state.phase) { state = data.state; ui.screen = 'game'; } } catch (e) {}
+    render();
+  }
+  try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ state: ui.screen === 'game' ? state : null })); } catch (e) {}
+  try {
+    if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start);
+    else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
+  } catch (e) { start({}); }
+})();
+</script>
