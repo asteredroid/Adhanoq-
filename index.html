@@ -1062,6 +1062,33 @@
   .rank-medal-inner { padding:7px 3px; }
 }
 
+
+/* AJUSTE DE PALETA: pergaminho bege suave, sem brilho escuro no ranking */
+body { background-color:#eadfc8 !important; }
+.rank-scene {
+  background:radial-gradient(ellipse at 8% 8%,rgba(183,112,66,.09),transparent 30%),radial-gradient(ellipse at 92% 90%,rgba(183,112,66,.08),transparent 32%),#eadfc8 !important;
+  color:#49301f !important; border:1px solid #b58a5c !important;
+  box-shadow:inset 0 0 0 5px #f2e8d4,inset 0 0 0 7px rgba(157,105,65,.55) !important;
+}
+.rank-scene::before { opacity:.18 !important; }
+.rank-heading,.rank-heading h1 { color:#713b2c !important; text-shadow:0 1px rgba(255,250,232,.8) !important; }
+.rank-heading span { color:#98643b !important; }
+.rank-heading i::before { color:#9b4937 !important; text-shadow:none !important; }
+.rank-medal-inner,.rank-medal.first .rank-medal-inner { background:linear-gradient(145deg,#f5e8ce,#e6d0aa) !important; color:#573522 !important; border:3px double #a66b3d !important; outline:1px solid rgba(157,105,65,.55) !important; box-shadow:inset 0 0 0 3px rgba(255,250,231,.72),0 3px 7px rgba(77,46,27,.12) !important; }
+.rank-medal small,.rank-medal span { color:#80563b !important; }
+.rank-medal b,.rank-medal em { color:#713b2c !important; }
+.rank-medal strong { color:#4d3021 !important; }
+.rank-medal .rank-serpent-art { opacity:.58 !important; filter:drop-shadow(0 1px 1px rgba(80,43,26,.2)) !important; }
+.rank-rows li { color:#543522 !important; background:linear-gradient(110deg,#f4e7cd,#e9d5b3 55%,#f5e9d2) !important; border:2px double #b18455 !important; box-shadow:0 2px 5px rgba(77,46,27,.1) !important; filter:none !important; }
+.rank-rows li::before { border-color:rgba(255,250,232,.95) !important; }
+.rank-position { background:#a84a37 !important; color:#fff2d8 !important; }
+.rank-avatar { background:linear-gradient(145deg,#e8d0a5,#c69b69) !important; border-color:#f7ecd3 !important; outline-color:#a56c43 !important; box-shadow:none !important; }
+.rank-person strong { color:#503321 !important; }
+.rank-person small { color:#866345 !important; }
+.rank-points { color:#874332 !important; }
+.rank-footnote { color:#846448 !important; text-shadow:none !important; }
+.rank-back .btn { background:linear-gradient(#a84d3a,#853b30) !important; color:#fff0d4 !important; border:2px solid #c69a62 !important; box-shadow:0 2px 5px rgba(77,46,27,.12) !important; }
+
 </style>
 
 <div id="app"></div>
