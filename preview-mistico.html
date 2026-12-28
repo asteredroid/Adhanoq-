@@ -1309,6 +1309,71 @@ body { background-color:#eadfc8 !important; }
     background:#f5e5c9 !important;
   }
 
+
+/* Nova direção visual: grimório bege com ilustrações botânicas a tinta.
+   As regras de .rank-scene e seus componentes ficam intencionalmente intocadas. */
+body { background: #e9ddc5 !important; color: #211d18; }
+.sheet:not(:has(.rank-scene)) {
+  background-color: #eee4d0;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgb(255 252 239 / .72), transparent 48%),
+    radial-gradient(ellipse at 88% 92%, rgb(172 145 105 / .10), transparent 42%),
+    var(--paper-tex);
+  color: #211d18;
+}
+.sheet:not(:has(.rank-scene)) .top { border-bottom: 1px solid rgb(35 31 25 / .28); padding-bottom: .75rem; }
+.sheet:not(:has(.rank-scene)) .lang-picker select,
+.sheet:not(:has(.rank-scene)) input,
+.sheet:not(:has(.rank-scene)) select,
+.sheet:not(:has(.rank-scene)) textarea {
+  border: 1px solid #62594b; border-radius: 5px; background: #f5eddd; color: #211d18;
+}
+.sheet:not(:has(.rank-scene)) .btn {
+  border: 1.5px solid #27231e; border-radius: 5px; background: #27231e; color: #f3ead8;
+  box-shadow: none;
+}
+.sheet:not(:has(.rank-scene)) .btn.ghost { background: transparent; color: #27231e; }
+.sheet:not(:has(.rank-scene)) .opt {
+  position: relative; min-height: 68px; border: 1px solid #62594b; border-radius: 4px;
+  background: rgb(250 245 232 / .72); color: #28231e; box-shadow: none;
+}
+.sheet:not(:has(.rank-scene)) .opt::after { color: #8e3028; }
+.sheet:not(:has(.rank-scene)) .panel > .eyebrow,
+.sheet:not(:has(.rank-scene)) .eyebrow { color: #5a5145; letter-spacing: .15em; }
+.sheet:not(:has(.rank-scene)) .home { position: relative; isolation: isolate; }
+.sheet:not(:has(.rank-scene)) .home h1,
+.sheet:not(:has(.rank-scene)) .home .home-title,
+.sheet:not(:has(.rank-scene)) .home .sigil { color: #8e3028; }
+.sheet:not(:has(.rank-scene)) .home::before,
+.sheet:not(:has(.rank-scene)) .home::after {
+  content: ""; position: absolute; z-index: -1; width: 86px; height: 126px;
+  opacity: .48; pointer-events: none; background-repeat: no-repeat; background-size: contain;
+}
+.sheet:not(:has(.rank-scene)) .home::before {
+  top: 2%; left: -7px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 150'%3E%3Cg fill='none' stroke='%23231f1a' stroke-width='1.35' stroke-linecap='round'%3E%3Cpath d='M10 145 Q28 95 75 12 M27 111 Q5 91 9 69 Q31 75 27 111 M43 82 Q67 82 78 60 Q52 52 43 82 M58 53 Q40 35 49 16 Q69 30 58 53 M22 127 Q46 128 57 108 Q32 99 22 127'/%3E%3C/g%3E%3C/svg%3E");
+}
+.sheet:not(:has(.rank-scene)) .home::after {
+  right: -7px; bottom: 3%; transform: scaleX(-1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 150'%3E%3Cg fill='none' stroke='%23231f1a' stroke-width='1.35' stroke-linecap='round'%3E%3Cpath d='M10 145 Q28 95 75 12 M27 111 Q5 91 9 69 Q31 75 27 111 M43 82 Q67 82 78 60 Q52 52 43 82 M58 53 Q40 35 49 16 Q69 30 58 53 M22 127 Q46 128 57 108 Q32 99 22 127'/%3E%3C/g%3E%3C/svg%3E");
+}
+.sheet:not(:has(.rank-scene)) .player,
+.sheet:not(:has(.rank-scene)) .choice,
+.sheet:not(:has(.rank-scene)) .comment-card,
+.sheet:not(:has(.rank-scene)) .comment-item,
+.sheet:not(:has(.rank-scene)) .friend-card,
+.sheet:not(:has(.rank-scene)) .chat,
+.sheet:not(:has(.rank-scene)) .card-id,
+.sheet:not(:has(.rank-scene)) .locked {
+  border: 1px solid #766b59; border-radius: 5px; background: rgb(250 245 232 / .72); box-shadow: none;
+}
+.sheet:not(:has(.rank-scene)) .banner { border: 1px dashed #756a58; border-radius: 4px; background: #e5d9c1; color: #29241e; }
+.sheet:not(:has(.rank-scene)) .toast { border-radius: 4px; background: #28231e; color: #f3ead8; }
+@media (max-width: 420px) {
+  .sheet:not(:has(.rank-scene)) .home::before,
+  .sheet:not(:has(.rank-scene)) .home::after { width: 56px; height: 92px; opacity: .34; }
+}
+
 </style>
 
 <div id="app"></div>
