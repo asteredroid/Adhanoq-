@@ -699,6 +699,155 @@
   @media(max-width:480px) { .world-map-frame { padding:6px; } .world-map-svg { min-height:145px; } }
 
 
+
+  /* ── Redesign místico / zine de Adhanom ── */
+  :root {
+    --gold: #D7A94B;
+    --gold-soft: #F4D991;
+    --rust: #9F3825;
+    --line: #A88750;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgb(126 73 34 / .36), transparent 48%),
+      radial-gradient(ellipse at 0% 100%, rgb(92 38 23 / .32), transparent 42%),
+      #21150f;
+  }
+  .sheet {
+    box-shadow: inset 0 0 0 1px rgb(184 137 62 / .85), inset 0 0 0 6px rgb(184 137 62 / .12), 0 18px 54px rgb(0 0 0 / .4);
+  }
+  .top {
+    padding-bottom: .8rem;
+    border-bottom: 1px solid rgb(143 100 48 / .55);
+  }
+  .logo { filter: drop-shadow(0 2px 0 rgb(120 68 24 / .22)); }
+  .home {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    gap: clamp(1rem, 3vh, 1.55rem);
+    padding: clamp(1.25rem, 5vw, 2rem) clamp(.5rem, 2vw, 1rem);
+    border: 1px solid rgb(169 126 61 / .75);
+    background:
+      radial-gradient(ellipse at 50% 12%, rgb(255 246 216 / .76), transparent 48%),
+      linear-gradient(155deg, rgb(255 250 231 / .46), rgb(205 169 112 / .18));
+    box-shadow: inset 0 0 0 5px rgb(164 118 53 / .09), 0 8px 24px rgb(77 43 19 / .08);
+  }
+  .home::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 10px;
+    border: 1px solid rgb(158 111 48 / .28);
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 34%, transparent 0 24%, rgb(168 126 63 / .055) 24.2% 24.5%, transparent 24.8%),
+      radial-gradient(circle at 50% 34%, transparent 0 34%, rgb(168 126 63 / .05) 34.2% 34.5%, transparent 34.8%);
+  }
+  .home::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: -15% -25%;
+    pointer-events: none;
+    opacity: 0;
+    background-image:
+      radial-gradient(circle, rgb(176 119 48 / .65) 0 1px, transparent 1.8px),
+      radial-gradient(circle, rgb(222 174 93 / .6) 0 1.4px, transparent 2px),
+      radial-gradient(circle, rgb(128 78 37 / .35) 0 1px, transparent 1.8px),
+      linear-gradient(100deg, transparent 25%, rgb(220 177 105 / .10) 48%, transparent 72%);
+    background-size: 43px 51px, 71px 67px, 89px 73px, 100% 100%;
+    background-position: 0 0, 22px 15px, 41px 9px, 0 0;
+    animation: adhanoq-sand-gust 19s ease-in-out infinite;
+  }
+  @keyframes adhanoq-sand-gust {
+    0%, 68%, 100% { opacity: 0; transform: translate3d(-2%, -2%, 0) rotate(-2deg); }
+    73% { opacity: .22; }
+    78% { opacity: .48; transform: translate3d(2%, 1%, 0) rotate(1deg); }
+    85% { opacity: .16; transform: translate3d(5%, 3%, 0) rotate(3deg); }
+    91% { opacity: 0; transform: translate3d(7%, 4%, 0) rotate(4deg); }
+  }
+  .home-sigil {
+    display: grid;
+    place-items: center;
+    width: clamp(62px, 17vw, 88px);
+    aspect-ratio: 1;
+    margin: 0 auto -.65rem;
+    border: 1px solid #B58A43;
+    border-radius: 50%;
+    color: #A8782F;
+    background: radial-gradient(circle, rgb(255 247 218 / .9), rgb(210 173 111 / .22));
+    box-shadow: 0 0 0 5px rgb(176 132 61 / .09), inset 0 0 18px rgb(160 111 43 / .13);
+    font: 2.5rem/1 Georgia, serif;
+    animation: sigil-breathe 6s ease-in-out infinite;
+  }
+  @keyframes sigil-breathe {
+    0%, 100% { transform: rotate(-4deg) scale(1); }
+    50% { transform: rotate(4deg) scale(1.045); }
+  }
+  .home-kicker, .home-subline {
+    margin: 0 auto;
+    text-align: center;
+    color: #8C602C;
+    font: 700 .68rem/1.4 var(--font-body);
+    letter-spacing: .22em;
+  }
+  .home-kicker { margin-top: -.25rem; }
+  .home-subline { margin-top: -.9rem; letter-spacing: .17em; font-size: .62rem; }
+  .home h1.big {
+    color: #3A2114;
+    text-shadow: 1px 1px 0 rgb(255 255 255 / .65), 2px 3px 0 rgb(177 132 62 / .18);
+    font-size: clamp(1.8rem, 8vw, 2.65rem);
+    letter-spacing: .025em;
+  }
+  .home .opt {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #A77938;
+    border-radius: 3px 13px 3px 13px;
+    background: linear-gradient(115deg, #4B2819, #6B3820 58%, #3A2117);
+    color: #FFF1C9;
+    box-shadow: 0 4px 0 #9C6A32, 0 8px 16px rgb(68 39 20 / .16), inset 0 1px 0 rgb(255 235 179 / .2);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  .home .opt::after {
+    content: "✦";
+    color: #E7BE69;
+    font-size: 1.35rem;
+    opacity: .9;
+  }
+  .home .opt:hover, .home .opt:focus-visible {
+    transform: translateY(-3px);
+    filter: brightness(1.12);
+    box-shadow: 0 7px 0 #9C6A32, 0 12px 20px rgb(68 39 20 / .2), inset 0 1px 0 rgb(255 235 179 / .24);
+  }
+  .home .opt:active { transform: translateY(2px); box-shadow: 0 2px 0 #9C6A32; }
+  .home .btn {
+    border-color: #B48A4C;
+    background: rgb(255 247 224 / .72);
+    color: #56351D;
+    transition: transform .18s ease, background .18s ease;
+  }
+  .home .btn:hover { transform: translateY(-2px); background: #FFF1C8; }
+  .home .adhanom-music {
+    border: 1px dashed rgb(151 105 48 / .75);
+    background: rgb(255 247 222 / .48);
+    box-shadow: inset 0 0 0 4px rgb(168 126 63 / .06);
+  }
+  .home .adhanom-music-ornament { color: #A57939; }
+  .panel:not(.home) {
+    animation: page-arrive .34s cubic-bezier(.2,.75,.25,1) both;
+  }
+  @keyframes page-arrive {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .btn, .opt, .logo-btn { -webkit-tap-highlight-color: transparent; }
+  @media (prefers-reduced-motion: reduce) {
+    .home::after, .home-sigil, .panel:not(.home) { animation: none !important; }
+    .home .opt, .home .btn { transition: none; }
+  }
+
 </style>
 
 <div id="app"></div>
@@ -1730,7 +1879,7 @@ function backBtn() { return '<button class="btn ghost" type="button" data-act="b
 
 /* ---------- telas fora do jogo ---------- */
 function homeView() {
-  return '<main class="panel home"><h1 class="big">' + esc(t('homeTitle')) + '</h1>' +
+  return '<main class="panel home"><div class="home-sigil" aria-hidden="true">۞</div><p class="home-kicker">✦ O JOGO DE ADHANOM ✦</p><h1 class="big">' + esc(t('homeTitle')) + '</h1><p class="home-subline">PEDRAS · DESTINO · ESTRATÉGIA</p>' +
     '<div class="opts"><button class="opt" data-act="goBot">' + esc(t('vsBot')) + '</button>' +
     '<button class="opt" data-act="goVersus">' + esc(t('vsPlayer')) + '</button></div>' +
     '<div class="row center"><button class="btn ghost" data-act="rules">' + esc(t('rules')) + '</button>' +
