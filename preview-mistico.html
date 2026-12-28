@@ -1062,6 +1062,59 @@
   .rank-medal-inner { padding:7px 3px; }
 }
 
+
+/* DECORAÇÃO DE MANUSCRITO — elementos ornamentais, sem interferir nos controles */
+body { position:relative; isolation:isolate; background-color:#321a17; }
+body::before, body::after {
+  content:""; position:fixed; z-index:0; pointer-events:none; width:clamp(76px,13vw,164px);
+  height:min(68vh,560px); bottom:0; opacity:.62; background-repeat:no-repeat; background-position:center bottom; background-size:contain;
+  filter:drop-shadow(0 4px 5px rgba(15,5,2,.45));
+}
+body::before { left:0; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20520%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%236d3426%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M90%20510%20C70%20420%20110%20350%2082%20270%20C55%20190%2090%20110%2070%2018%22%2F%3E%3Cpath%20d%3D%22M85%20420%20Q30%20390%2018%20330%20M86%20375%20Q140%20340%20158%20280%20M78%20300%20Q25%20270%2016%20220%20M83%20235%20Q135%20205%20160%20150%20M72%20160%20Q35%20130%2028%2085%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%238d4a32%22%20stroke%3D%22%236d3426%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22M18%20330%20Q-2%20284%2012%20260%20Q43%20283%2018%20330Z%22%2F%3E%3Cpath%20d%3D%22M158%20280%20Q170%20235%20157%20213%20Q128%20242%20158%20280Z%22%2F%3E%3Cpath%20d%3D%22M16%20220%20Q-5%20177%2012%20151%20Q41%20179%2016%20220Z%22%2F%3E%3Cpath%20d%3D%22M160%20150%20Q174%20111%20155%2088%20Q128%20118%20160%20150Z%22%2F%3E%3Cpath%20d%3D%22M28%2085%20Q13%2045%2034%2025%20Q57%2057%2028%2085Z%22%2F%3E%3Cpath%20d%3D%22M90%20510%20Q50%20480%2035%20448%20Q76%20449%2090%20510Z%22%2F%3E%3Cpath%20d%3D%22M90%20510%20Q124%20469%20145%20445%20Q147%20486%2090%20510Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23c08a48%22%20opacity%3D%22.7%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%22330%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22158%22%20cy%3D%22280%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%22220%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%22150%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+body::after { right:0; width:clamp(88px,16vw,190px); height:min(75vh,620px); background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20220%20440%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23633126%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M104%20430%20Q95%20350%20115%20280%20Q128%20220%2094%20158%20Q72%20117%2092%2038%20M110%20300%20Q58%20270%2034%20215%20M110%20300%20Q164%20256%20184%20194%20M96%20185%20Q46%20156%2030%20105%20M100%20155%20Q145%20120%20166%2067%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2398553a%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M34%20215%20Q5%20195%2012%20165%20M184%20194%20Q213%20166%20205%20137%20M30%20105%20Q5%2082%2013%2056%20M166%2067%20Q183%2043%20176%2020%20M92%2038%20Q72%2017%2081%204%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%2395543a%22%20opacity%3D%22.95%22%3E%3Cpath%20d%3D%22M13%20165%20Q-2%20131%2020%20116%20Q43%20146%2013%20165Z%22%2F%3E%3Cpath%20d%3D%22M205%20137%20Q222%20104%20199%2087%20Q176%20115%20205%20137Z%22%2F%3E%3Cpath%20d%3D%22M13%2056%20Q-5%2029%2019%2013%20Q39%2035%2013%2056Z%22%2F%3E%3Cpath%20d%3D%22M176%2020%20Q197%20-3%20210%2014%20Q198%2039%20176%2020Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); opacity:.56; }
+#app { position:relative; z-index:1; }
+#app .sheet {
+  position:relative; overflow:hidden; isolation:isolate;
+  background-color:#ead9b8;
+  background-image: radial-gradient(ellipse at 5% 6%,rgba(145,67,39,.12),transparent 27%),
+    radial-gradient(ellipse at 96% 92%,rgba(145,67,39,.13),transparent 30%), var(--paper-tex);
+  border:0; box-shadow:inset 0 0 0 7px #ead9b8, inset 0 0 0 9px #9a673d, inset 0 0 0 12px rgba(112,53,34,.62), inset 0 0 35px rgba(93,48,27,.22);
+  padding:clamp(22px,4vw,42px) clamp(18px,5vw,48px) clamp(30px,5vw,52px);
+}
+#app .sheet::before, #app .sheet::after {
+  position:absolute; z-index:-1; pointer-events:none; color:#8f3c2b; opacity:.86; font-family:Georgia,serif; line-height:1;
+}
+#app .sheet::before { content:"❧"; top:10px; left:18px; font-size:clamp(34px,7vw,64px); transform:rotate(-28deg); text-shadow:1px 1px #d3aa69; }
+#app .sheet::after { content:"❧"; right:18px; bottom:8px; font-size:clamp(42px,8vw,72px); transform:rotate(152deg); text-shadow:1px 1px #d3aa69; }
+#app .top { padding:8px 8px 14px; border-bottom:1px solid rgba(119,61,39,.55); position:relative; }
+#app .top::after { content:"✦  ۞  ✦"; position:absolute; left:50%; bottom:-13px; transform:translateX(-50%); padding:0 12px; background:#ead9b8; color:#963f2d; font:18px Georgia,serif; letter-spacing:5px; white-space:nowrap; }
+#app .panel:not(.home) { position:relative; padding:clamp(18px,4vw,30px); border:1px solid rgba(139,85,51,.8); outline:1px solid rgba(139,85,51,.35); outline-offset:4px; background:linear-gradient(135deg,rgba(255,249,229,.54),rgba(215,186,143,.2)); box-shadow:inset 0 0 24px rgba(109,64,39,.1); }
+#app .panel:not(.home)::before { content:"✥"; position:absolute; top:7px; right:12px; color:#9b4a32; font:24px Georgia,serif; opacity:.8; }
+#app h1, #app h2 { text-shadow:0 1px rgba(255,247,224,.65); }
+#app .home { position:relative; padding:clamp(28px,6vw,54px) clamp(16px,4vw,32px); border:1px solid rgba(145,76,44,.7); outline:1px solid rgba(145,76,44,.38); outline-offset:5px; background:linear-gradient(rgba(245,230,200,.78),rgba(232,212,176,.86)); box-shadow:inset 0 0 40px rgba(112,58,35,.15),0 8px 24px rgba(48,19,10,.14); }
+#app .home::before { content:"❧"; position:absolute; left:10px; top:8px; color:#a33d2e; font:clamp(38px,8vw,66px) Georgia,serif; transform:rotate(-24deg); opacity:.88; }
+#app .home::after { content:"❧"; position:absolute; right:10px; bottom:6px; color:#a33d2e; font:clamp(38px,8vw,66px) Georgia,serif; transform:rotate(154deg); opacity:.88; }
+#app .home-sigil { color:#a5362b; text-shadow:0 1px #e6c47f,0 0 16px rgba(151,57,36,.2); }
+#app .home-kicker { color:#963b2d; letter-spacing:.22em; }
+#app .opt, #app .btn { border-radius:3px; }
+#app .opt { border-color:#9a5837; background:linear-gradient(135deg,rgba(255,249,230,.82),rgba(219,192,151,.68)); box-shadow:inset 0 0 0 2px rgba(255,246,218,.55),0 3px 8px rgba(70,32,19,.12); }
+#app .btn { border-color:#8c3c2e; }
+#app .btn.ghost { border:1px solid #9b6440; background:rgba(255,246,220,.38); }
+#app .adhanom-music { border:1px solid #a56b43; outline:1px solid rgba(165,107,67,.3); outline-offset:4px; background:rgba(231,211,174,.65); }
+@media(max-width:560px) {
+ body::before, body::after { width:74px; height:190px; opacity:.32; }
+ body::before { left:-19px; }
+ body::after { right:-21px; height:215px; }
+ #app .sheet { padding:22px 15px max(32px,env(safe-area-inset-bottom)); }
+ #app .home { padding:32px 17px; }
+ #app .panel:not(.home) { padding:18px 14px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+ body::before { animation:manuscript-breeze 14s ease-in-out infinite alternate; transform-origin:bottom left; }
+ body::after { animation:manuscript-breeze 17s ease-in-out infinite alternate-reverse; transform-origin:bottom right; }
+ @keyframes manuscript-breeze { from { transform:rotate(-1.2deg); } to { transform:rotate(1.2deg); } }
+}
+
 </style>
 
 <div id="app"></div>
